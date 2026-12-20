@@ -3,7 +3,7 @@
     "Author": "MTitan",
     "Name": "Sentinel Azure",
     "InternalName": "SentinelAzure",
-    "AssemblyVersion": "0.1.0.2",
+    "AssemblyVersion": "0.1.0.3",
     "Description": "Use /sazure to level Blue Mage, hunt spells and queue uncleared Masked Carnivale stages. Azure equips stage sets, controls combat and verifies clears across all 32 stages. Requires vnavmesh for routes. Optional Lifestream travel and Questionable quest support. Supervise runs. Dungeon travel, group play and special challenges need player input.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelAzure",
@@ -21,12 +21,12 @@
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelAzure/main/assets/icon.png",
     "Punchline": "Plan Blue Mage progression, learn field spells and prepare for the Carnivale.",
     "AcceptsFeedback": true,
-    "TestingAssemblyVersion": "0.1.0.2",
+    "TestingAssemblyVersion": "0.1.0.3",
     "TestingDalamudApiLevel": 15,
     "SupportsProfiles": true,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.2/SentinelAzure.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.2/SentinelAzure.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.2/SentinelAzure.zip",
-    "LastUpdate": 1797794368
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.3/SentinelAzure.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.3/SentinelAzure.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.3/SentinelAzure.zip",
+    "LastUpdate": 1797796317
   }
 ]
