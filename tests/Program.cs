@@ -71,6 +71,10 @@ internal static class Program
         c.Preferences.MaxAttempts=1;
         Check(Objectives.Plan(Context(300),c,q,Goal.RemainingSpells).Length==0,"Attempt cap");
         Check(c.Observe(p) && !c.Observe(p),"Snapshot changed while idle");
+        Check(Feature.Companion(1,c,p)=="{}" && c.FareLimit==0 && !c.Teleport,"Local defaults");
+        c.ShareProgress=true;
+        c.AllowFares=true;
+        Check(c.FareLimit==1000,"Explicit spending limit");
         var snapshot=Newtonsoft.Json.Linq.JObject.Parse(Feature.Companion(1,c,p));
         Check((string?)snapshot["CharacterKey"]==Settings.Key(1) && Settings.Key(1)!=Settings.Key(2) &&
             (int?)snapshot["Version"]==1 && (long?)snapshot["ObservedUnix"]>0 &&

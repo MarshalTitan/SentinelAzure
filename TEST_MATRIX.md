@@ -1,4 +1,4 @@
-# Azure 0.1.0.0 functionality and acceptance
+# Azure 0.1.0.1 functionality and acceptance
 
 The Windows release workflow runs the offline checks on the packaged commit. No row has a live gameplay pass yet. A simulated cast, a loaded sheet or a rendered window cannot establish that the game accepted an action. Record the build, result and conditions for each supervised test before changing its status.
 

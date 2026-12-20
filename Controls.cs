@@ -140,7 +140,7 @@ internal sealed partial class Feature
         if (c.Button("probe","Test connections",0,y,205,32,ObsidianIcon.Pulse)) probesAt=0;
         y+=41;
         y=Note(c,y,"Azure controls learning combat. Turn off other rotations, AI and automatic targeting. Use vnavmesh for pathfinding and Lifestream for teleports. Questionable is optional for quests.");
-        if (running) y=Note(c,y,"Provider tests refresh when the queue is paused.",Gold);
+        if (running && manualPlan==null) y=Note(c,y,"Provider tests refresh when the queue is paused.",Gold);
         foreach (var item in providers)
         {
             float h=91;
@@ -174,7 +174,7 @@ internal sealed partial class Feature
         y=Number(c,y,"Maximum Attempts Per Source",ref p.MaxAttempts,1,1000,1);
         y=Note(c,y,"Instance settings affect route planning. Entry, mechanics and fights in duties currently need a player. Time and learn estimates are planning estimates.");
         y=Section(c,y,"Travel and readiness");
-        y=Switch(c,y,"Allow Lifestream teleports",ref character.Teleport);
+        y=TravelSettings(c,y);
         y=Switch(c,y,"Return to Ul'dah for prepared stages",ref character.ReturnToCity);
         y=Number(c,y,"Gil limit per teleport",ref character.MaxGil,0,5000,100);
         y=Number(c,y,"Pause at equipment condition (%)",ref character.RepairAt,1,50,1);
@@ -184,6 +184,21 @@ internal sealed partial class Feature
         y=Switch(c,y,"Delegate job quests to Questionable",ref character.UseQuests);
         y=Switch(c,y,"Show the floating tracker during runs",ref character.Tracker);
         End(c,y);
+    }
+
+    private float TravelSettings(ObsidianCanvas c,float y)
+    {
+        y=Switch(c,y,"Allow Lifestream teleports",ref character.Teleport);
+        if (character.Teleport)
+            y=Switch(c,y,$"Allow spending up to {character.MaxGil} gil per teleport",ref character.AllowFares);
+        bool previous=character.ShareProgress;
+        y=Switch(c,y,"Share progress locally for Goals and Reset",ref character.ShareProgress);
+        if (previous!=character.ShareProgress)
+        {
+            snapshot="{}";
+            scanAt=0;
+        }
+        return y;
     }
 
     internal void Extra()

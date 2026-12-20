@@ -181,7 +181,7 @@ internal sealed partial class Feature : IDisposable
                 return;
             }
             invalidSince=0;
-            if (now>=probesAt && (!running || providers.Length==0))
+            if (now>=probesAt && (!running || providers.Length==0 || manualPlan!=null))
             {
                 probesAt=now+15000;
                 providers=integrations.Check();
@@ -227,7 +227,7 @@ internal sealed partial class Feature : IDisposable
 
     internal static string Companion(ulong id,Character journal,Progress scan)
     {
-        if (id==0 || !scan.Valid) return "{}";
+        if (id==0 || !scan.Valid || !journal.ShareProgress) return "{}";
         return JsonConvert.SerializeObject(new { Version=1,scan.Level,scan.MaxLevel,
             ObservedUnix=DateTimeOffset.UtcNow.ToUnixTimeSeconds(), CharacterKey=Settings.Key(id),
             Spells=journal.Known,Stages=journal.Clears,scan.Weekly,scan.Achievements,scan.Quests });

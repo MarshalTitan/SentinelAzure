@@ -156,6 +156,7 @@ internal sealed partial class Feature
         if (c.Button("queue","Automation queue",a+14,y,a,40,ObsidianIcon.Rocket)) Go(8);
         y+=47;
         if (!p.Valid) { End(c,Note(c,y,"A verified spellbook is required to start. You can browse sources while waiting.")); return; }
+        y=TravelSettings(c,y);
         var all=p.Quests.Concat(p.Stages).Concat(p.Weekly).Concat(p.Log).Concat(p.Achievements).ToArray();
         int total=p.LiveSpells.Length+all.Count(x=>x.Done!=null);
         int done=p.Learned.Count+all.Count(x=>x.Done==true);

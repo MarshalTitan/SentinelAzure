@@ -23,7 +23,7 @@ internal sealed partial class Feature
         bool Local() => source.TerritoryId==progress.Territory;
         bool Enabled(string name) => providers.Any(p=>p.Name==name && p.Enabled);
         if (!Local() && source.TerritoryId!=0 && (!character.Teleport || !Enabled("Lifestream") ||
-            !progress.TeleportGil.TryGetValue(source.TerritoryId,out int cost) || cost>character.MaxGil)) return false;
+            !progress.TeleportGil.TryGetValue(source.TerritoryId,out int cost) || cost>character.FareLimit)) return false;
         var available=character.AutoEquip ? progress.Learned : progress.Equipped;
         if (!available.Contains(1) || (source.Id.StartsWith("5:") || source.Id.StartsWith("107:")) && !available.Contains(35)
             || source.Id.StartsWith("57:") && !available.Contains(12)) return false;
@@ -157,7 +157,7 @@ internal sealed partial class Feature
             var site=plan.Pick.Source;
             if (site.Kind=="Totem" && !fresh) return;
             HuntResult r=site.Kind=="Totem" ? reader.UseTotem(plan.Spell.Number) :
-                hunter.Tick(plan.Spell,site,progress,character.Teleport,character.MaxGil);
+                hunter.Tick(plan.Spell,site,progress,character.Teleport,character.FareLimit);
             if (r.State==Activity.Running) { status=r.Message; return; }
             if (r.State==Activity.Paused) { EndRun(r.Message,false); return; }
             active=null;

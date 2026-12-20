@@ -44,7 +44,18 @@ internal sealed partial class Feature
         { EndRun("Manual step timed out. Check progress and resume.",false); return; }
         if (services.Condition.Any(InCombat,BoundByDuty,BoundByDuty56,BoundByDuty95,OccupiedInEvent,OccupiedInQuestEvent,
             WatchingCutscene,Occupied,Casting,TradeOpen)) return;
-        if (guideDoneAt==0 || now-guideDoneAt<3000) return;
+        if (guideDoneAt==0)
+        {
+            // The player can arrive at a manual stop or acquire a missing
+            // totem while the guide is open. Re-evaluate on a new scan.
+            if (now<nextDecision || !s.World && s.Kind!="Totem") return;
+            nextDecision=now+2400;
+            var target=new WorkOrder { Mode=RunMode.Selected, Targets=sameStop };
+            var ready=Objectives.Plan(Context,character,target,Goal.RemainingSpells)
+                .Any(item=>q.Mode!=RunMode.World || item.Pick.Source.World);
+            if (!ready) return;
+        }
+        else if (now-guideDoneAt<3000) return;
         manualPlan=null;
         scanAt=0;
         nextDecision=now+1200;
@@ -130,7 +141,7 @@ internal sealed partial class Feature
             try
             {
                 var city=services.Aetherytes.FirstOrDefault(x=>x.TerritoryId==130 && x.SubIndex==0 &&
-                    !x.IsApartment && !x.IsSharedHouse && x.Ward==0 && x.Plot==0 && x.GilCost<=character.MaxGil);
+                    !x.IsApartment && !x.IsSharedHouse && x.Ward==0 && x.Plot==0 && x.GilCost<=character.FareLimit);
                 if (city!=null && providers.Any(x=>x.Enabled && x.Name=="Lifestream") &&
                     !services.Condition.Any(Occupied,Mounted,Casting,OccupiedInEvent,OccupiedInQuestEvent,WatchingCutscene) &&
                     !services.Pi.GetIpcSubscriber<bool>("Lifestream.IsBusy").InvokeFunc() &&

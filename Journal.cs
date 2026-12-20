@@ -23,9 +23,11 @@ public sealed class Character
     public Dictionary<int,int[]> Include = [], Exclude = [];
     public Dictionary<int,int> Rank = [];
     public List<Goal> Priority = [..Enum.GetValues<Goal>()];
-    public bool AutoEquip = true, Teleport = true, Tracker = true, UseQuests = true;
+    public bool AutoEquip = true, Teleport, Tracker = true, UseQuests = true;
+    public bool AllowFares, ShareProgress;
     public bool PrepareStages = true, ReturnToCity, RespectScheduler = true;
     public int MaxGil = 1000, RepairAt = 10;
+    internal int FareLimit => AllowFares ? MaxGil : 0;
     public WorkOrder? Queue;
     public List<string> History = [];
     public int Acquired, Kills, CompletedQuests, Deferrals;
