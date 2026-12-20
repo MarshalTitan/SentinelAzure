@@ -4,7 +4,7 @@
     "Name": "Sentinel Azure",
     "InternalName": "SentinelAzure",
     "AssemblyVersion": "0.1.0.1",
-    "Description": "Review your spellbook and alternative sources, plan routes and run supervised field hunts with /sazure. Includes saved queues, loadout recovery, job quest handoff, totem use and guided Carnivale preparation. Duty fights and NPC reward collection require player input.",
+    "Description": "Use /sazure for Blue Mage spell routes, supervised field hunts and saved queues. Masked Carnivale Stage 11 supports travel, entry, combat in both acts and verified exit. Other stages offer guided preparation. Weekly challenges and achievements still require player input.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelAzure",
     "Tags": [

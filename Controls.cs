@@ -33,7 +33,7 @@ internal sealed partial class Feature
         if (!running)
         {
             if (c.Button("run-all","Complete Blue Mage",0,y,w,36,ObsidianIcon.Play,Mint)) Start(RunMode.Complete,[]);
-            if (c.Button("all-stages","Prepare uncleared stages",w+8,y,w,36,ObsidianIcon.Crest))
+            if (c.Button("all-stages","Queue uncleared stages",w+8,y,w,36,ObsidianIcon.Crest))
                 Start(RunMode.Stages,progress.Stages.Where(o=>o.Done==false).Select(o=>(int)o.Id).ToArray());
             y+=44;
         }
@@ -139,7 +139,7 @@ internal sealed partial class Feature
         float y=Header(c,"Plugins","Connection tests read the installed version, loaded state and available IPC channels.");
         if (c.Button("probe","Test connections",0,y,205,32,ObsidianIcon.Pulse)) probesAt=0;
         y+=41;
-        y=Note(c,y,"Azure controls learning combat. Turn off other rotations, AI and automatic targeting. Use vnavmesh for pathfinding and Lifestream for teleports. Questionable is optional for quests.");
+        y=Note(c,y,"Azure controls field hunts and Stage 11 combat. Turn off other rotations, AI and automatic targeting. Use vnavmesh for pathfinding and Lifestream for teleports. Questionable is optional for quests.");
         if (running && manualPlan==null) y=Note(c,y,"Provider tests refresh when the queue is paused.",Gold);
         foreach (var item in providers)
         {
@@ -172,14 +172,22 @@ internal sealed partial class Feature
         y=Switch(c,y,"Allow Group Content",ref p.AllowGroups);
         y=Switch(c,y,"Automatically Try Alternative Sources",ref p.TryAlternatives);
         y=Number(c,y,"Maximum Attempts Per Source",ref p.MaxAttempts,1,1000,1);
-        y=Note(c,y,"Instance settings affect route planning. Entry, mechanics and fights in duties currently need a player. Time and learn estimates are planning estimates.");
+        y=Note(c,y,"Instance preferences affect spell routes. Dungeon, trial and raid fights require a player. Time and learning chances are estimates.");
         y=Section(c,y,"Travel and readiness");
         y=TravelSettings(c,y);
-        y=Switch(c,y,"Return to Ul'dah for prepared stages",ref character.ReturnToCity);
+        y=Switch(c,y,"Return to Ul'dah for guided stages",ref character.ReturnToCity);
         y=Number(c,y,"Gil limit per teleport",ref character.MaxGil,0,5000,100);
         y=Number(c,y,"Pause at equipment condition (%)",ref character.RepairAt,1,50,1);
         y=Switch(c,y,"Equip and restore field spell sets",ref character.AutoEquip);
-        y=Switch(c,y,"Equip stage sets and wait for manual clears",ref character.PrepareStages);
+        bool before=AutomaticStage(11,LoadoutMode.Carnivale);
+        y=Switch(c,y,"Prepare Masked Carnivale stages",ref character.PrepareStages);
+        y=Switch(c,y,"Automate Stage 11 travel, entry and combat",ref character.AutomateStage11);
+        if (before!=AutomaticStage(11,LoadoutMode.Carnivale))
+        {
+            StageSettingsChanged();
+            if (running && challenge?.Stage==11) EndRun("Stage settings changed. Resume to apply them.",false);
+        }
+        y=Note(c,y,"Stage 11 uses the teleport and gil settings above. Both switches must be on. Start from Masked Carnivale or Complete Blue Mage. Weekly and achievement runs remain guided.");
         y=Switch(c,y,"Wait for Sentinel Scheduler reservations",ref character.RespectScheduler);
         y=Switch(c,y,"Delegate job quests to Questionable",ref character.UseQuests);
         y=Switch(c,y,"Show the floating tracker during runs",ref character.Tracker);

@@ -5,6 +5,22 @@ namespace SentinelAzure;
 internal sealed partial class Feature
 {
     private sealed record Challenge(LoadoutMode Mode,int Stage,uint ObjectiveId);
+    private readonly ArenaRun arena=null!;
+    private void OnArenaCompleted(Dalamud.Game.DutyState.IDutyStateEventArgs args) =>
+        arena.Completed(args.TerritoryType.RowId,args.ContentFinderCondition.RowId);
+
+    private bool AutomaticStage(int stage,LoadoutMode mode) =>
+        stage==11 && mode==LoadoutMode.Carnivale && character.PrepareStages && character.AutomateStage11;
+
+    private void StartArena(long now)
+    {
+        hunter.Stop();
+        stageFocus=11;
+        challenge=new(LoadoutMode.Carnivale,11,11);
+        scanAt=equipSince=0;
+        arena.Begin(owner,now);
+        Record("Stage 11 · Checking the Celestium or active duty.");
+    }
     private Challenge? challenge;
     private bool entered;
     private long enteredAt,exitedAt,travelAt;
@@ -66,12 +82,28 @@ internal sealed partial class Feature
 
     private void StartChallenge(Challenge target,long now)
     {
+        bool automatic=AutomaticStage(target.Stage,target.Mode);
         if (services.Condition[Mounted])
         {
+            if (automatic && !services.Condition[InFlight])
+            {
+                var result=hunter.Dismount(now);
+                if (result.State==Activity.Paused) EndRun(result.Message,false);
+                else { status=result.Message; nextDecision=now+700; }
+                return;
+            }
             EndRun("Dismount to prepare the next stage, then resume.",false);
             return;
         }
         var set=StageSet(target.Mode,target.Stage).Set;
+        if (automatic && services.Gui.GetAddonByName("AOZContentBriefing").IsVisible)
+        {
+            if (BombRules.Usable(progress.Equipped) && character.Include.GetValueOrDefault(11,[]).All(progress.Equipped.Contains)
+                && !character.Exclude.GetValueOrDefault(11,[]).Any(progress.Equipped.Contains))
+                StartArena(now);
+            else EndRun("Close the briefing and resume to equip the Stage 11 set.",false);
+            return;
+        }
         if (!reader.TryEquip(set.Numbers,out var message))
         {
             if (equipSince==0) equipSince=now;
@@ -79,6 +111,7 @@ internal sealed partial class Feature
             else { status=message; nextDecision=now+1000; }
             return;
         }
+        if (automatic) { StartArena(now); return; }
         challenge=target;
         stageFocus=target.Stage;
         entered=false;
@@ -91,6 +124,28 @@ internal sealed partial class Feature
     private void ChallengeTick(WorkOrder order,long now)
     {
         if (challenge is not {} target) return;
+        if (arena.Active)
+        {
+            if (!lease.IsHeld) { EndRun("Another Sentinel activity took control. Resume when ready.",false); return; }
+            var prior=arena.Step;
+            int previousAct=arena.Act;
+            var r=arena.Tick(progress,character,hunter,now);
+            if (r.State==Activity.Running)
+            {
+                if (prior!=arena.Step || arena.Act!=previousAct) Record(r.Message);
+                else status=r.Message;
+                return;
+            }
+            if (r.State!=Activity.Learned || arena.Step!=ArenaStep.Complete)
+            { EndRun(r.Message,false); return; }
+            arena.Stop();
+            order.Completed++;
+            Record("Verified the Stage 11 clear. Checking the next objective.");
+            challenge=null;
+            nextDecision=now+2400;
+            scanAt=0;
+            return;
+        }
         if (!progress.OnBlue || services.Client.IsPvP || services.Objects.LocalPlayer is not {IsDead:false})
         { EndRun("Stage interrupted. Check your character before resuming.",false); return; }
         if (services.Condition.Any(BoundByDuty,BoundByDuty56,BoundByDuty95))

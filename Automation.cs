@@ -74,6 +74,7 @@ internal sealed partial class Feature
         challenge=null;
         scheduleAt=0;
         claim=0;
+        arena?.Stop();
         hunter?.Stop();
         bridge?.Stop();
         active=null;
@@ -184,6 +185,14 @@ internal sealed partial class Feature
             return;
         }
         if (now<nextDecision) return;
+        // A player may have entered the stage before starting or resuming.
+        // Never swap action slots in the instance. ArenaRun verifies its ID first.
+        if (services.Client.TerritoryType==StageIdentity.Territory && ArenaFlow.Requested(q,character,progress))
+        {
+            if (!lease.TryAcquire()) { EndRun("Another Sentinel activity is running. Resume when ready.",false); return; }
+            StartArena(now);
+            return;
+        }
         if (services.Objects.LocalPlayer is not {IsDead:false} || services.Client.IsPvP ||
             services.Condition.Any(InCombat,BoundByDuty,BoundByDuty56,BoundByDuty95))
         { EndRun("Resume after leaving combat or the duty and returning to safety.",false); return; }
@@ -250,8 +259,13 @@ internal sealed partial class Feature
                     (q.Mode==RunMode.Complete || q.Targets.Contains((int)o.Id))).ToArray();
                 if (stages.Length==0) continue;
                 var mode=goal==Goal.Weekly ? LoadoutMode.Weekly : LoadoutMode.Carnivale;
-                guided??=$"Review and equip stage {stages[0].Id} on the {Objectives.Label(goal)} page. Enter and fight manually.";
+                guided??=$"Review stage {stages[0].Id} and its required spells on the {Objectives.Label(goal)} page.";
                 prepared??=stages.Select(o=>new Challenge(mode,(int)o.Id,o.Id)).FirstOrDefault(ReadyToPrepare);
+                if (prepared!=null && AutomaticStage(prepared.Stage,prepared.Mode))
+                {
+                    StartChallenge(prepared,now);
+                    return;
+                }
                 needed=stages.SelectMany(o=>StageSet(mode,(int)o.Id).Set.Missing).Distinct().ToArray();
             }
             var plan=Objectives.Plan(ctx,character,q,goal,needed).FirstOrDefault();

@@ -38,6 +38,12 @@ internal static class Program
         PlannerTests.Run();
         HuntTests.Run();
         GameTests.Run();
+        ApproachTests.Run();
+        EntryTests.Run();
+        IdentityTests.Run();
+        BombTests.Run();
+        ExitTests.Run();
+        ArenaTests.Run();
         var p=Sample();
         var db=p.LiveSpells;
         var sites=db.SelectMany(s=>s.Sources).ToArray();

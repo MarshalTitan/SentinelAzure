@@ -46,19 +46,27 @@ internal sealed partial class Hunter(Services services) : IDisposable
 
     private string? Conflict()
     {
+        if (ControllerConflict() is {} conflict) return conflict;
+        if (Loaded("Lifestream") && Call<bool>("Lifestream.IsBusy")) return "Another trip is active in Lifestream.";
+        if (OtherMovement()) return "Another controller has a navigation route.";
+        return null;
+    }
+
+    // The arena movement and travel controllers track their own destinations.
+    // Probe competing combat and quest providers without cancelling our path.
+    internal string? ControllerConflict()
+    {
         if (Loaded("BossMod") && Loaded("BossModReborn")) return "Load only one BossMod provider.";
         if (Loaded("BossMod") && (Call<bool>("BossMod.Rotation.IsAutorotationActive") ||
             Call<bool>("BossMod.AI.IsEnabled") || Call<bool>("BossMod.Rotation.IsAutoTargetActive")))
-            return "Disable BossMod AI, autorotation and auto-targeting while learning.";
-        if (Loaded("BossModReborn")) return "Unload BossMod Reborn during learning. Exclusive control cannot be verified.";
+            return "Disable BossMod AI, autorotation and auto-targeting before continuing.";
+        if (Loaded("BossModReborn")) return "Unload BossMod Reborn. Exclusive control cannot be verified.";
         if ((Loaded("RotationSolver") || Loaded("RotationSolverReborn")) &&
-            Call<bool>("RotationSolverReborn.AutorotationActive")) return "Turn off Rotation Solver before learning.";
+            Call<bool>("RotationSolverReborn.AutorotationActive")) return "Turn off Rotation Solver autorotation before resuming.";
         if (Loaded("WrathCombo") && Call<bool>("WrathCombo.GetAutoRotationState"))
-            return "Turn off Wrath Combo autorotation while learning.";
+            return "Turn off Wrath Combo autorotation before resuming.";
         if (Loaded("Questionable") && Call<bool>("Questionable.IsRunning")) return "Pause Questionable first.";
         if (Loaded("AutoDuty") && !Call<bool>("AutoDuty.IsStopped")) return "Stop AutoDuty first.";
-        if (Loaded("Lifestream") && Call<bool>("Lifestream.IsBusy")) return "Another trip is active in Lifestream.";
-        if (OtherMovement()) return "Another controller has a navigation route.";
         return null;
     }
 

@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.0.1</Version>
+    <Version>0.1.0.2</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Azure</Name>
     <Punchline>Plan Blue Mage progression, learn field spells and prepare for the Carnivale.</Punchline>
-    <Description>Review your spellbook and alternative sources, plan routes and run supervised field hunts with /sazure. Includes saved queues, loadout recovery, job quest handoff, totem use and guided Carnivale preparation. Duty fights and NPC reward collection require player input.</Description>
+    <Description>Use /sazure for Blue Mage spell routes, supervised field hunts and saved queues. Masked Carnivale Stage 11 supports travel, entry, combat in both acts and verified exit. Other stages offer guided preparation. Weekly challenges and achievements still require player input.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelAzure</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelAzure/main/assets/icon.png</IconUrl>
     <Tags>sentinel;utility;blu;blue mage</Tags>

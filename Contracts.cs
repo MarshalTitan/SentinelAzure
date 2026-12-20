@@ -42,7 +42,7 @@ internal sealed record AzureSource
 internal sealed record Services(IDalamudPluginInterface Pi, ICommandManager Commands, IFramework Framework,
     IClientState Client, IPlayerState Player, IObjectTable Objects, ICondition Condition, IGameGui Gui,
     IDataManager Data, ITextureProvider Textures, ITargetManager Targets, IPartyList Party, IPluginLog Log,
-    IUnlockState Unlock, IAetheryteList Aetherytes);
+    IUnlockState Unlock, IAetheryteList Aetherytes, IDutyState Duty);
 
 internal sealed partial class Progress
 {

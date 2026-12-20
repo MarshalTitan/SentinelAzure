@@ -65,7 +65,7 @@ internal sealed partial class Feature
 
     private void StagesPage(ObsidianCanvas c)
     {
-        float y=Header(c,"Masked Carnivale","Stage preparation and act guides");
+        float y=Header(c,"Masked Carnivale","Stage automation, spell sets and act guides");
         var ids=progress.Stages.Count==0 ? AzureStages.All.Select(s=>s.Number).ToArray()
             : progress.Stages.Select(s=>(int)s.Id).Distinct().Order().ToArray();
         int[] missing=progress.Stages.Where(s=>s.Done==false).Select(s=>(int)s.Id).ToArray();
@@ -75,11 +75,14 @@ internal sealed partial class Feature
         bool live=progress.StagesAvailable && progress.Valid;
         y=Line(c,y,"Stages cleared",live?$"{progress.Cleared.Count} / {ids.Length}":"Waiting for data",live?Mint:Gold);
         c.Meter(8,y+6,c.Width-16,live?(float)progress.Cleared.Count/Math.Max(1,ids.Length):0,Mint);
-        y=Note(c,y+20,"The queue hunts available prerequisites and can equip your set. Speak to the Celestium attendant in Ul'dah, Steps of Thal (11.5, 13.2). Enter and fight manually.");
+        bool auto=AutomaticStage(11,LoadoutMode.Carnivale);
+        y=Note(c,y+20,auto
+            ? "Azure can travel, register and fight both acts of Stage 11. Other stages use guided preparation. Use vnavmesh for movement and enable Lifestream for travel outside Ul'dah."
+            : "Guided preparation. Enable stage preparation and Stage 11 automation in Settings for automatic entry and combat.");
         float w=(c.Width-32)/3;
-        if (ChallengeButton(c,"all","Prep all uncleared",8,y,w,MayPrepare && missing.Length>0,Mint))
+        if (ChallengeButton(c,"all","Queue uncleared",8,y,w,MayPrepare && missing.Length>0,Mint))
             Start(RunMode.Stages,missing);
-        if (ChallengeButton(c,"selected",$"Prep selected ({selected.Length})",16+w,y,w,MayPrepare && selected.Length>0))
+        if (ChallengeButton(c,"selected",$"Queue selected ({selected.Length})",16+w,y,w,MayPrepare && selected.Length>0))
             Start(RunMode.Stages,selected);
         if (ChallengeButton(c,"clear","Clear selection",24+2*w,y,w,MayPrepare && character.Stages.Count>0))
         {
@@ -110,7 +113,8 @@ internal sealed partial class Feature
             if (!character.Stages.Add(stageFocus)) character.Stages.Remove(stageFocus);
             Changed();
         }
-        if (ChallengeButton(c,"prep",$"Prep stage {stageFocus}",(c.Width+8)/2,y,(c.Width-24)/2,MayPrepare && pending,Mint))
+        string action=auto && stageFocus==11 ? "Run stage 11" : $"Prep stage {stageFocus}";
+        if (ChallengeButton(c,"prep",action,(c.Width+8)/2,y,(c.Width-24)/2,MayPrepare && pending,Mint))
             Start(RunMode.Stages,[stageFocus]);
         End(c,StageDetail(c,y+42,stageFocus,LoadoutMode.Carnivale));
     }
@@ -129,7 +133,12 @@ internal sealed partial class Feature
         string prefix=$"{mode}-{n}";
         var (set,warning)=StageSet(mode,n);
         if (!string.IsNullOrWhiteSpace(warning)) y=Note(c,y,warning,Gold);
-        if (guide.Required.Length>0)
+        if (AutomaticStage(n,mode))
+        {
+            y=Note(c,y,"Automatic · Use Hydro Pull, Sonic Boom or Water Cannon, or pair Sticky Tongue with Alpine Draft or The Ram's Voice. Starting inside the stage uses your current set.");
+            guide=guide with {Recommended=Bombs.Spells(progress).Recommended};
+        }
+        else if (guide.Required.Length>0)
         {
             string Group(int[] g) => string.Join(" or ",g.Select(i=>progress.Names.GetValueOrDefault(i,$"#{i}")));
             y=Note(c,y,"Route needs "+string.Join(" · ",guide.Required.Select(Group))+".");

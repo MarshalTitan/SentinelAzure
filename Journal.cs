@@ -26,6 +26,7 @@ public sealed class Character
     public bool AutoEquip = true, Teleport, Tracker = true, UseQuests = true;
     public bool AllowFares, ShareProgress;
     public bool PrepareStages = true, ReturnToCity, RespectScheduler = true;
+    public bool AutomateStage11 = true;
     public int MaxGil = 1000, RepairAt = 10;
     internal int FareLimit => AllowFares ? MaxGil : 0;
     public WorkOrder? Queue;
@@ -129,6 +130,11 @@ internal static class Objectives
     internal static SpellSet Build(Progress p,Character c,LoadoutMode mode,int stage,PlannerContext? ctx=null)
     {
         var info=AzureStages.Find(stage);
+        if (stage==11 && mode==LoadoutMode.Carnivale && info!=null && c.PrepareStages && c.AutomateStage11)
+        {
+            var route=Bombs.Spells(p);
+            info=info with { Required=route.Required, Recommended=route.Recommended };
+        }
         var rules=Restrictions.For(p,mode,stage);
         int[][] required=[..info?.Required??[],..Restrictions.Required(p,mode,stage),
             ..c.Include.GetValueOrDefault(stage,[]).Select(n=>new[]{n})];

@@ -1,4 +1,4 @@
-# Azure 0.1.0.1 functionality and acceptance
+# Azure 0.1.0.2 functionality and acceptance
 
 The Windows release workflow runs the offline checks on the packaged commit. No row has a live gameplay pass yet. A simulated cast, a loaded sheet or a rendered window cannot establish that the game accepted an action. Record the build, result and conditions for each supervised test before changing its status.
 
@@ -11,7 +11,8 @@ The Windows release workflow runs the offline checks on the packaged commit. No 
 | Travel | vnavmesh route checks, Lifestream fare cap, mount attempt, flight flag and timeout handling. | Pending. Test on foot, in flight, denied teleport, unavailable mesh, unreachable terrain and another active route. |
 | Special encounters | Conditional rules for Drill Cannons, Eerie Soundwave, enemy HP thresholds, and wounded enemies. FATEs, treasure, event and unsupported conditional sources have guidance. | Pending for supported cases. Automated general mechanics, weather and event spawning unavailable. |
 | Loadouts | Ten modes, exact slot journal, prerequisites, shared cooldowns, ranks, damage restrictions and manual edit checks. | Pending. Test empty slots, pending recasts, failed changes, pause, manual edits and reload recovery. |
-| Carnivale | 32 strategies and 60 acts, six feat sets, configurable stage rules, automatic prerequisite hunt and set preparation. Optional return to Ul'dah. Wait for verified clear. | Pending. Test stages 1, 10, 20 and 32, a failed attempt and an unrelated clear. Travel to the attendant, stage entry, role acquisition, mechanics, combat and exit need player input. |
+| Carnivale | 32 strategies and 60 acts, six feat sets, stage rules, automatic prerequisite hunts and set preparation. | Pending. Test guided stages 1, 10, 20 and 32, a failed attempt and an unrelated clear. Confirm manual entry and combat for guided runs. |
+| Stage 11 | Travel, exact attendant, localized entry checks, stage identity, combat selection, movement and two simulated waves, guarded results and queue transitions. | Pending. Verify the actual UI, targets, damage and results using the supervised steps below. |
 | Weekly and achievements | Read the native briefing and award flags. Restriction tests distinguish missing, incompatible and available sets. | Pending. Reopen briefing after a normal clear without the bonus and verify no credit. Check the reset boundary and missing achievement data. |
 | Job quests | Quest order and spell requirements from game sheets. Single-quest Questionable dispatch with progress and ownership checks. | Pending. Test unavailable path, another active quest, handoff, timeout and actual completion. |
 | Totems | Match 13 item unlocks and eligible free offers. Verify bag receipt and spell unlock separately. | Pending. Verify seller, actual shop type, sorting, disabled row, full bag, manual confirmation and owned item. No automatic NPC opening or confirmation. |
@@ -21,6 +22,14 @@ The Windows release workflow runs the offline checks on the packaged commit. No 
 | Goals and Reset | Character-bound progress channel. Goals reads membership only. Reset reads opted-in weekly flags. Contract and stale observation tests. | Pending. Change characters, disable Azure and open Achievements and the briefing. Check unknown flags and reset rollover. |
 | Inventory, Rewind and Scheduler | Last observed storage locations, user-triggered local capture, optional session timer and reservation checks. | Pending. Confirm remote stock cannot be consumed, no automatic export occurs, and scheduling skips a busy window. External scheduled duty fights and Duo coordination unavailable. |
 | Recovery and UI | Recovery journal, bounded timeouts and pause, resume, stop. Native ImGui checks for all pages, themes, scales and minimized mode. | Pending. Check keyboard commands, tracker, death and manual revival, logout while paused, lost provider and stuck movement. |
+
+## Supervised Stage 11 check
+
+1. With 1–10 and 25 cleared, choose **Complete Blue Mage** with Stage 11 next. Verify the queue shows 11, equips a usable set and honors the fare limit. Repeat from the Steps of Thal with teleports disabled.
+2. Check the correct attendant, stage title, Challenge button and matching invitation. An existing unrelated invitation or confirmation must stay untouched. Pause and check owned movement stops.
+3. Enter Stage 11 manually and resume. Verify no action slots change. Check two gas bombs in Act 1 and four in Act 2. Repeat without Hydro Pull using Sticky Tongue and Sonic Boom. Watch for real casts, changing targets, HP loss and Fulmination resets.
+4. A wave transition must keep the stage active. Another Carnivale stage must never trigger combat or an exit. Defeat or early departure must never count as progress.
+5. Verify one exit after the result, a fresh clear outside, one completed step, and replanning or restoration. Repeat with Stage 11 automation disabled and verify that the fight stays manual.
 
 ## Controlled first hunt
 

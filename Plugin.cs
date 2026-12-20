@@ -16,11 +16,11 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin(IDalamudPluginInterface pi,ICommandManager commands,IFramework framework,
         IClientState client,IPlayerState player,IObjectTable objects,ICondition condition,IGameGui gui,
         IDataManager data,ITextureProvider textures,ITargetManager targets,IPartyList party,IPluginLog log,
-        IUnlockState unlock,IAetheryteList aetherytes)
+        IUnlockState unlock,IAetheryteList aetherytes,IDutyState duty)
     {
         var settings=pi.GetPluginConfig() as Settings ?? new Settings();
         var services=new Services(pi,commands,framework,client,player,objects,condition,gui,data,
-            textures,targets,party,log,unlock,aetherytes);
+            textures,targets,party,log,unlock,aetherytes,duty);
         feature=new Feature(settings,services);
         try
         {
@@ -82,6 +82,7 @@ internal sealed partial class Feature : IDisposable
         if (game==null) return;
         reader=new(game);
         hunter=new(game);
+        arena=new(game);
         bridge=new(game);
         integrations=new(game);
         try
@@ -91,6 +92,7 @@ internal sealed partial class Feature : IDisposable
             unregister=provider.UnregisterFunc;
         }
         catch (Exception ex) { game.Log.Debug(ex,"Azure progress channel unavailable."); }
+        game.Duty.DutyCompleted+=OnArenaCompleted;
         game.Framework.Update+=Update;
     }
 
@@ -174,6 +176,8 @@ internal sealed partial class Feature : IDisposable
             if (!fresh)
             {
                 snapshot="{}";
+                if (challenge!=null && !loading)
+                    EndRun("Stage scan unavailable. Verify your spellbook and resume.",false);
                 if (!loading && (active!=null || claim!=0)) EndRun("Spellbook data unavailable. Check the character before resuming.",false);
                 if (invalidSince==0) invalidSince=now;
                 if (running && now-invalidSince>100000) EndRun("Character data timed out. Check the zone and resume.",false);
@@ -259,9 +263,11 @@ internal sealed partial class Feature : IDisposable
         if (services!=null)
         {
             services.Framework.Update-=Update;
+            services.Duty.DutyCompleted-=OnArenaCompleted;
             try { unregister?.Invoke(); }
             catch (Exception e) { services.Log.Debug(e,"Azure IPC already released."); }
             if (running) EndRun("Queue saved at unload.",false);
+            arena.Dispose();
             hunter.Dispose();
             reader.Dispose();
             Flush(long.MaxValue);

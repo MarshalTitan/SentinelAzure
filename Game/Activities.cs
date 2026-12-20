@@ -58,8 +58,11 @@ internal sealed unsafe partial class GameReader
                         else shared.IntersectWith(resists);
                         if (weak.Length!=0) info.Add("weak to "+string.Join("/",weak));
                         if (resists.Length!=0) info.Add("resists "+string.Join("/",resists));
-                        if (enemy.InterruptionVuln) info.Add("interruptible");
-                        if (enemy.StunVuln) info.Add("can be stunned");
+                        if (row.RowId!=11)
+                        {
+                            if (enemy.InterruptionVuln) info.Add("interruptible");
+                            if (enemy.StunVuln) info.Add("can be stunned");
+                        }
                     }
                     else complete=false;
                     enemies[enemy.RowId]=string.Join(" · ",info);
