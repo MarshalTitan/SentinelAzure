@@ -1,0 +1,201 @@
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using SentinelCore.UI;
+using static SentinelCore.UI.Obsidian;
+
+namespace SentinelAzure;
+
+internal sealed partial class Feature
+{
+    private static readonly string[] Profiles=Enum.GetNames<LoadoutMode>();
+    private int historyOffset;
+
+    private void QueuePage(ObsidianCanvas c)
+    {
+        float y=Header(c,"Automation queue","Starting a new queue replaces the paused one. Reloaded queues wait for Resume.");
+        float w=(c.Width-8)/2;
+        if (character.Queue is {} q)
+        {
+            y=Line(c,y,"Queue",$"{q.Mode} · {TimeLabel(q.Seconds)}");
+            y=Line(c,y,"Verified steps",$"{q.Completed} · {q.Attempts.Values.Sum()} unsuccessful attempts");
+            if (q.Mode==RunMode.Selected) y=Note(c,y,SpellNames(q.Targets.Except(progress.Learned)));
+            if (q.Mode is RunMode.Weekly or RunMode.Stages or RunMode.Achievements)
+                y=Note(c,y,"Selected objectives · "+string.Join(", ",q.Targets));
+            if (q.Problems.Count>0 || q.SkippedQuests.Count>0 || q.Attempts.Count>0)
+            {
+                if (!running && c.Button("clear-retry","Reset limits and retry",0,y,w,32,ObsidianIcon.Play))
+                { q.Retry(); Changed(); Resume(); }
+                if (!running) y+=38;
+                foreach (var item in q.Problems.TakeLast(8))
+                    y=Note(c,y,item.Key+" · "+item.Value,Gold);
+            }
+        }
+        if (!running)
+        {
+            if (c.Button("run-all","Complete Blue Mage",0,y,w,36,ObsidianIcon.Play,Mint)) Start(RunMode.Complete,[]);
+            if (c.Button("all-stages","Prepare uncleared stages",w+8,y,w,36,ObsidianIcon.Crest))
+                Start(RunMode.Stages,progress.Stages.Where(o=>o.Done==false).Select(o=>(int)o.Id).ToArray());
+            y+=44;
+        }
+        y=Section(c,y,"Spell sets");
+        c.Cursor(6,y+3);
+        ImGui.SetNextItemWidth((w-10)*c.Scale);
+        ImGui.Combo("##loadout",ref profile,Profiles,Profiles.Length);
+        if (c.Button("restore","Restore original set",w+8,y,w,32,ObsidianIcon.History) && !running)
+        {
+            manualSet=null;
+            if (character.Backup.Pending) restoreUntil=Environment.TickCount64+45000;
+            else status="No spell set to restore.";
+        }
+        y+=39;
+        var mode=(LoadoutMode)profile;
+        if (mode is LoadoutMode.Carnivale or LoadoutMode.Weekly or LoadoutMode.Achievement)
+        {
+            if (c.Button("stage-sets","Choose a stage or challenge",0,y,c.Width,32,ObsidianIcon.Crest))
+                Go(mode==LoadoutMode.Carnivale?3:mode==LoadoutMode.Weekly?4:5);
+            y+=40;
+        }
+        else
+        {
+            var preview=Set(mode,0);
+            y=Note(c,y,preview.Reason,preview.Ready?Mint:Gold);
+            y=Note(c,y,SpellNames(preview.Numbers));
+            if (preview.Ready && !running)
+            {
+                if (c.Button("equip","Equip this set",0,y,w,34,ObsidianIcon.Book)) Equip(mode,0);
+                y+=42;
+            }
+        }
+        y=Note(c,y,"Automatic hunts restore the original slots when the run ends. Manual spell sets stay equipped until restored. A manual edit prevents an automatic overwrite.");
+        y=Section(c,y,"Complete Blue Mage · priority");
+        y=Note(c,y,"Move a task up or down to change the order. Azure skips objectives that need your help and rechecks after each success.");
+        var sequence=character.Priority;
+        for (int i=0;i<sequence.Count;i++)
+        {
+            c.Text($"{i+1}.  {Objectives.Label(sequence[i])}",9,y+16,15,c.Width-159);
+            int j=i;
+            if (i>0 && c.Button("up"+i,"Up",c.Width-146,y,68,29)) j=i-1;
+            if (i+1<sequence.Count && c.Button("down"+i,"Down",c.Width-72,y,68,29)) j=i+1;
+            if (j!=i) { (sequence[i],sequence[j])=(sequence[j],sequence[i]); Changed(); }
+            y+=34;
+        }
+        End(c,y);
+    }
+
+    private void StatsPage(ObsidianCanvas c)
+    {
+        float y=Header(c,"Statistics","Verified progress and activity for this character");
+        y=Line(c,y,"Active time",TimeLabel(character.Seconds));
+        y=Line(c,y,"Spells acquired during runs",character.Acquired.ToString(),Mint);
+        y=Line(c,y,"Field attempts with an outcome",character.Kills.ToString());
+        y=Line(c,y,"Job quests verified",character.CompletedQuests.ToString());
+        y=Line(c,y,"Deferred sources and quests",character.Deferrals.ToString());
+        y=Section(c,y,"Learned by rank");
+        for (int i=1;i<=5;i++)
+        {
+            var spells=progress.LiveSpells.Where(s=>s.Rank==i).ToArray();
+            int n=spells.Count(s=>progress.Learned.Contains(s.Number));
+            y=Line(c,y,$"Rank {i}",progress.Valid?$"{n} / {spells.Length}":"Unknown");
+            c.Meter(10,y+7,c.Width-20,(float)n/Math.Max(1,spells.Length),Mint);
+            y+=20;
+        }
+        End(c,y);
+    }
+
+    private void HistoryPage(ObsidianCanvas c)
+    {
+        float y=Header(c,"History","Last 150 queue decisions, results and recovery messages");
+        var entries=character.History;
+        if (c.Button("newer","Newer",0,y,110,30)) historyOffset-=15;
+        if (c.Button("older","Older",118,y,110,30)) historyOffset+=15;
+        historyOffset=Math.Clamp(historyOffset,0,Math.Max(0,(entries.Count-1)/15*15));
+        y+=40;
+        if (entries.Count==0) y=Note(c,y,"No activity recorded for this character.");
+        foreach (string line in entries.Skip(historyOffset).Take(15))
+        {
+            y=Note(c,y,line);
+            c.Line(8,y,c.Width-8,y,Rule,1,.3f);
+            y+=7;
+        }
+        End(c,y);
+    }
+
+    private void PluginsPage(ObsidianCanvas c)
+    {
+        float y=Header(c,"Plugins","Connection tests read the installed version, loaded state and available IPC channels.");
+        if (c.Button("probe","Test connections",0,y,205,32,ObsidianIcon.Pulse)) probesAt=0;
+        y+=41;
+        y=Note(c,y,"Azure controls learning combat. Turn off other rotations, AI and automatic targeting. Use vnavmesh for pathfinding and Lifestream for teleports. Questionable is optional for quests.");
+        if (running) y=Note(c,y,"Provider tests refresh when the queue is paused.",Gold);
+        foreach (var item in providers)
+        {
+            float h=91;
+            c.Fill(0,y,c.Width,h,Panel,9);
+            c.Text(item.Name,12,y+19,16,c.Width-168,Ink,true);
+            if (c.Button("repo"+item.Name,"Copy link",c.Width-132,y+6,122,27,ObsidianIcon.Right,Mint,item.Url))
+                ImGui.SetClipboardText(item.Url);
+            string state=item.Enabled?"Enabled":item.Installed?"Disabled":"Missing";
+            c.Text($"{state} · {item.Version} · {item.Ipc}",12,y+45,14,c.Width-24,item.Enabled?Mint:Silver);
+            string desc=(item.Required?"Pathfinding · ":"Optional · ")+item.Purpose;
+            c.Text(desc,12,y+69,14,c.Width-24,Silver);
+            if (c.Measure(desc,14)>c.Width-24) c.Hit("desc"+item.Name,2,y+55,c.Width-4,30,desc);
+            y+=h+8;
+        }
+        End(c,y);
+    }
+
+    private void PreferencesPage(ObsidianCanvas c)
+    {
+        float y=Header(c,"Settings","Preferences apply to the current character. Select a preferred source in the spellbook.");
+        var p=character.Preferences;
+        y=Section(c,y,"Acquisition preferences");
+        y=Switch(c,y,"Prefer Open World",ref p.PreferOpenWorld);
+        y=Switch(c,y,"Prefer Solo Content",ref p.PreferSolo);
+        y=Switch(c,y,"Prefer Fastest Acquisition",ref p.PreferFastest);
+        y=Switch(c,y,"Allow Dungeon Farming",ref p.AllowDungeons);
+        y=Switch(c,y,"Allow Trial Farming",ref p.AllowTrials);
+        y=Switch(c,y,"Allow Raid Farming",ref p.AllowRaids);
+        y=Switch(c,y,"Allow Group Content",ref p.AllowGroups);
+        y=Switch(c,y,"Automatically Try Alternative Sources",ref p.TryAlternatives);
+        y=Number(c,y,"Maximum Attempts Per Source",ref p.MaxAttempts,1,1000,1);
+        y=Note(c,y,"Instance settings affect route planning. Entry, mechanics and fights in duties currently need a player. Time and learn estimates are planning estimates.");
+        y=Section(c,y,"Travel and readiness");
+        y=Switch(c,y,"Allow Lifestream teleports",ref character.Teleport);
+        y=Number(c,y,"Gil limit per teleport",ref character.MaxGil,0,5000,100);
+        y=Number(c,y,"Pause at equipment condition (%)",ref character.RepairAt,1,50,1);
+        y=Switch(c,y,"Equip and restore field spell sets",ref character.AutoEquip);
+        y=Switch(c,y,"Delegate job quests to Questionable",ref character.UseQuests);
+        y=Switch(c,y,"Show the floating tracker during runs",ref character.Tracker);
+        End(c,y);
+    }
+
+    internal void Extra()
+    {
+        if (!running || character.Queue is not {} q || !character.Tracker && !settings.Minimized) return;
+        var scale=Math.Clamp(ImGui.GetIO().FontGlobalScale,.8f,3f);
+        ImGui.SetNextWindowSize(new Vector2(435,160)*scale);
+        ImGui.SetNextWindowBgAlpha(Math.Clamp(settings.Opacity,.4f,1f));
+        ImGui.PushStyleColor(ImGuiCol.WindowBg,Color(0x101414));
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding,12*scale);
+        try
+        {
+            bool visible=ImGui.Begin("##AzureTracker",ImGuiWindowFlags.NoTitleBar|ImGuiWindowFlags.NoResize|
+                ImGuiWindowFlags.NoScrollbar|ImGuiWindowFlags.NoFocusOnAppearing);
+            try
+            {
+                if (!visible) return;
+                var c=new ObsidianCanvas(ImGui.GetWindowPos(),scale,435,160);
+                c.Text(Current,12,18,16,407,Mint,true);
+                c.Text(status,12,44,14,409,Ink);
+                c.Hit("activity",6,31,418,25,status);
+                c.Text($"{q.Mode} · {q.Completed} verified · {TimeLabel(q.Seconds)}",12,68,14,409,Silver);
+                c.Meter(12,92,408,Math.Clamp((float)q.Completed/Math.Max(1,q.Initial),0,1),Mint);
+                if (c.Button("open","Queue",12,112,130,32,ObsidianIcon.List)) { Go(8); Reveal?.Invoke(); }
+                if (c.Button("pause","Pause",152,112,130,32,ObsidianIcon.Pause)) Command("pause");
+                if (c.Button("stop","Stop",292,112,130,32,ObsidianIcon.Stop,Danger)) Command("stop");
+            }
+            finally { ImGui.End(); }
+        }
+        finally { ImGui.PopStyleVar(); ImGui.PopStyleColor(); }
+    }
+}

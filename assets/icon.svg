@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 192 192">
+ <defs>
+  <linearGradient id="edge" x2=".3" y2="1"><stop stop-color="#c6ffe9"/><stop offset=".48" stop-color="#51eeb4"/><stop offset="1" stop-color="#158b69"/></linearGradient>
+  <linearGradient id="surface" x2=".3" y2="1"><stop stop-color="#354842"/><stop offset=".5" stop-color="#15221f"/><stop offset="1" stop-color="#0c0f10"/></linearGradient>
+ </defs>
+ <path fill="#0b1111" stroke="url(#edge)" stroke-width="5" d="M96 5L176 34V92Q176 146 96 187Q16 146 16 92V34Z"/>
+ <path fill="url(#surface)" stroke="#346454" stroke-width="2" d="M96 16L165 42V92Q165 138 96 174Q27 138 27 92V42Z"/>
+ <path fill="#6af9c4" d="M96 20L107 33L96 46L85 33Z"/>
+ <path stroke="#549981" stroke-width="2" d="M41 54L78 40M114 40L151 54"/>
+ <path fill="#172d39" stroke="#72ffcc" stroke-width="5" d="M96 92Q72 77 48 77L48 120Q74 121 96 137Q118 121 144 120L144 77Q120 77 96 92Z"/>
+ <path fill="#87daff" d="M57 67Q74 67 93 80L93 125Q78 113 57 112Z"/>
+ <path fill="#adffe4" d="M135 67Q118 67 99 80L99 125Q114 113 135 112Z"/>
+ <path stroke="#17435a" stroke-width="4" d="M64 82L85 90M64 92L85 100M107 90L128 82M107 100L128 92"/>
+ <path fill="#84d6ff" d="M96 46Q99 57 111 60Q99 63 96 74Q93 63 81 60Q93 57 96 46Z"/>
+ <path fill="#6af9c4" d="M96 142L103 149L96 156L89 149Z"/>
+</svg>

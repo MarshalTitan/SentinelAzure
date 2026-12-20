@@ -1,0 +1,27 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0.0</Version>
+    <Author>MTitan</Author>
+    <Name>Sentinel Azure</Name>
+    <Punchline>Plan Blue Mage progression, learn field spells and prepare for the Carnivale.</Punchline>
+    <Description>Review your spellbook and alternative sources, plan routes and run supervised field hunts with /sazure. Includes saved queues, loadout recovery, job quest handoff, totem use and guided Carnivale preparation. Duty fights and NPC reward collection require player input.</Description>
+    <RepoUrl>https://github.com/MarshalTitan/SentinelAzure</RepoUrl>
+    <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelAzure/main/assets/icon.png</IconUrl>
+    <Tags>sentinel;utility;blu;blue mage</Tags>
+    <SupportsProfiles>true</SupportsProfiles>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/$(MSBuildProjectName)</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <EmbeddedResource Include="Data/Spells.json" LogicalName="SentinelAzure.Spells.json" />
+    <InternalsVisibleTo Include="Tests" />
+    <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.7.0.2]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.7.0.2]" />
+  </ItemGroup>
+</Project>

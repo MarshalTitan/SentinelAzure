@@ -1,0 +1,226 @@
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
+using SentinelCore.UI;
+using SentinelCore;
+using SentinelCore.Ipc;
+using Newtonsoft.Json;
+using static Dalamud.Game.ClientState.Conditions.ConditionFlag;
+
+namespace SentinelAzure;
+
+public sealed class Plugin : IDalamudPlugin
+{
+    private readonly SentinelHost host;
+    private readonly Feature feature;
+
+    public Plugin(IDalamudPluginInterface pi,ICommandManager commands,IFramework framework,
+        IClientState client,IPlayerState player,IObjectTable objects,ICondition condition,IGameGui gui,
+        IDataManager data,ITextureProvider textures,ITargetManager targets,IPartyList party,IPluginLog log,
+        IUnlockState unlock,IAetheryteList aetherytes)
+    {
+        var settings=pi.GetPluginConfig() as Settings ?? new Settings();
+        var services=new Services(pi,commands,framework,client,player,objects,condition,gui,data,
+            textures,targets,party,log,unlock,aetherytes);
+        feature=new Feature(settings,services);
+        try
+        {
+            host=new SentinelHost(pi,commands,"SentinelAzure", "Sentinel Azure", "/sazure",
+                settings,feature.Changed,feature.Pages,feature.Draw,feature.Extra,feature.Command,feature.Summary);
+            feature.Reveal=host.Reveal;
+        }
+        catch { feature.Dispose(); throw; }
+    }
+
+    public void Dispose()
+    {
+        host.Dispose();
+        feature.Dispose();
+    }
+}
+
+internal sealed partial class Feature : IDisposable
+{
+    private readonly Settings settings;
+    private readonly Services services;
+    private readonly GameReader reader=null!;
+    private readonly Hunter hunter=null!;
+    private readonly QuestBridge bridge=null!;
+    private readonly PlannerWorld world=new();
+    private readonly SentinelActivityLease lease=new("SentinelAzure");
+    private readonly Integrations integrations=null!;
+    private PluginStatus[] providers=[];
+    private readonly AzureSpell[] directory;
+    private Character character=new();
+    private Progress progress=new();
+    private bool running, disposed, fresh;
+    private ulong owner;
+    private long tickAt,scanAt,saveAt,probesAt,invalidSince,saveRetry;
+    private volatile string summary="Waiting for character data", snapshot="{}";
+    private string status="Waiting for character data.";
+    private Action? unregister;
+    internal Action? Reveal;
+
+    internal static AzureSpell[] Directory()
+    {
+        using var stream=typeof(Feature).Assembly.GetManifestResourceStream("SentinelAzure.Spells.json")
+            ?? throw new InvalidDataException("Missing Azure spell index.");
+        using var text=new StreamReader(stream);
+        var spells=JsonConvert.DeserializeObject<AzureSpell[]>(text.ReadToEnd())!;
+        if (spells.Length<124 || spells.Select(s=>s.Number).Distinct().Count()!=spells.Length ||
+            spells.Any(s=>s.Sources.Length==0)) throw new InvalidDataException("Incomplete Azure spell index.");
+        return spells;
+    }
+
+    internal Feature(Settings options,Services? game=null,Progress? preview=null)
+    {
+        settings=options;
+        directory=Directory();
+        services=game!;
+        progress=preview??new Progress { LiveSpells=directory };
+        if (game==null) return;
+        reader=new(game);
+        hunter=new(game);
+        bridge=new(game);
+        integrations=new(game);
+        try
+        {
+            var provider=game.Pi.GetIpcProvider<string>("Sentinel.SentinelAzure.Progress.v1");
+            provider.RegisterFunc(()=>snapshot);
+            unregister=provider.UnregisterFunc;
+        }
+        catch (Exception ex) { game.Log.Debug(ex,"Azure progress channel unavailable."); }
+        game.Framework.Update+=Update;
+    }
+
+    internal string Summary()=>summary;
+    internal void Changed() { if (saveAt==0) saveAt=Environment.TickCount64+600; }
+    private void SaveNow()
+    {
+        services.Pi.SavePluginConfig(settings);
+        saveAt=0;
+    }
+    private void Flush(long now)
+    {
+        if (saveAt==0 || now<saveAt || now<saveRetry) return;
+        try { SaveNow(); }
+        catch (Exception e)
+        {
+            saveRetry=now+5000;
+            services.Log.Warning(e,"Azure will retry saving character settings.");
+        }
+    }
+    private void Select(ulong id)
+    {
+        if (owner==id) return;
+        if (running || active!=null) EndRun("Character changed. Resume the saved queue when ready.",false);
+        restoreUntil=0;
+        manualSet=null;
+        owner=id;
+        character=new();
+        fresh=false;
+        progress=new() {LiveSpells=directory};
+        summary=status="Waiting for character data.";
+        snapshot="{}";
+        scanAt=probesAt=invalidSince=0;
+        if (id==0) return;
+        string key=Settings.Key(id);
+        if (!settings.Characters.TryGetValue(key,out var saved)) settings.Characters[key]=saved=new();
+        character=saved;
+        character.Normalize();
+        reader.Bind(character.Backup,SaveNow);
+        status=character.Queue!=null ? "Queue saved. Resume when ready." : "Ready.";
+        if (character.Backup.Pending) status="A saved spell set is available. Restore it on the queue page.";
+    }
+    private void Update(IFramework _)
+    {
+        long now=Environment.TickCount64;
+        if (disposed || now<tickAt) return;
+        tickAt=now+110;
+        try
+        {
+            if (!services.Client.IsLoggedIn || services.Condition[LoggingOut]) { Select(0); return; }
+            bool loading=services.Condition[BetweenAreas] || services.Condition[BetweenAreas51] ||
+                !services.Player.IsLoaded || services.Player.ContentId==0 || services.Objects.LocalPlayer==null;
+            if (!loading) Select(services.Player.ContentId);
+            if (owner==0) return;
+            if (loading) { fresh=false; scanAt=0; }
+            else if (now>=scanAt)
+            {
+                scanAt=now+(running?850:2400);
+                var next=reader.Read(directory);
+                fresh=next.Valid;
+                if (fresh)
+                {
+                    world.Refresh(services,next,next.LiveSpells);
+                    progress=next;
+                    if (character.Observe(next)) Changed();
+                    summary=$"BLU {next.Level} · {next.Learned.Count}/{next.LiveSpells.Length} spells · {next.Cleared.Count} stages";
+                    if (running) summary+=" · "+Current;
+                    snapshot=JsonConvert.SerializeObject(new { Version=1,next.Level,next.MaxLevel,
+                        Spells=character.Known,Stages=character.Clears,Weekly=next.Weekly,
+                        Achievements=next.Achievements,Log=next.Log,Quests=next.Quests,
+                        Queue=character.Queue?.Mode.ToString(),Running=running,Status=status });
+                }
+                else if (!running) status=next.MissingData.FirstOrDefault()??"Waiting for a verified character scan.";
+            }
+            if (!fresh)
+            {
+                snapshot="{}";
+                if (!loading && active!=null) EndRun("Spellbook data unavailable. Check the character before resuming.",false);
+                if (invalidSince==0) invalidSince=now;
+                if (running && now-invalidSince>100000) EndRun("Character data timed out. Check the zone and resume.",false);
+                if (running && loading && (active!=null || bridge.Active)) Execute(now);
+                return;
+            }
+            invalidSince=0;
+            if (now>=probesAt && (!running || providers.Length==0))
+            {
+                probesAt=now+15000;
+                providers=integrations.Check();
+            }
+            if (running) Execute(now);
+            else ProcessSet(now);
+        }
+        catch (Exception ex)
+        {
+            services.Log.Error(ex,"Azure stopped before sending another action.");
+            EndRun("Game data or provider error. Check History and Plugins before resuming.",false);
+            tickAt=now+4000;
+        }
+        finally { Flush(now); }
+    }
+
+    private string? Readiness()
+    {
+        Production.Readiness? hub=null;
+        try
+        {
+            if (services.Pi.InstalledPlugins.Any(p=>p.InternalName=="SentinelHub" && p.IsLoaded))
+                hub=JsonConvert.DeserializeObject<Production.Readiness>(
+                    services.Pi.GetIpcSubscriber<string>(Production.HubState).InvokeFunc());
+        }
+        catch (Exception) { /* Local gear checks remain available without Hub. */ }
+        if (hub?.Busy==true) return "Hub readiness · "+hub.Status;
+        int threshold=hub?.RepairEnabled==true ? Math.Max(character.RepairAt,hub.RepairThreshold) : character.RepairAt;
+        if (progress.Durability>=0 && progress.Durability<=threshold)
+            return $"Repair required · equipment at {progress.Durability}%. Waiting for readiness.";
+        return null;
+    }
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed=true;
+        if (services!=null)
+        {
+            services.Framework.Update-=Update;
+            try { unregister?.Invoke(); }
+            catch (Exception e) { services.Log.Debug(e,"Azure IPC already released."); }
+            if (running) EndRun("Queue saved at unload.",false);
+            hunter.Dispose();
+            reader.Dispose();
+            Flush(long.MaxValue);
+        }
+        lease.Dispose();
+    }
+}

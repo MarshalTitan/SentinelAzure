@@ -1,0 +1,738 @@
+[
+  {"Number":1,"Name":"Water Cannon","Type":"Magic","Element":"Water","Rank":1,"Icon":72203,"ActionId":11385,"Sources":[
+    {"Id":"1:quest","Kind":"Quest","Enemy":"Zealous Yellowjacket","Location":"Limsa Lominsa Lower Decks","TerritoryId":129,"Level":1,"X":9.9,"Y":11,"Condition":"Complete The Ultimate Weapon, then start Out of the Blue as a level 50 combat job. Water Cannon comes with the job."}
+  ]},
+  {"Number":2,"Name":"Flame Thrower","Type":"Magic","Element":"Fire","Rank":4,"Icon":72220,"ActionId":11402,"Sources":[
+    {"Id":"2:d20:gobmachinegvi","Kind":"Dungeon","Enemy":"Gobmachine G-VI","Location":"Brayflox's Longstop (Hard)","TerritoryId":362,"Level":50,"Ability":"Flame Thrower","EnemyId":2547,"DutyId":20,"ItemLevel":55,"Unrestricted":true,"Players":4},
+    {"Id":"2:d32:magitekgunship","Kind":"Dungeon","Enemy":"Magitek Gunship","Location":"The Keeper of the Lake","TerritoryId":1063,"Level":50,"Ability":"Flame Thrower","DutyId":32,"ItemLevel":90,"Unrestricted":true,"Players":4},
+    {"Id":"2:d589:omega","Kind":"Raid","Enemy":"Omega","Location":"Alphascape V3.0","TerritoryId":800,"Level":70,"Ability":"Flame Thrower","DutyId":589,"ItemLevel":355,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":3,"Name":"Aqua Breath","Type":"Magic","Element":"Water","Rank":4,"Icon":72208,"ActionId":11390,"Sources":[
+    {"Id":"3:d72:leviathan","Kind":"Trial","Enemy":"Leviathan","Location":"The Whorleater (Hard)","TerritoryId":281,"Level":50,"Ability":"Aqua Breath","DutyId":72,"ItemLevel":60,"Unrestricted":true,"Players":8},
+    {"Id":"3:d81:ultros","Kind":"Trial","Enemy":"Ultros","Location":"The Dragon's Neck","TerritoryId":142,"Level":50,"Ability":"Aqua Breath","DutyId":81,"ItemLevel":80,"Unrestricted":true,"Players":8},
+    {"Id":"3:d630:ultros","Kind":"Carnivale","Enemy":"Ultros","Location":"Miss Typhon","TerritoryId":796,"Level":50,"Ability":"Aqua Breath","DutyId":630,"Stage":20,"Players":1},
+    {"Id":"3:d73:leviathan","Kind":"Trial","Enemy":"Leviathan","Location":"The Whorleater (Extreme)","TerritoryId":359,"Level":50,"Ability":"Aqua Breath","DutyId":73,"ItemLevel":80,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":4,"Name":"Flying Frenzy","Type":"Physical","Element":"Blunt","Rank":3,"Icon":72207,"ActionId":11389,"Sources":[
+    {"Id":"4:t180:cornu","Kind":"Fate","Enemy":"Cornu","Location":"Outer La Noscea","TerritoryId":180,"Level":50,"Ability":"Flying Frenzy","EnemyId":2950,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"4:d17:zu","Kind":"Dungeon","Enemy":"Zu","Location":"Pharos Sirius","TerritoryId":160,"Level":50,"Ability":"Flying Frenzy","DutyId":17,"ItemLevel":48,"Unrestricted":true,"Players":4,"Condition":"Break two eggs to enrage Zu."},
+    {"Id":"4:t139:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Upper La Noscea","TerritoryId":139,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t134:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Middle La Noscea","TerritoryId":134,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t135:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Lower La Noscea","TerritoryId":135,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t137:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Eastern La Noscea","TerritoryId":137,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t138:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Western La Noscea","TerritoryId":138,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t180:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Outer La Noscea","TerritoryId":180,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t154:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"North Shroud","TerritoryId":154,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t148:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Central Shroud","TerritoryId":148,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t153:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"South Shroud","TerritoryId":153,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t152:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"East Shroud","TerritoryId":152,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t147:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Northern Thanalan","TerritoryId":147,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t141:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Central Thanalan","TerritoryId":141,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t146:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Southern Thanalan","TerritoryId":146,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t145:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Eastern Thanalan","TerritoryId":145,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t140:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Western Thanalan","TerritoryId":140,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t155:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Coerthas Central Highlands","TerritoryId":155,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."},
+    {"Id":"4:t156:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Mor Dhona","TerritoryId":156,"Level":50,"Ability":"Flying Frenzy","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map."}
+  ]},
+  {"Number":5,"Name":"Drill Cannons","Type":"Physical","Element":"Piercing","Rank":2,"Icon":72216,"ActionId":11398,"Sources":[
+    {"Id":"5:t140:4thcohortvanguard","Kind":"Special","Enemy":"4th Cohort Vanguard","Location":"Western Thanalan","TerritoryId":140,"Level":49,"Ability":"Drill Cannons","EnemyId":1820,"X":8.7,"Y":5.9,"Condition":"Reduce the target to 50% HP or less, then stop attacking until it fires."},
+    {"Id":"5:t147:abandonedvanguard:reverseengineering","Kind":"Fate","Enemy":"Abandoned Vanguard","Location":"Northern Thanalan","TerritoryId":147,"Level":46,"Ability":"Drill Cannons","EnemyId":1727,"X":19,"Y":16,"Condition":"FATE Reverse Engineering. Reduce the target to 50% HP or less, then stop attacking until it fires."},
+    {"Id":"5:d20:magitekvangobgiii","Kind":"Dungeon","Enemy":"Magitek Vangob G-III","Location":"Brayflox's Longstop (Hard)","TerritoryId":362,"Level":50,"Ability":"Drill Cannons","EnemyId":2549,"DutyId":20,"ItemLevel":55,"Unrestricted":true,"Players":4,"Condition":"Reduce the target to 50% HP or less, then stop attacking until it fires."},
+    {"Id":"5:t147:magitekvanguard","Kind":"Special","Enemy":"Magitek Vanguard","Location":"Northern Thanalan","TerritoryId":147,"Level":44,"Ability":"Drill Cannons","EnemyId":269,"X":15.8,"Y":14.7,"Condition":"Reduce the target to 50% HP or less, then stop attacking until it fires."},
+    {"Id":"5:d15:magitekvanguardh1","Kind":"Dungeon","Enemy":"Magitek Vanguard H-1","Location":"Castrum Meridianum","TerritoryId":1043,"Level":50,"Ability":"Drill Cannons","EnemyId":2089,"DutyId":15,"ItemLevel":42,"Unrestricted":true,"Players":4,"Condition":"Reduce the target to 50% HP or less, then stop attacking until it fires."},
+    {"Id":"5:t147:magitekvanguardh2","Kind":"Special","Enemy":"Magitek Vanguard H-2","Location":"Northern Thanalan","TerritoryId":147,"Level":50,"Ability":"Drill Cannons","EnemyId":8138,"X":16,"Y":15,"Condition":"Reduce the target to 50% HP or less, then stop attacking until it fires."},
+    {"Id":"5:d15:magitekvanguard","Kind":"Dungeon","Enemy":"Magitek Vanguard","Location":"Castrum Meridianum","TerritoryId":1043,"Level":50,"Ability":"Drill Cannons","DutyId":15,"ItemLevel":42,"Unrestricted":true,"Players":4,"Condition":"Reduce the target to 50% HP or less, then stop attacking until it fires."},
+    {"Id":"5:t140:4thcohortvanguard:site12x7","Kind":"Special","Enemy":"4th Cohort Vanguard","Location":"Western Thanalan","TerritoryId":140,"Level":49,"Ability":"Drill Cannons","EnemyId":1820,"X":12,"Y":7,"Condition":"Reduce the target to 50% HP or less, then stop attacking until it fires."}
+  ]},
+  {"Number":6,"Name":"High Voltage","Type":"Magic","Element":"Lightning","Rank":4,"Icon":72205,"ActionId":11387,"Sources":[
+    {"Id":"6:d94:ads","Kind":"Raid","Enemy":"ADS","Location":"The Binding Coil of Bahamut - Turn 2","TerritoryId":242,"Level":50,"Ability":"High Voltage","EnemyId":1459,"DutyId":94,"ItemLevel":73,"Unrestricted":true,"Players":8},
+    {"Id":"6:d625:bestialnode","Kind":"Carnivale","Enemy":"Bestial Node","Location":"The Me Nobody Nodes","TerritoryId":796,"Level":50,"Ability":"High Voltage","EnemyId":8109,"DutyId":625,"Stage":15,"Players":1},
+    {"Id":"6:d93:ads","Kind":"Raid","Enemy":"ADS","Location":"The Binding Coil of Bahamut - Turn 1","TerritoryId":241,"Level":50,"Ability":"High Voltage","EnemyId":1459,"DutyId":93,"ItemLevel":70,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":7,"Name":"Loom","Type":"Magic","Element":"None","Rank":1,"Icon":72219,"ActionId":11401,"Sources":[
+    {"Id":"7:d22:baalzephon","Kind":"Dungeon","Enemy":"Baalzephon","Location":"The Lost City of Amdapor","TerritoryId":363,"Level":50,"Ability":"Loom","EnemyId":2573,"DutyId":22,"ItemLevel":55,"Unrestricted":true,"Players":4,"Condition":"Engage from a distance and watch for the instant movement."},
+    {"Id":"7:d24:dantalion","Kind":"Dungeon","Enemy":"Dantalion","Location":"The Tam-Tara Deepcroft (Hard)","TerritoryId":373,"Level":50,"Ability":"Loom","EnemyId":2846,"DutyId":24,"ItemLevel":70,"Unrestricted":true,"Players":4,"Condition":"Engage from a distance and watch for the instant movement."},
+    {"Id":"7:t147:flamesergeantdalvag","Kind":"Fate","Enemy":"Flame Sergeant Dalvag","Location":"Northern Thanalan","TerritoryId":147,"Level":50,"Ability":"Loom","EnemyId":2927,"Condition":"Rank B elite mark. Check the active hunt. Engage from a distance and watch for the instant movement."},
+    {"Id":"7:d24:phantomknight","Kind":"Dungeon","Enemy":"Phantom Knight","Location":"The Tam-Tara Deepcroft (Hard)","TerritoryId":373,"Level":50,"Ability":"Loom","EnemyId":2847,"DutyId":24,"ItemLevel":70,"Unrestricted":true,"Players":4,"Condition":"Engage from a distance and watch for the instant movement."}
+  ]},
+  {"Number":8,"Name":"Final Sting","Type":"Physical","Element":"Piercing","Rank":2,"Icon":72225,"ActionId":11407,"Sources":[
+    {"Id":"8:d9:dungwespe","Kind":"Dungeon","Enemy":"Dung Wespe","Location":"The Sunken Temple of Qarn","TerritoryId":1267,"Level":35,"Ability":"Final Sting","EnemyId":1568,"DutyId":9,"Unrestricted":true,"Players":4,"Condition":"Tag the bee and let its final attack resolve. Stay at full HP."},
+    {"Id":"8:t134:killerwespe","Kind":"World","Enemy":"Killer Wespe","Location":"Middle La Noscea","TerritoryId":134,"Level":13,"Ability":"Final Sting","EnemyId":8134,"X":15.2,"Y":15.4,"Condition":"Tag the bee and let its final attack resolve. Stay at full HP."},
+    {"Id":"8:d9:templebee","Kind":"Dungeon","Enemy":"Temple Bee","Location":"The Sunken Temple of Qarn","TerritoryId":1267,"Level":35,"Ability":"Final Sting","EnemyId":1575,"DutyId":9,"Unrestricted":true,"Players":4,"Condition":"Tag the bee and let its final attack resolve. Stay at full HP."}
+  ]},
+  {"Number":9,"Name":"Song of Torment","Type":"Magic","Element":"None","Rank":2,"Icon":72204,"ActionId":11386,"Sources":[
+    {"Id":"9:t816:aglaope","Kind":"Fate","Enemy":"Aglaope","Location":"Il Mheg","TerritoryId":816,"Level":80,"Ability":"Song of Torment","EnemyId":8653,"Condition":"Rank S elite mark. Check the active hunt."},
+    {"Id":"9:d17:siren","Kind":"Dungeon","Enemy":"Siren","Location":"Pharos Sirius","TerritoryId":160,"Level":50,"Ability":"Song of Torment","DutyId":17,"ItemLevel":48,"Unrestricted":true,"Players":4,"Condition":"Wait for the first phase cast."}
+  ]},
+  {"Number":10,"Name":"Glower","Type":"Magic","Element":"Lightning","Rank":4,"Icon":72222,"ActionId":11404,"Sources":[
+    {"Id":"10:t141:brontes","Kind":"Fate","Enemy":"Brontes","Location":"Central Thanalan","TerritoryId":141,"Level":50,"Ability":"Glower","EnemyId":2958,"Condition":"Rank S elite mark. Check the active hunt."},
+    {"Id":"10:d5:coincounter","Kind":"Dungeon","Enemy":"Coincounter","Location":"The Aurum Vale","TerritoryId":1331,"Level":47,"Ability":"Glower","EnemyId":1533,"DutyId":5,"Unrestricted":true,"Players":4,"Condition":"Wait for the straight beam. This source also guarantees learning without level sync."},
+    {"Id":"10:t1191:eyeclops","Kind":"World","Enemy":"Eyeclops","Location":"Heritage Found","TerritoryId":1191,"Level":98,"Ability":"Glower","EnemyId":13105,"X":20.7,"Y":28.9},
+    {"Id":"10:t1191:avenger:gotmyeyesetonyou","Kind":"Fate","Enemy":"The Avenger","Location":"Heritage Found","TerritoryId":1191,"Level":98,"Ability":"Glower","EnemyId":13430,"X":24.1,"Y":34.6,"Condition":"FATE (Got My Eye) Set on You."},
+    {"Id":"10:d1060:vaulteyeclops","Kind":"Treasure","Enemy":"Vault Eyeclops","Location":"Vault Oneiron","TerritoryId":1279,"Level":100,"Ability":"Glower","EnemyId":14002,"DutyId":1060,"Unrestricted":true,"Players":8,"Condition":"Requires a treasure map portal."}
+  ]},
+  {"Number":11,"Name":"Plaincracker","Type":"Magic","Element":"Earth","Rank":2,"Icon":72209,"ActionId":11391,"Sources":[
+    {"Id":"11:d635:azulmagia","Kind":"Carnivale","Enemy":"Azulmagia","Location":"Dirty Rotten Azulmagia","TerritoryId":796,"Level":50,"Ability":"Plaincracker","EnemyId":8129,"DutyId":635,"Stage":25,"Players":1,"Condition":"Step outside melee range to prompt the cast."},
+    {"Id":"11:t180:basaltgolem","Kind":"World","Enemy":"Basalt Golem","Location":"Outer La Noscea","TerritoryId":180,"Level":34,"Ability":"Plaincracker","EnemyId":365,"X":15.7,"Y":15.7,"Condition":"Step outside melee range to prompt the cast."},
+    {"Id":"11:t154:claygolem","Kind":"World","Enemy":"Clay Golem","Location":"North Shroud","TerritoryId":154,"Level":28,"Ability":"Plaincracker","EnemyId":30,"X":16.5,"Y":29.4,"Condition":"Step outside melee range to prompt the cast."},
+    {"Id":"11:d18:gogmagolem","Kind":"Dungeon","Enemy":"Gogmagolem","Location":"Copperbell Mines (Hard)","TerritoryId":349,"Level":50,"Ability":"Plaincracker","EnemyId":2285,"DutyId":18,"ItemLevel":48,"Unrestricted":true,"Players":4,"Condition":"Step outside melee range to prompt the cast."},
+    {"Id":"11:d14:megalithmarionette","Kind":"Dungeon","Enemy":"Megalith Marionette","Location":"Amdapor Keep","TerritoryId":167,"Level":50,"Ability":"Plaincracker","EnemyId":1693,"DutyId":14,"ItemLevel":45,"Unrestricted":true,"Players":4,"Condition":"Step outside melee range to prompt the cast."},
+    {"Id":"11:t146:nunyunuwi","Kind":"Fate","Enemy":"Nunyunuwi","Location":"Southern Thanalan","TerritoryId":146,"Level":50,"Ability":"Plaincracker","Condition":"Rank S elite mark. Check the active hunt. Step outside melee range to prompt the cast."},
+    {"Id":"11:d26:qarnguardian","Kind":"Dungeon","Enemy":"Qarn Guardian","Location":"The Sunken Temple of Qarn (Hard)","TerritoryId":367,"Level":50,"Ability":"Plaincracker","EnemyId":3058,"DutyId":26,"ItemLevel":80,"Unrestricted":true,"Players":4,"Condition":"Step outside melee range to prompt the cast."},
+    {"Id":"11:t146:sandstonegolem","Kind":"World","Enemy":"Sandstone Golem","Location":"Southern Thanalan","TerritoryId":146,"Level":29,"Ability":"Plaincracker","EnemyId":280,"X":24,"Y":12,"Condition":"Step outside melee range to prompt the cast."},
+    {"Id":"11:t180:basaltgolem:onlywayisup","Kind":"Fate","Enemy":"Basalt Golem","Location":"Outer La Noscea","TerritoryId":180,"Level":34,"Ability":"Plaincracker","EnemyId":365,"X":17,"Y":16,"Condition":"FATE The Only Way Is Up. Step outside melee range to prompt the cast."}
+  ]},
+  {"Number":12,"Name":"Bristle","Type":"Magic","Element":"None","Rank":2,"Icon":72211,"ActionId":11393,"Sources":[
+    {"Id":"12:t148:angrysow","Kind":"Special","Enemy":"Angry Sow","Location":"Central Shroud","TerritoryId":148,"Level":1,"Ability":"Bristle","EnemyId":471,"X":27.6,"Y":15,"Condition":"Muriaule's level 1 levequests, including Stay for a Vile, Water, Water Everywhere and Picking Up the Piercers."},
+    {"Id":"12:t148:charginghog:amotherscorned","Kind":"Fate","Enemy":"Charging Hog","Location":"Central Shroud","TerritoryId":148,"Level":8,"Ability":"Bristle","EnemyId":542,"X":30,"Y":23,"Condition":"FATE A Mother Scorned."},
+    {"Id":"12:t153:greedyhog","Kind":"Special","Enemy":"Greedy Hog","Location":"South Shroud","TerritoryId":153,"Level":24,"Ability":"Bristle","EnemyId":502,"Condition":"Necrologos: The Beholders levequest."},
+    {"Id":"12:t152:wildboar","Kind":"World","Enemy":"Wild Boar","Location":"East Shroud","TerritoryId":152,"Level":20,"Ability":"Bristle","EnemyId":16,"X":17,"Y":23.4}
+  ]},
+  {"Number":13,"Name":"White Wind","Type":"Magic","Element":"None","Rank":3,"Icon":72224,"ActionId":11406,"Sources":[
+    {"Id":"13:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":1,"ItemId":25012,"RequiredSpells":10,"Condition":"Learn 10 spells. Claim and use the Whalaqee White Wind Totem."},
+    {"Id":"13:d85:enkidu","Kind":"Trial","Enemy":"Enkidu","Location":"Battle in the Big Keep","TerritoryId":396,"Level":50,"Ability":"White Wind","DutyId":85,"ItemLevel":90,"Unrestricted":true,"Players":8,"Condition":"Level sync alone does not guarantee White Wind here. The ten-spell totem is reliable."},
+    {"Id":"13:d258:whiteflame","Kind":"Raid","Enemy":"White Flame","Location":"Deltascape V3.0 (Savage)","TerritoryId":697,"Level":70,"Ability":"White Wind","EnemyId":5626,"DutyId":258,"ItemLevel":320,"Unrestricted":true,"Players":8,"Condition":"Level sync alone does not guarantee White Wind here. The ten-spell totem is reliable."}
+  ]},
+  {"Number":14,"Name":"Level 5 Petrify","Type":"Magic","Element":"None","Rank":2,"Icon":72232,"ActionId":11414,"Sources":[
+    {"Id":"14:d6:manorsentry","Kind":"Dungeon","Enemy":"Manor Sentry","Location":"Haukke Manor","TerritoryId":1040,"Level":28,"Ability":"Level 5 Petrify","DutyId":6,"Unrestricted":true,"Players":4,"Condition":"Check the sentry guarding the first boss room."}
+  ]},
+  {"Number":15,"Name":"Sharpened Knife","Type":"Physical","Element":"Slashing","Rank":4,"Icon":72218,"ActionId":11400,"Sources":[
+    {"Id":"15:t139:marberry","Kind":"Fate","Enemy":"Marberry","Location":"Upper La Noscea","TerritoryId":139,"Level":50,"Ability":"Sharpened Knife","EnemyId":2949,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"15:d10:tonberryking","Kind":"Dungeon","Enemy":"Tonberry King","Location":"The Wanderer's Palace","TerritoryId":159,"Level":50,"Ability":"Sharpened Knife","EnemyId":1547,"DutyId":10,"ItemLevel":45,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":16,"Name":"Ice Spikes","Type":"Magic","Element":"Ice","Rank":1,"Icon":72236,"ActionId":11418,"Sources":[
+    {"Id":"16:t148:alux:aluxofthedraw","Kind":"Fate","Enemy":"Alux","Location":"Central Shroud","TerritoryId":148,"Level":9,"Ability":"Ice Spikes","EnemyId":512,"X":25.9,"Y":25.2,"Condition":"FATE Alux of the Draw."},
+    {"Id":"16:d635:azulmagia","Kind":"Carnivale","Enemy":"Azulmagia","Location":"Dirty Rotten Azulmagia","TerritoryId":796,"Level":50,"Ability":"Ice Spikes","EnemyId":8129,"DutyId":635,"Stage":25,"Players":1,"Condition":"Watch the barrier in the first act."},
+    {"Id":"16:t153:despicabledevilet","Kind":"Special","Enemy":"Despicable Devilet","Location":"South Shroud","TerritoryId":153,"Level":27,"Ability":"Ice Spikes","EnemyId":501,"X":27.4,"Y":18.6,"Condition":"More than Meets the Eye levequest."},
+    {"Id":"16:t137:inebriatedimp","Kind":"Special","Enemy":"Inebriated Imp","Location":"Eastern La Noscea","TerritoryId":137,"Level":36,"Ability":"Ice Spikes","EnemyId":1086,"X":22.7,"Y":23,"Condition":"Walk Like a Mandragora levequest."},
+    {"Id":"16:d6:manorjester","Kind":"Dungeon","Enemy":"Manor Jester","Location":"Haukke Manor","TerritoryId":1040,"Level":28,"Ability":"Ice Spikes","EnemyId":426,"DutyId":6,"Unrestricted":true,"Players":4},
+    {"Id":"16:t145:mischiefmakerimp","Kind":"Special","Enemy":"Mischief-maker Imp","Location":"Eastern Thanalan","TerritoryId":145,"Level":16,"Ability":"Ice Spikes","Condition":"A Simple Solution levequest. Reveal the disguised target."},
+    {"Id":"16:t398:thievishimp","Kind":"Special","Enemy":"Thievish Imp","Location":"The Dravanian Forelands","TerritoryId":398,"Level":52,"Ability":"Ice Spikes","EnemyId":3687,"X":35.6,"Y":23.1,"Condition":"Quit Loafing Around or Last Priest Profaned (L) levequest."},
+    {"Id":"16:t148:tricksterimp","Kind":"World","Enemy":"Trickster Imp","Location":"Central Shroud","TerritoryId":148,"Level":9,"Ability":"Ice Spikes","EnemyId":21,"X":27,"Y":25},
+    {"Id":"16:t145:vandalousimp","Kind":"World","Enemy":"Vandalous Imp","Location":"Eastern Thanalan","TerritoryId":145,"Level":16,"Ability":"Ice Spikes","EnemyId":1198,"X":14.4,"Y":18.7},
+    {"Id":"16:t138:mischiefmakerimp","Kind":"Special","Enemy":"Mischief-maker Imp","Location":"Western La Noscea","TerritoryId":138,"Level":11,"Ability":"Ice Spikes","Condition":"Levequests Shock Therapy or A Glamourous Life. Reveal the disguised target."},
+    {"Id":"16:t148:mischiefmakerimp","Kind":"Special","Enemy":"Mischief-maker Imp","Location":"Central Shroud","TerritoryId":148,"Level":10,"Ability":"Ice Spikes","X":20,"Y":20.2,"Condition":"Wail of a Tale levequest. Check for a wanted target."},
+    {"Id":"16:t148:tricksterimp:leve","Kind":"Special","Enemy":"Trickster Imp","Location":"Central Shroud","TerritoryId":148,"Level":11,"Ability":"Ice Spikes","EnemyId":21,"Condition":"Bump in the Night levequest."},
+    {"Id":"16:t152:tricksterimp:leve","Kind":"Special","Enemy":"Trickster Imp","Location":"East Shroud","TerritoryId":152,"Level":21,"Ability":"Ice Spikes","EnemyId":21,"X":18,"Y":27,"Condition":"Mortal Munchies levequest."},
+    {"Id":"16:t145:tricksterimp:leve","Kind":"Special","Enemy":"Trickster Imp","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Ice Spikes","EnemyId":21,"Condition":"The Third Prize Is that You're Slain levequest."},
+    {"Id":"16:t146:tricksterimp:leve","Kind":"Special","Enemy":"Trickster Imp","Location":"Southern Thanalan","TerritoryId":146,"Level":26,"Ability":"Ice Spikes","EnemyId":21,"Condition":"Drakes' Misfortune levequest."},
+    {"Id":"16:t148:tricksterimp:spiritholdrun","Kind":"Fate","Enemy":"Trickster Imp","Location":"Central Shroud","TerritoryId":148,"Level":10,"Ability":"Ice Spikes","X":27,"Y":24,"Condition":"FATE Spirithold Run."},
+    {"Id":"16:t152:tricksterimp:nowiseebeesiwon","Kind":"Fate","Enemy":"Trickster Imp","Location":"East Shroud","TerritoryId":152,"Level":11,"Ability":"Ice Spikes","X":11,"Y":24,"Condition":"FATE Now I See Bees I Won."},
+    {"Id":"16:t145:roadblockerimp:simpleminds","Kind":"Fate","Enemy":"Roadblocker Imp","Location":"Eastern Thanalan","TerritoryId":145,"Level":17,"Ability":"Ice Spikes","EnemyId":1349,"X":12,"Y":19,"Condition":"FATE Simple Minds."}
+  ]},
+  {"Number":17,"Name":"Blood Drain","Type":"Magic","Element":"None","Rank":1,"Icon":72213,"ActionId":11395,"Sources":[
+    {"Id":"17:d6:atticbat","Kind":"Dungeon","Enemy":"Attic Bat","Location":"Haukke Manor","TerritoryId":1040,"Level":28,"Ability":"Blood Drain","EnemyId":430,"DutyId":6,"Unrestricted":true,"Players":4},
+    {"Id":"17:t135:barbastelle","Kind":"Fate","Enemy":"Barbastelle","Location":"Lower La Noscea","TerritoryId":135,"Level":50,"Ability":"Blood Drain","EnemyId":2929,"Condition":"Rank B elite mark. Check the active hunt."},
+    {"Id":"17:d4:blackbat","Kind":"Dungeon","Enemy":"Black Bat","Location":"Sastasha","TerritoryId":1036,"Level":15,"Ability":"Blood Drain","EnemyId":38,"DutyId":4,"Unrestricted":true,"Players":4},
+    {"Id":"17:t138:bloodsuckerbat","Kind":"Special","Enemy":"Bloodsucker Bat","Location":"Western La Noscea","TerritoryId":138,"Level":15,"Ability":"Blood Drain","EnemyId":1078,"X":34,"Y":30,"Condition":"Orwen's levequests First to Reave, Beasts of Bourbon, Sucked Dry or Field Testing."},
+    {"Id":"17:t135:cavebat","Kind":"World","Enemy":"Cave Bat","Location":"Lower La Noscea","TerritoryId":135,"Level":7,"Ability":"Blood Drain","EnemyId":364,"X":27,"Y":16},
+    {"Id":"17:t148:chigoe","Kind":"World","Enemy":"Chigoe","Location":"Central Shroud","TerritoryId":148,"Level":5,"Ability":"Blood Drain","EnemyId":43,"X":23.3,"Y":21.5},
+    {"Id":"17:t138:duskbat","Kind":"World","Enemy":"Dusk Bat","Location":"Western La Noscea","TerritoryId":138,"Level":15,"Ability":"Blood Drain","EnemyId":363,"X":21.5,"Y":22.5},
+    {"Id":"17:d21:halatalibat","Kind":"Dungeon","Enemy":"Halatali Bat","Location":"Halatali (Hard)","TerritoryId":360,"Level":50,"Ability":"Blood Drain","EnemyId":2584,"DutyId":21,"ItemLevel":55,"Unrestricted":true,"Players":4},
+    {"Id":"17:d12:sandbat","Kind":"Dungeon","Enemy":"Sand Bat","Location":"Cutter's Cry","TerritoryId":1303,"Level":38,"Ability":"Blood Drain","EnemyId":1592,"DutyId":12,"Unrestricted":true,"Players":4},
+    {"Id":"17:t141:sunbat","Kind":"World","Enemy":"Sun Bat","Location":"Central Thanalan","TerritoryId":141,"Level":10,"Ability":"Blood Drain","EnemyId":279,"X":22.6,"Y":20},
+    {"Id":"17:t152:blackbat","Kind":"World","Enemy":"Black Bat","Location":"East Shroud","TerritoryId":152,"Level":20,"Ability":"Blood Drain","EnemyId":38,"X":17,"Y":23},
+    {"Id":"17:t148:chigoe:leve","Kind":"Special","Enemy":"Chigoe","Location":"Central Shroud","TerritoryId":148,"Level":5,"Ability":"Blood Drain","EnemyId":43,"Condition":"Inspect the Strange Shadow during Occupational Hazards."},
+    {"Id":"17:t135:cavebat:cavingin","Kind":"Fate","Enemy":"Cave Bat","Location":"Lower La Noscea","TerritoryId":135,"Level":7,"Ability":"Blood Drain","EnemyId":364,"X":27,"Y":17,"Condition":"FATE Caving In."},
+    {"Id":"17:t138:duskbat:absolutelypositively","Kind":"Fate","Enemy":"Dusk Bat","Location":"Western La Noscea","TerritoryId":138,"Level":16,"Ability":"Blood Drain","EnemyId":363,"X":26,"Y":25,"Condition":"FATE Absolutely, Positively."},
+    {"Id":"17:t138:duskbat:site28x23","Kind":"World","Enemy":"Dusk Bat","Location":"Western La Noscea","TerritoryId":138,"Level":15,"Ability":"Blood Drain","EnemyId":363,"X":28,"Y":23},
+    {"Id":"17:t152:blackbat:site147x225","Kind":"World","Enemy":"Black Bat","Location":"East Shroud","TerritoryId":152,"Level":20,"Ability":"Blood Drain","EnemyId":38,"X":14.7,"Y":22.5}
+  ]},
+  {"Number":18,"Name":"Acorn Bomb","Type":"Magic","Element":"None","Rank":1,"Icon":72210,"ActionId":11392,"Sources":[
+    {"Id":"18:t152:diseasedtreant","Kind":"World","Enemy":"Diseased Treant","Location":"East Shroud","TerritoryId":152,"Level":21,"Ability":"Acorn Bomb","EnemyId":232,"X":17,"Y":23},
+    {"Id":"18:t154:dryad","Kind":"World","Enemy":"Dryad","Location":"North Shroud","TerritoryId":154,"Level":37,"Ability":"Acorn Bomb","EnemyId":25,"X":22,"Y":23},
+    {"Id":"18:t152:oldgrowthtreant","Kind":"World","Enemy":"Old-growth Treant","Location":"East Shroud","TerritoryId":152,"Level":41,"Ability":"Acorn Bomb","EnemyId":233,"X":25.6,"Y":20.6},
+    {"Id":"18:t153:treant","Kind":"World","Enemy":"Treant","Location":"South Shroud","TerritoryId":153,"Level":36,"Ability":"Acorn Bomb","EnemyId":24,"X":26.1,"Y":36.8},
+    {"Id":"18:t148:treantsapling","Kind":"World","Enemy":"Treant Sapling","Location":"Central Shroud","TerritoryId":148,"Level":12,"Ability":"Acorn Bomb","EnemyId":128,"X":27,"Y":15},
+    {"Id":"18:t817:vampirevine","Kind":"World","Enemy":"Vampire Vine","Location":"The Rak'tika Greatwood","TerritoryId":817,"Level":74,"Ability":"Acorn Bomb","EnemyId":8600,"X":15,"Y":32},
+    {"Id":"18:t152:wulgaru","Kind":"Fate","Enemy":"Wulgaru","Location":"East Shroud","TerritoryId":152,"Level":50,"Ability":"Acorn Bomb","EnemyId":2954,"Condition":"Rank S elite mark. Check the active hunt."},
+    {"Id":"18:t154:treantsapling","Kind":"World","Enemy":"Treant Sapling","Location":"North Shroud","TerritoryId":154,"Level":12,"Ability":"Acorn Bomb","EnemyId":128,"X":30,"Y":26},
+    {"Id":"18:t152:treantsapling","Kind":"World","Enemy":"Treant Sapling","Location":"East Shroud","TerritoryId":152,"Level":14,"Ability":"Acorn Bomb","EnemyId":128,"X":14,"Y":25},
+    {"Id":"18:t152:diseasedtreant:protectingthepatch","Kind":"Fate","Enemy":"Diseased Treant","Location":"East Shroud","TerritoryId":152,"Level":17,"Ability":"Acorn Bomb","EnemyId":232,"X":18,"Y":25,"Condition":"FATE Protecting the Patch."},
+    {"Id":"18:t148:treantsapling:site21x17","Kind":"World","Enemy":"Treant Sapling","Location":"Central Shroud","TerritoryId":148,"Level":17,"Ability":"Acorn Bomb","EnemyId":128,"X":21,"Y":17},
+    {"Id":"18:t817:vampirevine:site10x19","Kind":"World","Enemy":"Vampire Vine","Location":"The Rak'tika Greatwood","TerritoryId":817,"Level":74,"Ability":"Acorn Bomb","EnemyId":8600,"X":10,"Y":19},
+    {"Id":"18:t154:treantsapling:site28x21","Kind":"World","Enemy":"Treant Sapling","Location":"North Shroud","TerritoryId":154,"Level":17,"Ability":"Acorn Bomb","EnemyId":128,"X":28,"Y":21}
+  ]},
+  {"Number":19,"Name":"Bomb Toss","Type":"Magic","Element":"Fire","Rank":2,"Icon":72214,"ActionId":11396,"Sources":[
+    {"Id":"19:t399:goblinbrandisher","Kind":"World","Enemy":"Goblin Brandisher","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":58,"Ability":"Bomb Toss","EnemyId":3598,"X":31,"Y":22},
+    {"Id":"19:t134:goblinfisher","Kind":"World","Enemy":"Goblin Fisher","Location":"Middle La Noscea","TerritoryId":134,"Level":5,"Ability":"Bomb Toss","EnemyId":367,"X":23,"Y":21},
+    {"Id":"19:t134:goblingambler","Kind":"World","Enemy":"Goblin Gambler","Location":"Middle La Noscea","TerritoryId":134,"Level":7,"Ability":"Bomb Toss","EnemyId":3099,"X":24,"Y":22},
+    {"Id":"19:t399:goblinglider","Kind":"World","Enemy":"Goblin Glider","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":58,"Ability":"Bomb Toss","EnemyId":3601,"X":32,"Y":24},
+    {"Id":"19:t152:goblinhunter","Kind":"World","Enemy":"Goblin Hunter","Location":"East Shroud","TerritoryId":152,"Level":11,"Ability":"Bomb Toss","EnemyId":225,"X":13,"Y":27},
+    {"Id":"19:t140:goblinmugger","Kind":"World","Enemy":"Goblin Mugger","Location":"Western Thanalan","TerritoryId":140,"Level":8,"Ability":"Bomb Toss","EnemyId":283,"X":19,"Y":26},
+    {"Id":"19:t137:goblinoutlaw","Kind":"Special","Enemy":"Goblin Outlaw","Location":"Eastern La Noscea","TerritoryId":137,"Level":34,"Ability":"Bomb Toss","EnemyId":464,"X":23.3,"Y":21.4,"Condition":"Necrologos: Igneous Moil levequest."},
+    {"Id":"19:d20:illuminaticommander","Kind":"Dungeon","Enemy":"Illuminati Commander","Location":"Brayflox's Longstop (Hard)","TerritoryId":362,"Level":50,"Ability":"Bomb Toss","EnemyId":2548,"DutyId":20,"ItemLevel":55,"Unrestricted":true,"Players":4},
+    {"Id":"19:d187:lamebrixstrikebocks","Kind":"Raid","Enemy":"Lamebrix Strikebocks","Location":"Alexander - The Breath of the Creator","TerritoryId":581,"Level":60,"Ability":"Bomb Toss","DutyId":187,"ItemLevel":230,"Unrestricted":true,"Players":8},
+    {"Id":"19:t399:lawlessgoblinbrandisher","Kind":"Special","Enemy":"Lawless Goblin Brandisher","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":57,"Ability":"Bomb Toss","EnemyId":3706,"X":26.6,"Y":18.2,"Condition":"Dance, Magic Dance or Goblin Up Sharlayan (L) levequest."},
+    {"Id":"19:t399:lawlessgoblinglider","Kind":"Special","Enemy":"Lawless Goblin Glider","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":57,"Ability":"Bomb Toss","EnemyId":3708,"X":27.7,"Y":17.2,"Condition":"Dance, Magic Dance or Goblin Up Sharlayan (L) levequest."},
+    {"Id":"19:t399:slipkinxsteeljoints","Kind":"Fate","Enemy":"Slipkinx Steeljoints","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":60,"Ability":"Bomb Toss","EnemyId":4366,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"19:t153:wantedgoblin","Kind":"Special","Enemy":"Wanted Goblin","Location":"South Shroud","TerritoryId":153,"Level":25,"Ability":"Bomb Toss","EnemyId":476,"Condition":"Rare target in Nyell's level 25 levequests."},
+    {"Id":"19:t134:goblinmugger","Kind":"Special","Enemy":"Goblin Mugger","Location":"Middle La Noscea","TerritoryId":134,"Level":5,"Ability":"Bomb Toss","EnemyId":283,"X":25,"Y":23,"Condition":"Main scenario quest Double Dealing."},
+    {"Id":"19:t138:goblinhunter:goblinchain","Kind":"Fate","Enemy":"Goblin Hunter","Location":"Western La Noscea","TerritoryId":138,"Level":15,"Ability":"Bomb Toss","EnemyId":225,"X":27,"Y":24,"Condition":"FATE Goblin Chain."},
+    {"Id":"19:t138:goblinhunter:trypfantastic","Kind":"Fate","Enemy":"Goblin Hunter","Location":"Western La Noscea","TerritoryId":138,"Level":18,"Ability":"Bomb Toss","EnemyId":225,"X":26,"Y":22,"Condition":"FATE Tryp Fantastic."},
+    {"Id":"19:t140:goblinmugger:defacethefacts","Kind":"Fate","Enemy":"Goblin Mugger","Location":"Western Thanalan","TerritoryId":140,"Level":8,"Ability":"Bomb Toss","EnemyId":283,"X":20,"Y":28,"Condition":"FATE Deface the Facts."},
+    {"Id":"19:t399:goblinbrandisher:metalgearsrevengeance2","Kind":"Fate","Enemy":"Goblin Brandisher","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":58,"Ability":"Bomb Toss","EnemyId":3598,"X":31,"Y":22,"Condition":"FATE Metal Gears Revengeance 2."},
+    {"Id":"19:t399:goblinglider:popgoesthewhizzle","Kind":"Fate","Enemy":"Goblin Glider","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":58,"Ability":"Bomb Toss","EnemyId":3601,"X":21,"Y":18,"Condition":"FATE Pop Goes the Whizzle."},
+    {"Id":"19:d49:goblinoutlaw","Kind":"Guildhest","Enemy":"Goblin Outlaw","Location":"Flicking Sticks and Taking Names","TerritoryId":219,"Level":25,"Ability":"Bomb Toss","EnemyId":464,"DutyId":49,"Players":4,"Condition":"Enter this guildhest with a full premade light party."},
+    {"Id":"19:d191:lamebrixstrikebocks","Kind":"Raid","Enemy":"Lamebrix Strikebocks","Location":"Alexander - The Breath of the Creator (Savage)","TerritoryId":585,"Level":60,"Ability":"Bomb Toss","DutyId":191,"ItemLevel":250,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":20,"Name":"Off-guard","Type":"Magic","Element":"None","Rank":2,"Icon":72229,"ActionId":11411,"Sources":[
+    {"Id":"20:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":1,"ItemId":23310,"RequiredSpells":5,"Condition":"Learn 5 spells. Claim and use the Whalaqee Off-guard Totem."}
+  ]},
+  {"Number":21,"Name":"Self-destruct","Type":"Magic","Element":"Fire","Rank":1,"Icon":72226,"ActionId":11408,"Sources":[
+    {"Id":"21:d618:arenacherrybomb","Kind":"Carnivale","Enemy":"Arena Cherry Bomb","Location":"Bomb-edy of Errors","TerritoryId":796,"Level":50,"Ability":"Self-destruct","EnemyId":8140,"DutyId":618,"Stage":8,"Players":1,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d3:blastingcap","Kind":"Dungeon","Enemy":"Blasting Cap","Location":"Copperbell Mines","TerritoryId":1038,"Level":17,"Ability":"Self-destruct","DutyId":3,"Unrestricted":true,"Players":4,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d53:bombbaronet","Kind":"Guildhest","Enemy":"Bomb Baronet","Location":"Long Live the Queen","TerritoryId":298,"Level":35,"Ability":"Self-destruct","EnemyId":1621,"DutyId":53,"Players":4,"Condition":"Enter this guildhest with a full premade light party. Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d53:bombchar","Kind":"Guildhest","Enemy":"Bomb Char","Location":"Long Live the Queen","TerritoryId":298,"Level":35,"Ability":"Self-destruct","EnemyId":1620,"DutyId":53,"Players":4,"Condition":"Enter this guildhest with a full premade light party. Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d53:bombservitor","Kind":"Guildhest","Enemy":"Bomb Servitor","Location":"Long Live the Queen","TerritoryId":298,"Level":35,"Ability":"Self-destruct","EnemyId":1619,"DutyId":53,"Players":4,"Condition":"Enter this guildhest with a full premade light party. Tag the bomb, move clear and let it explode."},
+    {"Id":"21:t154:brightballoon","Kind":"World","Enemy":"Bright Balloon","Location":"North Shroud","TerritoryId":154,"Level":29,"Ability":"Self-destruct","EnemyId":2189,"X":17.5,"Y":27.1,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d651:echoofqitana","Kind":"Dungeon","Enemy":"Echo of Qitana","Location":"The Qitana Ravel","TerritoryId":823,"Level":75,"Ability":"Self-destruct","EnemyId":8225,"DutyId":651,"ItemLevel":380,"Unrestricted":true,"Players":4,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d18:flambeau","Kind":"Dungeon","Enemy":"Flambeau","Location":"Copperbell Mines (Hard)","TerritoryId":349,"Level":50,"Ability":"Self-destruct","EnemyId":983,"DutyId":18,"ItemLevel":48,"Unrestricted":true,"Players":4,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d7:gasbomb","Kind":"Dungeon","Enemy":"Gas Bomb","Location":"Halatali","TerritoryId":1245,"Level":20,"Ability":"Self-destruct","EnemyId":1193,"DutyId":7,"Unrestricted":true,"Players":4,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:t140:glidebomb","Kind":"World","Enemy":"Glide Bomb","Location":"Western Thanalan","TerritoryId":140,"Level":12,"Ability":"Self-destruct","EnemyId":8135,"X":27,"Y":17,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d6:ladyscandle","Kind":"Dungeon","Enemy":"Lady's Candle","Location":"Haukke Manor","TerritoryId":1040,"Level":28,"Ability":"Self-destruct","EnemyId":425,"DutyId":6,"Unrestricted":true,"Players":4,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d12:shrapnel","Kind":"Dungeon","Enemy":"Shrapnel","Location":"Cutter's Cry","TerritoryId":1303,"Level":38,"Ability":"Self-destruct","DutyId":12,"Unrestricted":true,"Players":4,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d652:terminusdetonator","Kind":"Dungeon","Enemy":"Terminus Detonator","Location":"Amaurot","TerritoryId":838,"Level":80,"Ability":"Self-destruct","DutyId":652,"ItemLevel":410,"Unrestricted":true,"Players":4,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d40:timebomb","Kind":"Dungeon","Enemy":"Time Bomb","Location":"Pharos Sirius (Hard)","TerritoryId":510,"Level":60,"Ability":"Self-destruct","EnemyId":4562,"DutyId":40,"ItemLevel":170,"Unrestricted":true,"Players":4,"Condition":"Tag the bomb, move clear and let it explode."},
+    {"Id":"21:d40:timegrenade","Kind":"Dungeon","Enemy":"Time Grenade","Location":"Pharos Sirius (Hard)","TerritoryId":510,"Level":60,"Ability":"Self-destruct","EnemyId":4565,"DutyId":40,"ItemLevel":170,"Unrestricted":true,"Players":4,"Condition":"Tag the bomb, move clear and let it explode."}
+  ]},
+  {"Number":22,"Name":"Transfusion","Type":"Magic","Element":"None","Rank":2,"Icon":72227,"ActionId":11409,"Sources":[
+    {"Id":"22:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":1,"ItemId":23311,"RequiredSpells":20,"Condition":"Learn 20 spells. Claim and use the Whalaqee Transfusion Totem."}
+  ]},
+  {"Number":23,"Name":"Faze","Type":"Magic","Element":"None","Rank":3,"Icon":72221,"ActionId":11403,"Sources":[
+    {"Id":"23:t145:gilpincherzuzuroon:attackonhighbridgeactii","Kind":"Fate","Enemy":"Gilpincher Zuzuroon","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":1243,"ActionId":495,"X":22,"Y":21,"Condition":"FATE Attack on Highbridge: Act II."},
+    {"Id":"23:t135:qiqirneggdigger","Kind":"World","Enemy":"Qiqirn Eggdigger","Location":"Lower La Noscea","TerritoryId":135,"Level":13,"Ability":"Faze","EnemyId":350,"ActionId":495,"X":18,"Y":35},
+    {"Id":"23:t137:qiqirngullroaster","Kind":"World","Enemy":"Qiqirn Gullroaster","Location":"Eastern La Noscea","TerritoryId":137,"Level":32,"Ability":"Faze","EnemyId":351,"ActionId":495,"X":26,"Y":32},
+    {"Id":"23:t620:qiqirnmeatcutter","Kind":"World","Enemy":"Qiqirn Meatcutter","Location":"The Peaks","TerritoryId":620,"Level":61,"Ability":"Faze","EnemyId":5706,"ActionId":495,"X":27.6,"Y":20.9},
+    {"Id":"23:t145:qiqirnroerunner","Kind":"World","Enemy":"Qiqirn Roerunner","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":268,"ActionId":495,"X":24,"Y":22},
+    {"Id":"23:t148:qiqirnscrambler","Kind":"World","Enemy":"Qiqirn Scrambler","Location":"Central Shroud","TerritoryId":148,"Level":10,"Ability":"Faze","EnemyId":218,"ActionId":495,"X":17.2,"Y":19.8},
+    {"Id":"23:t141:qiqirnshellsweeper","Kind":"World","Enemy":"Qiqirn Shellsweeper","Location":"Central Thanalan","TerritoryId":141,"Level":9,"Ability":"Faze","EnemyId":266,"ActionId":495,"X":16,"Y":19},
+    {"Id":"23:t135:qiqirntruffler","Kind":"Special","Enemy":"Qiqirn Truffler","Location":"Lower La Noscea","TerritoryId":135,"Level":19,"Ability":"Faze","EnemyId":1072,"ActionId":495,"X":21.1,"Y":33.8,"Condition":"Another Egg Gone levequest."},
+    {"Id":"23:t141:qiqirnshellsweeper:survivorrats","Kind":"Fate","Enemy":"Qiqirn Shellsweeper","Location":"Central Thanalan","TerritoryId":141,"Level":6,"Ability":"Faze","EnemyId":266,"ActionId":495,"X":18,"Y":20,"Condition":"FATE Survivor Rats."},
+    {"Id":"23:t137:qiqirngullroaster:carelesswhiskers","Kind":"Fate","Enemy":"Qiqirn Gullroaster","Location":"Eastern La Noscea","TerritoryId":137,"Level":30,"Ability":"Faze","EnemyId":351,"ActionId":495,"X":29,"Y":34,"Condition":"FATE Careless Whiskers."},
+    {"Id":"23:t145:qiqirnroerunner:attackonhighbridgeprelude","Kind":"Fate","Enemy":"Qiqirn Roerunner","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":268,"ActionId":495,"X":21,"Y":22,"Condition":"FATE Attack on Highbridge: Prelude."},
+    {"Id":"23:t145:qiqirnroerunner:attackonhighbridgeacti","Kind":"Fate","Enemy":"Qiqirn Roerunner","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":268,"ActionId":495,"X":22,"Y":21,"Condition":"FATE Attack on Highbridge: Act I."},
+    {"Id":"23:t145:qiqirntrafficker:attackonhighbridgeacti","Kind":"Fate","Enemy":"Qiqirn Trafficker","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":1244,"ActionId":495,"X":22,"Y":21,"Condition":"FATE Attack on Highbridge: Act I."},
+    {"Id":"23:t145:qiqirnroerunner:attackonhighbridgeactii","Kind":"Fate","Enemy":"Qiqirn Roerunner","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":268,"ActionId":495,"X":22,"Y":21,"Condition":"FATE Attack on Highbridge: Act II."},
+    {"Id":"23:t145:qiqirntrafficker:attackonhighbridgeactii","Kind":"Fate","Enemy":"Qiqirn Trafficker","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":1244,"ActionId":495,"X":22,"Y":21,"Condition":"FATE Attack on Highbridge: Act II."},
+    {"Id":"23:t145:qiqirnroerunner:attackonhighbridgeactiii","Kind":"Fate","Enemy":"Qiqirn Roerunner","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":268,"ActionId":495,"X":23,"Y":23,"Condition":"FATE Attack on Highbridge: Act III."},
+    {"Id":"23:t145:qiqirntrafficker:attackonhighbridgeactiii","Kind":"Fate","Enemy":"Qiqirn Trafficker","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":1244,"ActionId":495,"X":23,"Y":23,"Condition":"FATE Attack on Highbridge: Act III."},
+    {"Id":"23:t145:qiqirnroerunner:attackonhighbridgedenouement","Kind":"Fate","Enemy":"Qiqirn Roerunner","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":268,"ActionId":495,"X":23,"Y":22,"Condition":"FATE Attack on Highbridge: Denouement."},
+    {"Id":"23:t145:qiqirntrafficker:attackonhighbridgedenouement","Kind":"Fate","Enemy":"Qiqirn Trafficker","Location":"Eastern Thanalan","TerritoryId":145,"Level":26,"Ability":"Faze","EnemyId":1244,"ActionId":495,"X":23,"Y":22,"Condition":"FATE Attack on Highbridge: Denouement."},
+    {"Id":"23:t137:qiqirngullroaster:jewelsoftheisle","Kind":"Fate","Enemy":"Qiqirn Gullroaster","Location":"Eastern La Noscea","TerritoryId":137,"Level":32,"Ability":"Faze","EnemyId":351,"ActionId":495,"X":26,"Y":32,"Condition":"FATE Jewels of the Isle."}
+  ]},
+  {"Number":24,"Name":"Flying Sardine","Type":"Physical","Element":"Piercing","Rank":1,"Icon":72241,"ActionId":11423,"Sources":[
+    {"Id":"24:t134:alphaapkallu","Kind":"Special","Enemy":"Alpha Apkallu","Location":"Middle La Noscea","TerritoryId":134,"Level":50,"Ability":"Flying Sardine","EnemyId":2431,"X":17,"Y":12,"Condition":"Special spawn. Confirm it is present before traveling."},
+    {"Id":"24:t137:apkallu","Kind":"World","Enemy":"Apkallu","Location":"Eastern La Noscea","TerritoryId":137,"Level":30,"Ability":"Flying Sardine","EnemyId":341,"X":27,"Y":35},
+    {"Id":"24:t137:apkallucaller","Kind":"Special","Enemy":"Apkallu Caller","Location":"Eastern La Noscea","TerritoryId":137,"Level":29,"Ability":"Flying Sardine","EnemyId":1068,"X":29.7,"Y":29,"Condition":"Call Me Mating or Birds of a Feather levequest."},
+    {"Id":"24:t137:bloodymary","Kind":"Fate","Enemy":"Bloody Mary","Location":"Eastern La Noscea","TerritoryId":137,"Level":50,"Ability":"Flying Sardine","EnemyId":2930,"Condition":"Rank B elite mark. Check the active hunt."}
+  ]},
+  {"Number":25,"Name":"Snort","Type":"Magic","Element":"Wind","Rank":4,"Icon":72201,"ActionId":11383,"Sources":[
+    {"Id":"25:d81:typhon","Kind":"Trial","Enemy":"Typhon","Location":"The Dragon's Neck","TerritoryId":142,"Level":50,"Ability":"Snort","EnemyId":3046,"DutyId":81,"ItemLevel":80,"Unrestricted":true,"Players":8,"Condition":"Wait for Snort after the second imp phase. Earlier variants do not count."},
+    {"Id":"25:d630:typhon","Kind":"Carnivale","Enemy":"Typhon","Location":"Miss Typhon","TerritoryId":796,"Level":50,"Ability":"Snort","EnemyId":3046,"DutyId":630,"Stage":20,"Players":1},
+    {"Id":"25:d696:typhon","Kind":"Carnivale","Enemy":"Typhon","Location":"Lock up Your Snorters","TerritoryId":796,"Level":60,"Ability":"Snort","EnemyId":3046,"DutyId":696,"Stage":27,"Players":1}
+  ]},
+  {"Number":26,"Name":"4-tonze Weight","Type":"Physical","Element":"Blunt","Rank":4,"Icon":72202,"ActionId":11384,"Sources":[
+    {"Id":"26:d81:ultros","Kind":"Trial","Enemy":"Ultros","Location":"The Dragon's Neck","TerritoryId":142,"Level":50,"Ability":"4-tonze Weight","DutyId":81,"ItemLevel":80,"Unrestricted":true,"Players":8,"Condition":"Watch for the weight after the second Imp Song."}
+  ]},
+  {"Number":27,"Name":"The Look","Type":"Magic","Element":"None","Rank":2,"Icon":72217,"ActionId":11399,"Sources":[
+    {"Id":"27:d14:anantaboga","Kind":"Dungeon","Enemy":"Anantaboga","Location":"Amdapor Keep","TerritoryId":167,"Level":50,"Ability":"The Look","EnemyId":1696,"DutyId":14,"ItemLevel":45,"Unrestricted":true,"Players":4},
+    {"Id":"27:d196:bibliolater","Kind":"Dungeon","Enemy":"Bibliolater","Location":"The Great Gubal Library (Hard)","TerritoryId":578,"Level":60,"Ability":"The Look","EnemyId":5223,"DutyId":196,"ItemLevel":210,"Unrestricted":true,"Players":4},
+    {"Id":"27:t156:denizenofthedark","Kind":"Special","Enemy":"Denizen of the Dark","Location":"Mor Dhona","TerritoryId":156,"Level":44,"Ability":"The Look","EnemyId":1769,"X":24,"Y":12,"Condition":"Collect five pages in the Necrologos: The Liminal Ones levequest."},
+    {"Id":"27:d92:valefor","Kind":"Raid","Enemy":"Valefor","Location":"The Labyrinth of the Ancients","TerritoryId":174,"Level":50,"Ability":"The Look","EnemyId":820,"DutyId":92,"ItemLevel":50,"Unrestricted":true,"Players":24}
+  ]},
+  {"Number":28,"Name":"Bad Breath","Type":"Magic","Element":"None","Rank":3,"Icon":72206,"ActionId":11388,"Sources":[
+    {"Id":"28:d120:arkmorbol","Kind":"Raid","Enemy":"Ark Morbol","Location":"The Void Ark","TerritoryId":508,"Level":60,"Ability":"Bad Breath","EnemyId":4619,"DutyId":120,"ItemLevel":175,"Unrestricted":true,"Players":24},
+    {"Id":"28:t152:capriciouscassie:squirreltrapperswife","Kind":"Fate","Enemy":"Capricious Cassie","Location":"East Shroud","TerritoryId":152,"Level":43,"Ability":"Bad Breath","EnemyId":1662,"X":23.1,"Y":20.4,"Condition":"FATE The Squirrel Trapper's Wife."},
+    {"Id":"28:d29:demonicrose","Kind":"Dungeon","Enemy":"Demonic Rose","Location":"Amdapor Keep (Hard)","TerritoryId":189,"Level":50,"Ability":"Bad Breath","EnemyId":3258,"DutyId":29,"ItemLevel":90,"Unrestricted":true,"Players":4},
+    {"Id":"28:d5:goldvine","Kind":"Dungeon","Enemy":"Goldvine","Location":"The Aurum Vale","TerritoryId":1331,"Level":47,"Ability":"Bad Breath","EnemyId":1538,"DutyId":5,"Unrestricted":true,"Players":4},
+    {"Id":"28:t612:greatestmorbol","Kind":"Special","Enemy":"Greatest Morbol","Location":"The Fringes","TerritoryId":612,"Level":60,"Ability":"Bad Breath","EnemyId":5867,"X":25,"Y":9,"Condition":"Reach the destination during Gross Encounters."},
+    {"Id":"28:t148:halitostroper","Kind":"World","Enemy":"Halitostroper","Location":"Central Shroud","TerritoryId":148,"Level":31,"Ability":"Bad Breath","EnemyId":2057,"X":15,"Y":21.3},
+    {"Id":"28:t148:jadedjody:mybabygreen","Kind":"Fate","Enemy":"Jaded Jody","Location":"Central Shroud","TerritoryId":148,"Level":31,"Ability":"Bad Breath","EnemyId":1329,"X":13.3,"Y":22.3,"Condition":"FATE My Baby Green."},
+    {"Id":"28:d536:jinmenju","Kind":"Dungeon","Enemy":"Jinmenju","Location":"The Swallow's Compass","TerritoryId":768,"Level":70,"Ability":"Bad Breath","EnemyId":7213,"DutyId":536,"ItemLevel":330,"Unrestricted":true,"Players":4},
+    {"Id":"28:t153:leafbleedmorbol","Kind":"Special","Enemy":"Leafbleed Morbol","Location":"South Shroud","TerritoryId":153,"Level":27,"Ability":"Bad Breath","EnemyId":505,"X":16,"Y":27.7,"Condition":"Woodcross Busydeal or Necrologos: Brand of the Impure levequest."},
+    {"Id":"28:t153:lushmorbol","Kind":"Special","Enemy":"Lush Morbol","Location":"South Shroud","TerritoryId":153,"Level":30,"Ability":"Bad Breath","EnemyId":477,"Condition":"Rare target in Merthelin's levequests."},
+    {"Id":"28:d5:misersmistress","Kind":"Dungeon","Enemy":"Miser's Mistress","Location":"The Aurum Vale","TerritoryId":1331,"Level":47,"Ability":"Bad Breath","EnemyId":1532,"DutyId":5,"Unrestricted":true,"Players":4},
+    {"Id":"28:t156:morbolger","Kind":"Special","Enemy":"Morbolger","Location":"Mor Dhona","TerritoryId":156,"Level":44,"Ability":"Bad Breath","EnemyId":2007,"X":15.9,"Y":14.3,"Condition":"Wait at the destination during Passing the Smell Test."},
+    {"Id":"28:t1187:pollutingmorbol:byyourpowerscombined","Kind":"Fate","Enemy":"Polluting Morbol","Location":"Urqopacha","TerritoryId":1187,"Level":90,"Ability":"Bad Breath","EnemyId":12911,"X":8.5,"Y":23.4,"Condition":"FATE By Your Powers Combined."},
+    {"Id":"28:d629:reflectiverebekkah","Kind":"Carnivale","Enemy":"Reflective Rebekkah","Location":"On a Clear Day You Can Smell Forever","TerritoryId":796,"Level":50,"Ability":"Bad Breath","EnemyId":8117,"DutyId":629,"Stage":19,"Players":1},
+    {"Id":"28:d50:toxictamlyn","Kind":"Guildhest","Enemy":"Toxic Tamlyn","Location":"More than a Feeler","TerritoryId":221,"Level":30,"Ability":"Bad Breath","EnemyId":1265,"DutyId":50,"Players":4,"Condition":"Enter this guildhest with a full premade light party."},
+    {"Id":"28:t156:voluptuousvivian:vforvinedetta","Kind":"Fate","Enemy":"Voluptuous Vivian","Location":"Mor Dhona","TerritoryId":156,"Level":44,"Ability":"Bad Breath","EnemyId":1610,"X":13.8,"Y":10.4,"Condition":"FATE V for Vinedetta."},
+    {"Id":"28:t156:morbol","Kind":"World","Enemy":"Morbol","Location":"Mor Dhona","TerritoryId":156,"Level":44,"Ability":"Bad Breath","EnemyId":237,"X":15,"Y":14},
+    {"Id":"28:t152:morbol","Kind":"World","Enemy":"Morbol","Location":"East Shroud","TerritoryId":152,"Level":48,"Ability":"Bad Breath","EnemyId":237,"X":22.9,"Y":20.5},
+    {"Id":"28:t148:stroper","Kind":"World","Enemy":"Stroper","Location":"Central Shroud","TerritoryId":148,"Level":31,"Ability":"Bad Breath","EnemyId":238,"X":12.6,"Y":22.3},
+    {"Id":"28:t153:stroper","Kind":"World","Enemy":"Stroper","Location":"South Shroud","TerritoryId":153,"Level":34,"Ability":"Bad Breath","EnemyId":238,"X":20.5,"Y":29.1},
+    {"Id":"28:t153:stroper:fateisafecalmistress","Kind":"Fate","Enemy":"Stroper","Location":"South Shroud","TerritoryId":153,"Level":31,"Ability":"Bad Breath","EnemyId":238,"X":16,"Y":29,"Condition":"FATE Fate Is a Fecal Mistress."}
+  ]},
+  {"Number":29,"Name":"Diamondback","Type":"Magic","Element":"None","Rank":4,"Icon":72242,"ActionId":11424,"Sources":[
+    {"Id":"29:d25:cucafera","Kind":"Dungeon","Enemy":"Cuca Fera","Location":"The Stone Vigil (Hard)","TerritoryId":365,"Level":50,"Ability":"Diamondback","EnemyId":2775,"DutyId":25,"ItemLevel":70,"Unrestricted":true,"Players":4,"Condition":"Wait for the defensive cast before finishing the second boss with the cannons."}
+  ]},
+  {"Number":30,"Name":"Mighty Guard","Type":"Magic","Element":"None","Rank":4,"Icon":72235,"ActionId":11417,"Sources":[
+    {"Id":"30:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":1,"ItemId":23312,"RequiredSpells":10,"Condition":"Learn 10 spells. Claim and use the Whalaqee Mighty Guard Totem."}
+  ]},
+  {"Number":31,"Name":"Sticky Tongue","Type":"Physical","Element":"Blunt","Rank":4,"Icon":72230,"ActionId":11412,"Sources":[
+    {"Id":"31:d13:bonenix","Kind":"Dungeon","Enemy":"Bone Nix","Location":"Dzemael Darkhold","TerritoryId":1330,"Level":44,"Ability":"Sticky Tongue","EnemyId":1653,"DutyId":13,"Unrestricted":true,"Players":4,"Condition":"Engage from a distance to trigger the pull."},
+    {"Id":"31:t135:canetoad:youcallthatatoad","Kind":"Fate","Enemy":"Cane Toad","Location":"Lower La Noscea","TerritoryId":135,"Level":2,"Ability":"Sticky Tongue","EnemyId":895,"X":24,"Y":22,"Condition":"FATE You Call That a Toad. Engage from a distance to trigger the pull."},
+    {"Id":"31:d18:copperbellnix","Kind":"Dungeon","Enemy":"Copperbell Nix","Location":"Copperbell Mines (Hard)","TerritoryId":349,"Level":50,"Ability":"Sticky Tongue","EnemyId":2279,"DutyId":18,"ItemLevel":48,"Unrestricted":true,"Players":4,"Condition":"Engage from a distance to trigger the pull."},
+    {"Id":"31:t140:doomedgigantoad:doomed","Kind":"Fate","Enemy":"Doomed Gigantoad","Location":"Western Thanalan","TerritoryId":140,"Level":9,"Ability":"Sticky Tongue","EnemyId":865,"X":24.6,"Y":21.2,"Condition":"FATE Doomed. Engage from a distance to trigger the pull."},
+    {"Id":"31:t137:gigantoad","Kind":"World","Enemy":"Gigantoad","Location":"Eastern La Noscea","TerritoryId":137,"Level":33,"Ability":"Sticky Tongue","EnemyId":26,"X":19,"Y":26,"Condition":"Engage from a distance to trigger the pull."},
+    {"Id":"31:t140:gigglinggigantoad","Kind":"World","Enemy":"Giggling Gigantoad","Location":"Western Thanalan","TerritoryId":140,"Level":24,"Ability":"Sticky Tongue","EnemyId":8136,"X":14,"Y":6,"Condition":"Engage from a distance to trigger the pull."},
+    {"Id":"31:t140:hornytoad","Kind":"Special","Enemy":"Horny Toad","Location":"Western Thanalan","TerritoryId":140,"Level":9,"Ability":"Sticky Tongue","EnemyId":1040,"Condition":"Reeking Havoc levequest. Engage from a distance to trigger the pull."},
+    {"Id":"31:d32:hullnix","Kind":"Dungeon","Enemy":"Hull Nix","Location":"The Keeper of the Lake","TerritoryId":1063,"Level":50,"Ability":"Sticky Tongue","EnemyId":3351,"DutyId":32,"ItemLevel":90,"Unrestricted":true,"Players":4,"Condition":"Engage from a distance to trigger the pull."},
+    {"Id":"31:t140:laughingtoad","Kind":"World","Enemy":"Laughing Toad","Location":"Western Thanalan","TerritoryId":140,"Level":23,"Ability":"Sticky Tongue","EnemyId":217,"X":14,"Y":6,"Condition":"Engage from a distance to trigger the pull."},
+    {"Id":"31:d44:ledgeleaper","Kind":"Guildhest","Enemy":"Ledgeleaper","Location":"Basic Training: Enemy Strongholds","TerritoryId":215,"Level":15,"Ability":"Sticky Tongue","EnemyId":1261,"DutyId":44,"Players":4,"Condition":"Enter this guildhest with a full premade light party. Engage from a distance to trigger the pull."},
+    {"Id":"31:d5:nethernix","Kind":"Dungeon","Enemy":"Nether Nix","Location":"The Aurum Vale","TerritoryId":1331,"Level":47,"Ability":"Sticky Tongue","EnemyId":1543,"DutyId":5,"Unrestricted":true,"Players":4,"Condition":"Engage from a distance to trigger the pull."},
+    {"Id":"31:t141:toxictoad","Kind":"World","Enemy":"Toxic Toad","Location":"Central Thanalan","TerritoryId":141,"Level":14,"Ability":"Sticky Tongue","EnemyId":216,"X":26.7,"Y":19.8,"Condition":"Engage from a distance to trigger the pull."},
+    {"Id":"31:t153:trancetoad","Kind":"Special","Enemy":"Trancetoad","Location":"South Shroud","TerritoryId":153,"Level":23,"Ability":"Sticky Tongue","EnemyId":500,"X":26.1,"Y":21.4,"Condition":"Up the Creek levequest. Engage from a distance to trigger the pull."},
+    {"Id":"31:t141:vodyanoi:coldblooded","Kind":"Fate","Enemy":"Vodyanoi","Location":"Central Thanalan","TerritoryId":141,"Level":14,"Ability":"Sticky Tongue","EnemyId":873,"X":28.5,"Y":19.4,"Condition":"FATE Cold-blooded. Engage from a distance to trigger the pull."},
+    {"Id":"31:t156:winternix","Kind":"Special","Enemy":"Winter Nix","Location":"Mor Dhona","TerritoryId":156,"Level":44,"Ability":"Sticky Tongue","EnemyId":1757,"Condition":"K'leytai's levequests include Big, Bad Idea, A Toad Less Taken, Yellow Is the New Black and Necrologos: The Liminal Ones. Engage from a distance to trigger the pull."},
+    {"Id":"31:t155:winternix","Kind":"Special","Enemy":"Winter Nix","Location":"Coerthas Central Highlands","TerritoryId":155,"Level":40,"Ability":"Sticky Tongue","EnemyId":1757,"X":10,"Y":14,"Condition":"Necrologos: Whispers of the Gem levequest. Engage from a distance to trigger the pull."}
+  ]},
+  {"Number":32,"Name":"Toad Oil","Type":"Magic","Element":"None","Rank":3,"Icon":72228,"ActionId":11410,"Sources":[
+    {"Id":"32:t140:gigglinggigantoad","Kind":"World","Enemy":"Giggling Gigantoad","Location":"Western Thanalan","TerritoryId":140,"Level":24,"Ability":"Toad Oil","EnemyId":8136,"ActionId":348,"X":14,"Y":6,"Condition":"Stand in melee range. Watch for the evasion buff."}
+  ]},
+  {"Number":33,"Name":"The Ram's Voice","Type":"Magic","Element":"Ice","Rank":2,"Icon":72237,"ActionId":11419,"Sources":[
+    {"Id":"33:d631:apademak","Kind":"Carnivale","Enemy":"Apademak","Location":"Chimera on a Hot Tin Roof","TerritoryId":796,"Level":50,"Ability":"The Ram's Voice","EnemyId":8121,"DutyId":631,"Stage":21,"Players":1},
+    {"Id":"33:d281:archaeolion","Kind":"Raid","Enemy":"Archaeolion","Location":"The Royal City of Rabanastre","TerritoryId":734,"Level":70,"Ability":"The Ram's Voice","EnemyId":6946,"DutyId":281,"ItemLevel":305,"Unrestricted":true,"Players":24},
+    {"Id":"33:d635:azulmagia","Kind":"Carnivale","Enemy":"Azulmagia","Location":"Dirty Rotten Azulmagia","TerritoryId":796,"Level":50,"Ability":"The Ram's Voice","EnemyId":8129,"DutyId":635,"Stage":25,"Players":1},
+    {"Id":"33:d12:chimera","Kind":"Dungeon","Enemy":"Chimera","Location":"Cutter's Cry","TerritoryId":1303,"Level":38,"Ability":"The Ram's Voice","DutyId":12,"Unrestricted":true,"Players":4},
+    {"Id":"33:d74:dhormechimera","Kind":"Trial","Enemy":"Dhorme Chimera","Location":"A Relic Reborn: the Chimera","TerritoryId":368,"Level":50,"Ability":"The Ram's Voice","EnemyId":2162,"DutyId":74,"ItemLevel":52,"Unrestricted":true,"Players":8},
+    {"Id":"33:d111:garm","Kind":"Raid","Enemy":"Garm","Location":"The World of Darkness","TerritoryId":151,"Level":50,"Ability":"The Ram's Voice","EnemyId":3243,"DutyId":111,"ItemLevel":90,"Unrestricted":true,"Players":24},
+    {"Id":"33:t147:gorgimera:gogogorgimera","Kind":"Fate","Enemy":"Gorgimera","Location":"Northern Thanalan","TerritoryId":147,"Level":49,"Ability":"The Ram's Voice","EnemyId":1446,"X":18,"Y":16.1,"Condition":"FATE Go, Go, Gorgimera."},
+    {"Id":"33:t813:tyger","Kind":"Fate","Enemy":"Tyger","Location":"Lakeland","TerritoryId":813,"Level":80,"Ability":"The Ram's Voice","EnemyId":8905,"Condition":"Rank S elite mark. Check the active hunt."},
+    {"Id":"33:d38:culturedchimera","Kind":"Dungeon","Enemy":"Cultured Chimera","Location":"The Aetherochemical Research Facility","TerritoryId":1110,"Level":60,"Ability":"The Ram's Voice","EnemyId":4345,"DutyId":38,"ItemLevel":142,"Unrestricted":true,"Players":4},
+    {"Id":"33:d285:protochimera","Kind":"Dungeon","Enemy":"Proto-chimera","Location":"The Fractal Continuum (Hard)","TerritoryId":743,"Level":70,"Ability":"The Ram's Voice","EnemyId":2642,"DutyId":285,"ItemLevel":310,"Unrestricted":true,"Players":4,"Condition":"Watch for the ice attack and step out."},
+    {"Id":"33:d99:protochimera","Kind":"Raid","Enemy":"Proto-chimera","Location":"The Second Coil of Bahamut - Turn 2","TerritoryId":356,"Level":50,"Ability":"The Ram's Voice","EnemyId":2642,"DutyId":99,"ItemLevel":95,"Unrestricted":true,"Players":8,"Condition":"Watch for the ice attack and step out."},
+    {"Id":"33:d35:flawlesschimera","Kind":"Dungeon","Enemy":"Flawless Chimera","Location":"The Fractal Continuum","TerritoryId":430,"Level":60,"Ability":"The Ram's Voice","EnemyId":3420,"DutyId":35,"ItemLevel":145,"Unrestricted":true,"Players":4},
+    {"Id":"33:d220:shadowcourthound","Kind":"Raid","Enemy":"Shadowcourt Hound","Location":"Dun Scaith","TerritoryId":627,"Level":60,"Ability":"The Ram's Voice","EnemyId":5521,"DutyId":220,"ItemLevel":235,"Unrestricted":true,"Players":24}
+  ]},
+  {"Number":34,"Name":"The Dragon's Voice","Type":"Magic","Element":"Lightning","Rank":2,"Icon":72238,"ActionId":11420,"Sources":[
+    {"Id":"34:d631:apademak","Kind":"Carnivale","Enemy":"Apademak","Location":"Chimera on a Hot Tin Roof","TerritoryId":796,"Level":50,"Ability":"The Dragon's Voice","EnemyId":8121,"DutyId":631,"Stage":21,"Players":1},
+    {"Id":"34:d635:azulmagia","Kind":"Carnivale","Enemy":"Azulmagia","Location":"Dirty Rotten Azulmagia","TerritoryId":796,"Level":50,"Ability":"The Dragon's Voice","EnemyId":8129,"DutyId":635,"Stage":25,"Players":1},
+    {"Id":"34:d12:chimera","Kind":"Dungeon","Enemy":"Chimera","Location":"Cutter's Cry","TerritoryId":1303,"Level":38,"Ability":"The Dragon's Voice","DutyId":12,"Unrestricted":true,"Players":4},
+    {"Id":"34:d74:dhormechimera","Kind":"Trial","Enemy":"Dhorme Chimera","Location":"A Relic Reborn: the Chimera","TerritoryId":368,"Level":50,"Ability":"The Dragon's Voice","EnemyId":2162,"DutyId":74,"ItemLevel":52,"Unrestricted":true,"Players":8},
+    {"Id":"34:d111:garm","Kind":"Raid","Enemy":"Garm","Location":"The World of Darkness","TerritoryId":151,"Level":50,"Ability":"The Dragon's Voice","EnemyId":3243,"DutyId":111,"ItemLevel":90,"Unrestricted":true,"Players":24},
+    {"Id":"34:t147:gorgimera:gogogorgimera","Kind":"Fate","Enemy":"Gorgimera","Location":"Northern Thanalan","TerritoryId":147,"Level":49,"Ability":"The Dragon's Voice","EnemyId":1446,"X":18,"Y":16.1,"Condition":"FATE Go, Go, Gorgimera."},
+    {"Id":"34:t813:tyger","Kind":"Fate","Enemy":"Tyger","Location":"Lakeland","TerritoryId":813,"Level":80,"Ability":"The Dragon's Voice","EnemyId":8905,"Condition":"Rank S elite mark. Check the active hunt."},
+    {"Id":"34:d285:servomechanicalchimera","Kind":"Dungeon","Enemy":"Servomechanical Chimera","Location":"The Fractal Continuum (Hard)","TerritoryId":743,"Level":70,"Ability":"The Dragon's Voice","EnemyId":7061,"DutyId":285,"ItemLevel":310,"Unrestricted":true,"Players":4,"Condition":"Check the third group of enemies."},
+    {"Id":"34:d99:protochimera","Kind":"Raid","Enemy":"Proto-chimera","Location":"The Second Coil of Bahamut - Turn 2","TerritoryId":356,"Level":50,"Ability":"The Dragon's Voice","EnemyId":2642,"DutyId":99,"ItemLevel":95,"Unrestricted":true,"Players":8},
+    {"Id":"34:d35:flawlesschimera","Kind":"Dungeon","Enemy":"Flawless Chimera","Location":"The Fractal Continuum","TerritoryId":430,"Level":60,"Ability":"The Dragon's Voice","EnemyId":3420,"DutyId":35,"ItemLevel":145,"Unrestricted":true,"Players":4},
+    {"Id":"34:d220:shadowcourthound","Kind":"Raid","Enemy":"Shadowcourt Hound","Location":"Dun Scaith","TerritoryId":627,"Level":60,"Ability":"The Dragon's Voice","EnemyId":5521,"DutyId":220,"ItemLevel":235,"Unrestricted":true,"Players":24}
+  ]},
+  {"Number":35,"Name":"Missile","Type":"Magic","Element":"None","Rank":4,"Icon":72223,"ActionId":11405,"Sources":[
+    {"Id":"35:d85:enkidu","Kind":"Trial","Enemy":"Enkidu","Location":"Battle in the Big Keep","TerritoryId":396,"Level":50,"Ability":"Missile","DutyId":85,"ItemLevel":90,"Unrestricted":true,"Players":8,"Condition":"Hold near 50% HP for Chicken. Avoid pushing below 30% before it starts."},
+    {"Id":"35:d288:guardian","Kind":"Raid","Enemy":"Guardian","Location":"Sigmascape V3.0","TerritoryId":750,"Level":70,"Ability":"Missile","EnemyId":7107,"DutyId":288,"ItemLevel":325,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":36,"Name":"1000 Needles","Type":"Physical","Element":"Piercing","Rank":4,"Icon":72215,"ActionId":11397,"Sources":[
+    {"Id":"36:t146:floweringsabotender","Kind":"Special","Enemy":"Flowering Sabotender","Location":"Southern Thanalan","TerritoryId":146,"Level":24,"Ability":"1000 Needles","ActionId":503,"Condition":"Flower Power levequest. Move out of the circle and let the cast finish."},
+    {"Id":"36:t146:sabotenderbailaor","Kind":"World","Enemy":"Sabotender Bailaor","Location":"Southern Thanalan","TerritoryId":146,"Level":26,"Ability":"1000 Needles","EnemyId":8137,"ActionId":503,"X":16,"Y":15,"Condition":"Move out of the circle and let the cast finish."},
+    {"Id":"36:d12:sabotenderdesertor","Kind":"Dungeon","Enemy":"Sabotender Desertor","Location":"Cutter's Cry","TerritoryId":1303,"Level":38,"Ability":"1000 Needles","EnemyId":1594,"ActionId":503,"DutyId":12,"Unrestricted":true,"Players":4,"Condition":"Move out of the circle and let the cast finish."},
+    {"Id":"36:t146:sabotenderbailaor:leve","Kind":"Special","Enemy":"Sabotender Bailaor","Location":"Southern Thanalan","TerritoryId":146,"Level":24,"Ability":"1000 Needles","EnemyId":8137,"ActionId":503,"X":18,"Y":13,"Condition":"Flower Power levequest. Move out of the circle and let the cast finish."}
+  ]},
+  {"Number":37,"Name":"Ink Jet","Type":"Magic","Element":"None","Rank":3,"Icon":72240,"ActionId":11422,"Sources":[
+    {"Id":"37:d28:kraken","Kind":"Dungeon","Enemy":"Kraken","Location":"Sastasha (Hard)","TerritoryId":387,"Level":50,"Ability":"Ink Jet","ActionId":3069,"DutyId":28,"ItemLevel":80,"Unrestricted":true,"Players":4,"Condition":"Dodge the frontal cone."}
+  ]},
+  {"Number":38,"Name":"Fire Angon","Type":"Physical","Element":"Piercing/Fire","Rank":3,"Icon":72243,"ActionId":11425,"Sources":[
+    {"Id":"38:d30:frumiouskoheelja","Kind":"Dungeon","Enemy":"Frumious Koheel Ja","Location":"The Wanderer's Palace (Hard)","TerritoryId":188,"Level":50,"Ability":"Fire Angon","EnemyId":3091,"DutyId":30,"ItemLevel":90,"Unrestricted":true,"Players":4,"Condition":"Watch the first boss throw its spear. There is no cast bar."}
+  ]},
+  {"Number":39,"Name":"Moon Flute","Type":"Magic","Element":"None","Rank":1,"Icon":72233,"ActionId":11415,"Sources":[
+    {"Id":"39:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":50,"ItemId":23313,"Stage":10,"Condition":"Clear 10 different Masked Carnivale stages. Claim and use the Whalaqee Moon Flute Totem."}
+  ]},
+  {"Number":40,"Name":"Tail Screw","Type":"Magic","Element":"None","Rank":4,"Icon":72231,"ActionId":11413,"Sources":[
+    {"Id":"40:t620:brutalbarber:barbershoppe","Kind":"Fate","Enemy":"Brutal Barber","Location":"The Peaks","TerritoryId":620,"Level":61,"Ability":"Tail Screw","EnemyId":6438,"X":23.3,"Y":9.2,"Condition":"FATE Barbershoppe."},
+    {"Id":"40:d114:clayclaw","Kind":"Raid","Enemy":"Clay Claw","Location":"Alexander - The Arm of the Father","TerritoryId":444,"Level":60,"Ability":"Tail Screw","EnemyId":3764,"DutyId":114,"ItemLevel":170,"Unrestricted":true,"Players":8},
+    {"Id":"40:t620:cragclaw","Kind":"World","Enemy":"Crag Claw","Location":"The Peaks","TerritoryId":620,"Level":61,"Ability":"Tail Screw","EnemyId":5705,"X":25,"Y":11},
+    {"Id":"40:t1190:gritclaw","Kind":"World","Enemy":"Gritclaw","Location":"Shaaloani","TerritoryId":1190,"Level":96,"Ability":"Tail Screw","EnemyId":12995,"X":25.4,"Y":18.5},
+    {"Id":"40:d28:karlabos","Kind":"Dungeon","Enemy":"Karlabos","Location":"Sastasha (Hard)","TerritoryId":387,"Level":50,"Ability":"Tail Screw","DutyId":28,"ItemLevel":80,"Unrestricted":true,"Players":4,"Condition":"Remove Slime before the hit."},
+    {"Id":"40:t399:pterygotus","Kind":"Fate","Enemy":"Pterygotus","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":60,"Ability":"Tail Screw","EnemyId":4354,"Condition":"Rank B elite mark. Check the active hunt."},
+    {"Id":"40:d238:reflectionofkarlabos","Kind":"Dungeon","Enemy":"Reflection of Karlabos","Location":"The Sirensong Sea","TerritoryId":1142,"Level":61,"Ability":"Tail Screw","EnemyId":6059,"DutyId":238,"ItemLevel":240,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":41,"Name":"Mind Blast","Type":"Magic","Element":"None","Rank":1,"Icon":72212,"ActionId":11394,"Sources":[
+    {"Id":"41:d137:blaster","Kind":"Raid","Enemy":"Blaster","Location":"Alexander - The Cuff of the Son","TerritoryId":521,"Level":60,"Ability":"Mind Blast","EnemyId":4699,"DutyId":137,"ItemLevel":200,"Unrestricted":true,"Players":8},
+    {"Id":"41:t153:mindflayer","Kind":"Fate","Enemy":"Mindflayer","Location":"South Shroud","TerritoryId":153,"Level":50,"Ability":"Mind Blast","Condition":"Rank S elite mark. Check the active hunt."},
+    {"Id":"41:d2:galvanththedominator","Kind":"Dungeon","Enemy":"Galvanth the Dominator","Location":"The Tam-Tara Deepcroft","TerritoryId":1037,"Level":16,"Ability":"Mind Blast","EnemyId":73,"DutyId":2,"Unrestricted":true,"Players":4,"Condition":"Learning is guaranteed even without level sync."},
+    {"Id":"41:d139:blaster","Kind":"Raid","Enemy":"Blaster","Location":"Alexander - The Burden of the Son","TerritoryId":523,"Level":60,"Ability":"Mind Blast","EnemyId":4699,"DutyId":139,"ItemLevel":200,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":42,"Name":"Doom","Type":"Magic","Element":"None","Rank":4,"Icon":72234,"ActionId":11416,"Sources":[
+    {"Id":"42:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":50,"ItemId":23314,"Stage":20,"Condition":"Clear 20 different Masked Carnivale stages. Claim and use the Whalaqee Doom Totem."}
+  ]},
+  {"Number":43,"Name":"Peculiar Light","Type":"Magic","Element":"None","Rank":2,"Icon":72239,"ActionId":11421,"Sources":[
+    {"Id":"43:d8:hellbender","Kind":"Dungeon","Enemy":"Hellbender","Location":"Brayflox's Longstop","TerritoryId":1041,"Level":32,"Ability":"Peculiar Light","EnemyId":1286,"DutyId":8,"Unrestricted":true,"Players":4},
+    {"Id":"43:t156:kurrea","Kind":"Fate","Enemy":"Kurrea","Location":"Mor Dhona","TerritoryId":156,"Level":50,"Ability":"Peculiar Light","Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"43:t156:lenticmudpuppy","Kind":"World","Enemy":"Lentic Mudpuppy","Location":"Mor Dhona","TerritoryId":156,"Level":45,"Ability":"Peculiar Light","EnemyId":8139,"X":12,"Y":10},
+    {"Id":"43:t621:lochnanka","Kind":"World","Enemy":"Loch Nanka","Location":"The Lochs","TerritoryId":621,"Level":69,"Ability":"Peculiar Light","EnemyId":5730,"X":17,"Y":16},
+    {"Id":"43:t398:sevenspotnanka","Kind":"Special","Enemy":"Seven-spot Nanka","Location":"The Dravanian Forelands","TerritoryId":398,"Level":51,"Ability":"Peculiar Light","EnemyId":3695,"X":35.7,"Y":26,"Condition":"Jailbird Break or Return to Sender (L) levequest."},
+    {"Id":"43:d8:surfeft","Kind":"Dungeon","Enemy":"Surf Eft","Location":"Brayflox's Longstop","TerritoryId":1041,"Level":32,"Ability":"Peculiar Light","EnemyId":1294,"DutyId":8,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":44,"Name":"Feather Rain","Type":"Magic","Element":"Wind","Rank":5,"Icon":72244,"ActionId":11426,"Sources":[
+    {"Id":"44:d65:garuda","Kind":"Trial","Enemy":"Garuda","Location":"The Howling Eye (Extreme)","TerritoryId":297,"Level":50,"Ability":"Feather Rain","DutyId":65,"ItemLevel":65,"Unrestricted":true,"Players":8,"Condition":"Watch for circles after Garuda disappears."}
+  ]},
+  {"Number":45,"Name":"Eruption","Type":"Magic","Element":"Fire","Rank":5,"Icon":72245,"ActionId":11427,"Sources":[
+    {"Id":"45:d56:ifrit","Kind":"Trial","Enemy":"Ifrit","Location":"The Bowl of Embers","TerritoryId":1045,"Level":20,"Ability":"Eruption","DutyId":56,"Unrestricted":true,"Players":4},
+    {"Id":"45:d59:ifrit","Kind":"Trial","Enemy":"Ifrit","Location":"The Bowl of Embers (Hard)","TerritoryId":292,"Level":50,"Ability":"Eruption","DutyId":59,"ItemLevel":49,"Unrestricted":true,"Players":8},
+    {"Id":"45:d63:ifrit","Kind":"Trial","Enemy":"Ifrit","Location":"The Bowl of Embers (Extreme)","TerritoryId":295,"Level":50,"Ability":"Eruption","DutyId":63,"ItemLevel":70,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":46,"Name":"Mountain Buster","Type":"Physical","Element":"Blunt/Earth","Rank":5,"Icon":72246,"ActionId":11428,"Sources":[
+    {"Id":"46:d60:titan","Kind":"Trial","Enemy":"Titan","Location":"The Navel (Hard)","TerritoryId":293,"Level":50,"Ability":"Mountain Buster","DutyId":60,"ItemLevel":57,"Unrestricted":true,"Players":8},
+    {"Id":"46:d64:titan","Kind":"Trial","Enemy":"Titan","Location":"The Navel (Extreme)","TerritoryId":296,"Level":50,"Ability":"Mountain Buster","DutyId":64,"ItemLevel":67,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":47,"Name":"Shock Strike","Type":"Magic","Element":"Lightning","Rank":5,"Icon":72247,"ActionId":11429,"Sources":[
+    {"Id":"47:d715:ramuh","Kind":"Raid","Enemy":"Ramuh","Location":"Eden's Verse: Fulmination","TerritoryId":902,"Level":80,"Ability":"Shock Strike","DutyId":715,"ItemLevel":455,"Unrestricted":true,"Players":8,"Condition":"Watch the combat log for the instant strike."},
+    {"Id":"47:d77:ramuh","Kind":"Trial","Enemy":"Ramuh","Location":"The Striking Tree (Hard)","TerritoryId":374,"Level":50,"Ability":"Shock Strike","DutyId":77,"ItemLevel":65,"Unrestricted":true,"Players":8,"Condition":"Watch the combat log for the instant strike."},
+    {"Id":"47:d78:ramuh","Kind":"Trial","Enemy":"Ramuh","Location":"The Striking Tree (Extreme)","TerritoryId":375,"Level":50,"Ability":"Shock Strike","DutyId":78,"ItemLevel":85,"Unrestricted":true,"Players":8,"Condition":"Watch the combat log for the instant strike."},
+    {"Id":"47:d716:ramuh","Kind":"Raid","Enemy":"Ramuh","Location":"Eden's Verse: Fulmination (Savage)","TerritoryId":906,"Level":80,"Ability":"Shock Strike","DutyId":716,"ItemLevel":470,"Unrestricted":true,"Players":8,"Condition":"Watch the combat log for the instant strike."}
+  ]},
+  {"Number":48,"Name":"Glass Dance","Type":"Magic","Element":"Ice","Rank":5,"Icon":72248,"ActionId":11430,"Sources":[
+    {"Id":"48:d80:shiva","Kind":"Trial","Enemy":"Shiva","Location":"The Akh Afah Amphitheatre (Extreme)","TerritoryId":378,"Level":50,"Ability":"Glass Dance","DutyId":80,"ItemLevel":95,"Unrestricted":true,"Players":8,"Condition":"Wait for Shiva's bow phase."}
+  ]},
+  {"Number":49,"Name":"Veil of the Whorl","Type":"Magic","Element":"Water","Rank":5,"Icon":72249,"ActionId":11431,"Sources":[
+    {"Id":"49:d72:leviathan","Kind":"Trial","Enemy":"Leviathan","Location":"The Whorleater (Hard)","TerritoryId":281,"Level":50,"Ability":"Veil of the Whorl","ActionId":2165,"DutyId":72,"ItemLevel":60,"Unrestricted":true,"Players":8,"Condition":"Keep Leviathan alive after Body Slam until the barrier is active."},
+    {"Id":"49:d73:leviathan","Kind":"Trial","Enemy":"Leviathan","Location":"The Whorleater (Extreme)","TerritoryId":359,"Level":50,"Ability":"Veil of the Whorl","ActionId":2165,"DutyId":73,"ItemLevel":80,"Unrestricted":true,"Players":8,"Condition":"Keep Leviathan alive after Body Slam until the barrier is active."}
+  ]},
+  {"Number":50,"Name":"Alpine Draft","Type":"Magic","Element":"Wind","Rank":2,"Icon":72251,"ActionId":18295,"Sources":[
+    {"Id":"50:t401:akhekhu:youeatwhatyouarent","Kind":"Fate","Enemy":"Akhekhu","Location":"The Sea of Clouds","TerritoryId":401,"Level":59,"Ability":"Alpine Draft","EnemyId":4404,"X":36.1,"Y":9.2,"Condition":"FATE You Eat What You Aren't."},
+    {"Id":"50:t621:alphagriffin","Kind":"Special","Enemy":"Alpha Griffin","Location":"The Lochs","TerritoryId":621,"Level":70,"Ability":"Alpine Draft","EnemyId":6745,"Condition":"Possible Gaganaskin Treasure Map encounter."},
+    {"Id":"50:d120:cloudlarker","Kind":"Raid","Enemy":"Cloudlarker","Location":"The Void Ark","TerritoryId":508,"Level":60,"Ability":"Alpine Draft","EnemyId":4608,"DutyId":120,"ItemLevel":175,"Unrestricted":true,"Players":24},
+    {"Id":"50:t401:griffin","Kind":"World","Enemy":"Griffin","Location":"The Sea of Clouds","TerritoryId":401,"Level":59,"Ability":"Alpine Draft","EnemyId":3526,"X":36,"Y":9},
+    {"Id":"50:t961:gryps","Kind":"World","Enemy":"Gryps","Location":"Elpis","TerritoryId":961,"Level":86,"Ability":"Alpine Draft","EnemyId":10594,"X":6,"Y":31},
+    {"Id":"50:d909:gymnasiougryps","Kind":"Treasure","Enemy":"Gymnasiou Gryps","Location":"The Shifting Gymnasion Agonon","TerritoryId":1123,"Level":90,"Ability":"Alpine Draft","EnemyId":12017,"DutyId":909,"Unrestricted":true,"Players":8,"Condition":"Requires a treasure map portal."},
+    {"Id":"50:t620:neckbreaker:breakneck","Kind":"Fate","Enemy":"Neckbreaker","Location":"The Peaks","TerritoryId":620,"Level":68,"Ability":"Alpine Draft","EnemyId":6446,"X":26.6,"Y":25.2,"Condition":"FATE Breakneck."},
+    {"Id":"50:d36:opinicus","Kind":"Dungeon","Enemy":"Opinicus","Location":"The Dusk Vigil","TerritoryId":1366,"Level":51,"Ability":"Alpine Draft","EnemyId":3409,"DutyId":36,"ItemLevel":100,"Unrestricted":true,"Players":4},
+    {"Id":"50:t1187:pelueater:panaqattack","Kind":"Fate","Enemy":"Pelu Eater","Location":"Urqopacha","TerritoryId":1187,"Level":90,"Ability":"Alpine Draft","EnemyId":12901,"X":32,"Y":21.1,"Condition":"FATE Panaq Attack."},
+    {"Id":"50:t620:truegriffin","Kind":"World","Enemy":"True Griffin","Location":"The Peaks","TerritoryId":620,"Level":68,"Ability":"Alpine Draft","EnemyId":5711,"X":22.5,"Y":24.9},
+    {"Id":"50:t620:vochstein","Kind":"Fate","Enemy":"Vochstein","Location":"The Peaks","TerritoryId":620,"Level":70,"Ability":"Alpine Draft","EnemyId":5992,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"50:t620:truegriffin:fletchingreturns","Kind":"Fate","Enemy":"True Griffin","Location":"The Peaks","TerritoryId":620,"Level":68,"Ability":"Alpine Draft","EnemyId":5711,"X":25.7,"Y":28,"Condition":"FATE Fletching Returns."},
+    {"Id":"50:t620:truegriffin:dayofthegriffins","Kind":"Fate","Enemy":"True Griffin","Location":"The Peaks","TerritoryId":620,"Level":68,"Ability":"Alpine Draft","EnemyId":5711,"X":14.8,"Y":25.1,"Condition":"FATE The Day of the Griffins."},
+    {"Id":"50:t401:griffin:youeatwhatyouarent","Kind":"Fate","Enemy":"Griffin","Location":"The Sea of Clouds","TerritoryId":401,"Level":59,"Ability":"Alpine Draft","X":36.1,"Y":9.2,"Condition":"FATE You Eat What You Aren't."}
+  ]},
+  {"Number":51,"Name":"Protean Wave","Type":"Magic","Element":"Water","Rank":3,"Icon":72252,"ActionId":18296,"Sources":[
+    {"Id":"51:d114:livingliquid","Kind":"Raid","Enemy":"Living Liquid","Location":"Alexander - The Arm of the Father","TerritoryId":444,"Level":60,"Ability":"Protean Wave","DutyId":114,"ItemLevel":170,"Unrestricted":true,"Players":8},
+    {"Id":"51:t621:saltandlight","Kind":"Fate","Enemy":"Salt and Light","Location":"The Lochs","TerritoryId":621,"Level":70,"Ability":"Protean Wave","EnemyId":5989,"Condition":"Rank S elite mark. Check the active hunt."},
+    {"Id":"51:d698:shikigamioftheundertow","Kind":"Carnivale","Enemy":"Shikigami of the Undertow","Location":"Red, Fraught, and Blue","TerritoryId":796,"Level":60,"Ability":"Protean Wave","DutyId":698,"Stage":29,"Players":1,"Condition":"The boss and the exploding water columns in the second act can teach this."},
+    {"Id":"51:d1060:vaultfluidsoul","Kind":"Treasure","Enemy":"Vault Fluid Soul","Location":"Vault Oneiron","TerritoryId":1279,"Level":100,"Ability":"Protean Wave","EnemyId":13983,"DutyId":1060,"Unrestricted":true,"Players":8,"Condition":"Requires a treasure map portal."}
+  ]},
+  {"Number":52,"Name":"Northerlies","Type":"Magic","Element":"Ice","Rank":4,"Icon":72253,"ActionId":18297,"Sources":[
+    {"Id":"52:t397:dzuteh:wefoughtadzu","Kind":"Fate","Enemy":"Dzu-Teh","Location":"Coerthas Western Highlands","TerritoryId":397,"Level":51,"Ability":"Northerlies","EnemyId":3965,"X":20.3,"Y":33.3,"Condition":"FATE We Fought a Dzu."},
+    {"Id":"52:t397:loneyeti","Kind":"World","Enemy":"Lone Yeti","Location":"Coerthas Western Highlands","TerritoryId":397,"Level":51,"Ability":"Northerlies","EnemyId":3483,"X":19,"Y":29},
+    {"Id":"52:t397:mirka","Kind":"Fate","Enemy":"Mirka","Location":"Coerthas Western Highlands","TerritoryId":397,"Level":60,"Ability":"Northerlies","EnemyId":4362,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"52:t397:slateyeti","Kind":"World","Enemy":"Slate Yeti","Location":"Coerthas Western Highlands","TerritoryId":397,"Level":56,"Ability":"Northerlies","EnemyId":3490,"X":17,"Y":26},
+    {"Id":"52:t397:wailingyeti","Kind":"Special","Enemy":"Wailing Yeti","Location":"Coerthas Western Highlands","TerritoryId":397,"Level":50,"Ability":"Northerlies","EnemyId":3677,"Condition":"The Unexpected Tourist or We're So Above This (L) levequest."},
+    {"Id":"52:d27:yeti","Kind":"Dungeon","Enemy":"Yeti","Location":"Snowcloak","TerritoryId":1062,"Level":50,"Ability":"Northerlies","DutyId":27,"ItemLevel":80,"Unrestricted":true,"Players":4},
+    {"Id":"52:t397:loneyeti:abominableme","Kind":"Fate","Enemy":"Lone Yeti","Location":"Coerthas Western Highlands","TerritoryId":397,"Level":51,"Ability":"Northerlies","EnemyId":3483,"X":8,"Y":10,"Condition":"FATE Abominable Me."},
+    {"Id":"52:t397:loneyeti:site216x329","Kind":"World","Enemy":"Lone Yeti","Location":"Coerthas Western Highlands","TerritoryId":397,"Level":51,"Ability":"Northerlies","EnemyId":3483,"X":21.6,"Y":32.9}
+  ]},
+  {"Number":53,"Name":"Electrogenesis","Type":"Magic","Element":"Lightning","Rank":2,"Icon":72254,"ActionId":18298,"Sources":[
+    {"Id":"53:t401:conodont","Kind":"World","Enemy":"Conodont","Location":"The Sea of Clouds","TerritoryId":401,"Level":50,"Ability":"Electrogenesis","EnemyId":3496,"X":27,"Y":30},
+    {"Id":"53:d235:hikagiri","Kind":"Dungeon","Enemy":"Hikagiri","Location":"Shisui of the Violet Tides","TerritoryId":1367,"Level":63,"Ability":"Electrogenesis","EnemyId":6228,"DutyId":235,"ItemLevel":245,"Unrestricted":true,"Players":4},
+    {"Id":"53:d284:kajaofthesevenflames","Kind":"Dungeon","Enemy":"Kaja of the Seven Flames","Location":"Hells' Lid","TerritoryId":742,"Level":70,"Ability":"Electrogenesis","EnemyId":7074,"DutyId":284,"ItemLevel":310,"Unrestricted":true,"Players":4},
+    {"Id":"53:t401:conodont:site287x357","Kind":"World","Enemy":"Conodont","Location":"The Sea of Clouds","TerritoryId":401,"Level":50,"Ability":"Electrogenesis","EnemyId":3496,"X":28.7,"Y":35.7}
+  ]},
+  {"Number":54,"Name":"Kaltstrahl","Type":"Physical","Element":"Slashing","Rank":2,"Icon":72255,"ActionId":18299,"Sources":[
+    {"Id":"54:d190:faustz","Kind":"Raid","Enemy":"Faust Z","Location":"Alexander - The Eyes of the Creator (Savage)","TerritoryId":584,"Level":60,"Ability":"Kaltstrahl","EnemyId":5169,"DutyId":190,"ItemLevel":245,"Unrestricted":true,"Players":8},
+    {"Id":"54:d112:faust","Kind":"Raid","Enemy":"Faust","Location":"Alexander - The Fist of the Father","TerritoryId":442,"Level":60,"Ability":"Kaltstrahl","EnemyId":3745,"DutyId":112,"ItemLevel":170,"Unrestricted":true,"Players":8,"Condition":"The opening encounter is sufficient."},
+    {"Id":"54:d147:hummelfaust","Kind":"Raid","Enemy":"Hummelfaust","Location":"Alexander - The Fist of the Son (Savage)","TerritoryId":529,"Level":60,"Ability":"Kaltstrahl","EnemyId":4709,"DutyId":147,"ItemLevel":215,"Unrestricted":true,"Players":8},
+    {"Id":"54:d119:jagddoll","Kind":"Raid","Enemy":"Jagd Doll","Location":"Alexander - The Burden of the Father (Savage)","TerritoryId":452,"Level":60,"Ability":"Kaltstrahl","DutyId":119,"ItemLevel":205,"Unrestricted":true,"Players":8},
+    {"Id":"54:d149:sturmdoll","Kind":"Raid","Enemy":"Sturm Doll","Location":"Alexander - The Arm of the Son (Savage)","TerritoryId":531,"Level":60,"Ability":"Kaltstrahl","EnemyId":3746,"DutyId":149,"ItemLevel":225,"Unrestricted":true,"Players":8},
+    {"Id":"54:d112:sturmdoll","Kind":"Raid","Enemy":"Sturm Doll","Location":"Alexander - The Fist of the Father","TerritoryId":442,"Level":60,"Ability":"Kaltstrahl","EnemyId":3746,"DutyId":112,"ItemLevel":170,"Unrestricted":true,"Players":8},
+    {"Id":"54:d113:jagddoll","Kind":"Raid","Enemy":"Jagd Doll","Location":"Alexander - The Cuff of the Father","TerritoryId":443,"Level":60,"Ability":"Kaltstrahl","DutyId":113,"ItemLevel":170,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":55,"Name":"Abyssal Transfixion","Type":"Physical","Element":"Piercing","Rank":4,"Icon":72256,"ActionId":18300,"Sources":[
+    {"Id":"55:t399:archdemon","Kind":"Special","Enemy":"Arch Demon","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":57,"Ability":"Abyssal Transfixion","EnemyId":2838,"X":26,"Y":19,"Condition":"Accept Necrologos: His Treasure Forhelen or its large-scale version from Eloin."},
+    {"Id":"55:d19:ash","Kind":"Dungeon","Enemy":"Ash","Location":"Haukke Manor (Hard)","TerritoryId":350,"Level":50,"Ability":"Abyssal Transfixion","EnemyId":2341,"DutyId":19,"ItemLevel":48,"Unrestricted":true,"Players":4},
+    {"Id":"55:d31:biblioklept","Kind":"Dungeon","Enemy":"Biblioklept","Location":"The Great Gubal Library","TerritoryId":1109,"Level":59,"Ability":"Abyssal Transfixion","EnemyId":3931,"DutyId":31,"ItemLevel":120,"Unrestricted":true,"Players":4,"Condition":"Let the final boss summon this add by leaving the summoning seals incomplete."}
+  ]},
+  {"Number":56,"Name":"Chirp","Type":"Magic","Element":"None","Rank":1,"Icon":72257,"ActionId":18301,"Sources":[
+    {"Id":"56:d586:altarskatene","Kind":"Treasure","Enemy":"Altar Skatene","Location":"The Shifting Altars of Uznair","TerritoryId":794,"Level":70,"Ability":"Chirp","EnemyId":7587,"DutyId":586,"Unrestricted":true,"Players":8,"Condition":"Requires a treasure map portal."},
+    {"Id":"56:t401:apotamkin:alongwaydown","Kind":"Fate","Enemy":"Apotamkin","Location":"The Sea of Clouds","TerritoryId":401,"Level":50,"Ability":"Chirp","EnemyId":4006,"X":36.1,"Y":32.3,"Condition":"FATE A Long Way Down."},
+    {"Id":"56:t1192:brownie","Kind":"World","Enemy":"Brownie","Location":"Living Memory","TerritoryId":1192,"Level":99,"Ability":"Chirp","EnemyId":13127,"X":37.3,"Y":30.5},
+    {"Id":"56:t401:paissa","Kind":"World","Enemy":"Paissa","Location":"The Sea of Clouds","TerritoryId":401,"Level":50,"Ability":"Chirp","EnemyId":3499,"X":19,"Y":35},
+    {"Id":"56:t401:poutingpaissa","Kind":"Special","Enemy":"Pouting Paissa","Location":"The Sea of Clouds","TerritoryId":401,"Level":56,"Ability":"Chirp","EnemyId":3703,"Condition":"Don't Eat the Shrooms levequest."},
+    {"Id":"56:t401:pricklypaissa","Kind":"Special","Enemy":"Prickly Paissa","Location":"The Sea of Clouds","TerritoryId":401,"Level":50,"Ability":"Chirp","EnemyId":4589,"X":39,"Y":7,"Condition":"Vanu Vanu quest Fishing in Troubled Waters."},
+    {"Id":"56:t401:squonk","Kind":"Fate","Enemy":"Squonk","Location":"The Sea of Clouds","TerritoryId":401,"Level":60,"Ability":"Chirp","EnemyId":4358,"Condition":"Rank B elite mark. Check the active hunt."},
+    {"Id":"56:t399:stolas","Kind":"Fate","Enemy":"Stolas","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":60,"Ability":"Chirp","EnemyId":4367,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"56:t1192:territorialbrownie","Kind":"Special","Enemy":"Territorial Brownie","Location":"Living Memory","TerritoryId":1192,"Level":100,"Ability":"Chirp","EnemyId":14244,"Condition":"Possible Gargantuaskin Treasure Map encounter."},
+    {"Id":"56:t401:panickedpaissa:foodfight","Kind":"Fate","Enemy":"Panicked Paissa","Location":"The Sea of Clouds","TerritoryId":401,"Level":50,"Ability":"Chirp","EnemyId":4406,"X":28,"Y":32,"Condition":"FATE Food Fight."},
+    {"Id":"56:t401:paissa:foodfight","Kind":"Fate","Enemy":"Paissa","Location":"The Sea of Clouds","TerritoryId":401,"Level":50,"Ability":"Chirp","EnemyId":3499,"X":28,"Y":32,"Condition":"FATE Food Fight."}
+  ]},
+  {"Number":57,"Name":"Eerie Soundwave","Type":"Magic","Element":"None","Rank":2,"Icon":72258,"ActionId":18302,"Sources":[
+    {"Id":"57:d22:arioch","Kind":"Dungeon","Enemy":"Arioch","Location":"The Lost City of Amdapor","TerritoryId":363,"Level":50,"Ability":"Eerie Soundwave","EnemyId":2560,"DutyId":22,"ItemLevel":55,"Unrestricted":true,"Players":4},
+    {"Id":"57:t402:empuse","Kind":"Special","Enemy":"Empuse","Location":"Azys Lla","TerritoryId":402,"Level":59,"Ability":"Eerie Soundwave","EnemyId":3541,"X":29,"Y":11,"Prerequisites":[12],"Condition":"Use Bristle or another beneficial status in melee range."},
+    {"Id":"57:d85:enkidu","Kind":"Trial","Enemy":"Enkidu","Location":"Battle in the Big Keep","TerritoryId":396,"Level":50,"Ability":"Eerie Soundwave","DutyId":85,"ItemLevel":90,"Unrestricted":true,"Players":8},
+    {"Id":"57:t402:empuse:site30x7","Kind":"Special","Enemy":"Empuse","Location":"Azys Lla","TerritoryId":402,"Level":59,"Ability":"Eerie Soundwave","EnemyId":3541,"X":30,"Y":7,"Prerequisites":[12],"Condition":"Use Bristle or another beneficial status in melee range."},
+    {"Id":"57:t402:empuse:site37x6","Kind":"Special","Enemy":"Empuse","Location":"Azys Lla","TerritoryId":402,"Level":59,"Ability":"Eerie Soundwave","EnemyId":3541,"X":37,"Y":6,"Prerequisites":[12],"Condition":"Use Bristle or another beneficial status in melee range."}
+  ]},
+  {"Number":58,"Name":"Pom Cure","Type":"Magic","Element":"None","Rank":3,"Icon":72259,"ActionId":18303,"Sources":[
+    {"Id":"58:d66:furryfootkuplikipp","Kind":"Trial","Enemy":"Furryfoot Kupli Kipp","Location":"Thornmarch (Hard)","TerritoryId":1067,"Level":50,"Ability":"Pom Cure","EnemyId":720,"DutyId":66,"ItemLevel":54,"Unrestricted":true,"Players":8,"Condition":"Wound the bard moogle or leave the healer below 10% HP."},
+    {"Id":"58:d67:furryfootkuplikipp","Kind":"Trial","Enemy":"Furryfoot Kupli Kipp","Location":"Thornmarch (Extreme)","TerritoryId":364,"Level":50,"Ability":"Pom Cure","EnemyId":720,"DutyId":67,"ItemLevel":80,"Unrestricted":true,"Players":8,"Condition":"Wound the bard moogle or leave the healer below 10% HP."}
+  ]},
+  {"Number":59,"Name":"Gobskin","Type":"Magic","Element":"None","Rank":4,"Icon":72260,"ActionId":18304,"Sources":[
+    {"Id":"59:d187:alexandrianhider","Kind":"Raid","Enemy":"Alexandrian Hider","Location":"Alexander - The Breath of the Creator","TerritoryId":581,"Level":60,"Ability":"Gobskin","EnemyId":5206,"DutyId":187,"ItemLevel":230,"Unrestricted":true,"Players":8,"Condition":"Found before the boss."},
+    {"Id":"59:t399:slipkinxsteeljoints","Kind":"Fate","Enemy":"Slipkinx Steeljoints","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":60,"Ability":"Gobskin","EnemyId":4366,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"59:d187:alexandrianslider","Kind":"Raid","Enemy":"Alexandrian Slider","Location":"Alexander - The Breath of the Creator","TerritoryId":581,"Level":60,"Ability":"Gobskin","EnemyId":5175,"DutyId":187,"ItemLevel":230,"Unrestricted":true,"Players":8,"Condition":"Found before the boss."}
+  ]},
+  {"Number":60,"Name":"Magic Hammer","Type":"Magic","Element":"None","Rank":2,"Icon":72261,"ActionId":18305,"Sources":[
+    {"Id":"60:d196:apanda","Kind":"Dungeon","Enemy":"Apanda","Location":"The Great Gubal Library (Hard)","TerritoryId":578,"Level":60,"Ability":"Magic Hammer","DutyId":196,"ItemLevel":210,"Unrestricted":true,"Players":4,"Condition":"Check the room just before the final boss."},
+    {"Id":"60:d634:epilogi","Kind":"Carnivale","Enemy":"Epilogi","Location":"Amazing Technicolor Pit Fiends","TerritoryId":796,"Level":50,"Ability":"Magic Hammer","EnemyId":8125,"DutyId":634,"Stage":24,"Players":1}
+  ]},
+  {"Number":61,"Name":"Avail","Type":"Magic","Element":"None","Rank":1,"Icon":72262,"ActionId":18306,"Sources":[
+    {"Id":"61:d41:queenhawk","Kind":"Dungeon","Enemy":"Queen Hawk","Location":"Saint Mocianne's Arboretum","TerritoryId":511,"Level":60,"Ability":"Avail","ActionId":5233,"DutyId":41,"ItemLevel":170,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":62,"Name":"Frog Legs","Type":"Magic","Element":"None","Rank":1,"Icon":72263,"ActionId":18307,"Sources":[
+    {"Id":"62:t399:beroroggo:toadalone","Kind":"Fate","Enemy":"Bero Roggo","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":59,"Ability":"Frog Legs","EnemyId":3936,"X":11,"Y":34,"Condition":"FATE Toad Alone. Stay in melee range."},
+    {"Id":"62:t399:pondlessporoggo","Kind":"Special","Enemy":"Pondless Poroggo","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":57,"Ability":"Frog Legs","EnemyId":3710,"X":26.3,"Y":19.9,"Condition":"Accept Necrologos: His Treasure Forhelen or its large-scale version from Eloin. Stay in melee range."},
+    {"Id":"62:t399:poroggo","Kind":"World","Enemy":"Poroggo","Location":"The Dravanian Hinterlands","TerritoryId":399,"Level":59,"Ability":"Frog Legs","EnemyId":3607,"X":12,"Y":34,"Condition":"Stay in melee range."}
+  ]},
+  {"Number":63,"Name":"Sonic Boom","Type":"Magic","Element":"Wind","Rank":4,"Icon":72264,"ActionId":18308,"Sources":[
+    {"Id":"63:t401:anzucrone:anzutrois","Kind":"Fate","Enemy":"Anzu Crone","Location":"The Sea of Clouds","TerritoryId":401,"Level":47,"Ability":"Sonic Boom","EnemyId":4411,"X":29,"Y":35,"Condition":"FATE Anzu Trois. Watch the combat log for an instant attack."},
+    {"Id":"63:t401:anzuhen","Kind":"Special","Enemy":"Anzu Hen","Location":"The Sea of Clouds","TerritoryId":401,"Level":50,"Ability":"Sonic Boom","EnemyId":4603,"X":37,"Y":38,"Condition":"Collect the egg during the Vanu Vanu quest Hard-boiled Hustle. Watch the combat log for an instant attack."},
+    {"Id":"63:t401:anzu","Kind":"World","Enemy":"Anzu","Location":"The Sea of Clouds","TerritoryId":401,"Level":59,"Ability":"Sonic Boom","EnemyId":3524,"X":25,"Y":6,"Condition":"Watch the combat log for an instant attack."},
+    {"Id":"63:d120:arkanzu","Kind":"Raid","Enemy":"Ark Anzu","Location":"The Void Ark","TerritoryId":508,"Level":60,"Ability":"Sonic Boom","EnemyId":4607,"DutyId":120,"ItemLevel":175,"Unrestricted":true,"Players":24,"Condition":"Watch the combat log for an instant attack."},
+    {"Id":"63:t397:blackbloodzu","Kind":"Special","Enemy":"Blackblood Zu","Location":"Coerthas Western Highlands","TerritoryId":397,"Level":50,"Ability":"Sonic Boom","EnemyId":4038,"X":29,"Y":10,"Condition":"Quest Ancient Wisdom. Watch the combat log for an instant attack."},
+    {"Id":"63:t180:cornu","Kind":"Fate","Enemy":"Cornu","Location":"Outer La Noscea","TerritoryId":180,"Level":50,"Ability":"Sonic Boom","EnemyId":2950,"Condition":"Rank A elite mark. Check the active hunt. Watch the combat log for an instant attack."},
+    {"Id":"63:d179:polisanzu","Kind":"Treasure","Enemy":"Polis Anzu","Location":"The Aquapolis","TerritoryId":558,"Level":60,"Ability":"Sonic Boom","EnemyId":5067,"DutyId":179,"Unrestricted":true,"Players":8,"Condition":"Requires a treasure map portal. Watch the combat log for an instant attack."},
+    {"Id":"63:t1187:wanderingzu:tooiratetomigrate","Kind":"Fate","Enemy":"Wandering Zu","Location":"Urqopacha","TerritoryId":1187,"Level":88,"Ability":"Sonic Boom","EnemyId":12903,"X":23.2,"Y":13.3,"Condition":"FATE Too Irate to Migrate. Watch the combat log for an instant attack."},
+    {"Id":"63:t401:xexeu","Kind":"Special","Enemy":"Xexeu","Location":"The Sea of Clouds","TerritoryId":401,"Level":56,"Ability":"Sonic Boom","EnemyId":3719,"Condition":"Rare target in Eloin's level 56 levequests in the Sea of Clouds. Watch the combat log for an instant attack."},
+    {"Id":"63:d17:zu","Kind":"Dungeon","Enemy":"Zu","Location":"Pharos Sirius","TerritoryId":160,"Level":50,"Ability":"Sonic Boom","DutyId":17,"ItemLevel":48,"Unrestricted":true,"Players":4,"Condition":"Watch the combat log for an instant attack."},
+    {"Id":"63:t401:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"The Sea of Clouds","TerritoryId":401,"Level":60,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Dragonskin Treasure Map encounter. Watch the combat log for an instant attack."},
+    {"Id":"63:t139:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Upper La Noscea","TerritoryId":139,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t134:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Middle La Noscea","TerritoryId":134,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t135:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Lower La Noscea","TerritoryId":135,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t137:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Eastern La Noscea","TerritoryId":137,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t138:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Western La Noscea","TerritoryId":138,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t180:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Outer La Noscea","TerritoryId":180,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t154:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"North Shroud","TerritoryId":154,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t148:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Central Shroud","TerritoryId":148,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t153:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"South Shroud","TerritoryId":153,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t152:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"East Shroud","TerritoryId":152,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t147:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Northern Thanalan","TerritoryId":147,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t141:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Central Thanalan","TerritoryId":141,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t146:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Southern Thanalan","TerritoryId":146,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t145:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Eastern Thanalan","TerritoryId":145,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t140:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Western Thanalan","TerritoryId":140,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t155:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Coerthas Central Highlands","TerritoryId":155,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t156:alphazu","Kind":"Special","Enemy":"Alpha Zu","Location":"Mor Dhona","TerritoryId":156,"Level":50,"Ability":"Sonic Boom","EnemyId":2972,"Condition":"Possible Unhidden Leather Map encounter. Use the dig site on your map. Watch the combat log for an instant attack."},
+    {"Id":"63:t401:anzu:site21x6","Kind":"World","Enemy":"Anzu","Location":"The Sea of Clouds","TerritoryId":401,"Level":59,"Ability":"Sonic Boom","EnemyId":3524,"X":21,"Y":6,"Condition":"Watch the combat log for an instant attack."},
+    {"Id":"63:t401:anzu:site36x36","Kind":"World","Enemy":"Anzu","Location":"The Sea of Clouds","TerritoryId":401,"Level":59,"Ability":"Sonic Boom","EnemyId":3524,"X":36,"Y":36,"Condition":"Watch the combat log for an instant attack."}
+  ]},
+  {"Number":64,"Name":"Whistle","Type":"Magic","Element":"None","Rank":3,"Icon":72265,"ActionId":18309,"Sources":[
+    {"Id":"64:t401:bulldhalmel","Kind":"Special","Enemy":"Bull Dhalmel","Location":"The Sea of Clouds","TerritoryId":401,"Level":51,"Ability":"Whistle","EnemyId":3675,"X":17.2,"Y":33.1,"Condition":"Marl-ementary Procedure or Nobody Can Farm Marl, but Marl (L) levequest."},
+    {"Id":"64:t401:dhalmel","Kind":"World","Enemy":"Dhalmel","Location":"The Sea of Clouds","TerritoryId":401,"Level":56,"Ability":"Whistle","EnemyId":3505,"X":17.3,"Y":32.2},
+    {"Id":"64:t620:jhammel","Kind":"World","Enemy":"Jhammel","Location":"The Peaks","TerritoryId":620,"Level":68,"Ability":"Whistle","EnemyId":5712,"X":24.8,"Y":28.5},
+    {"Id":"64:t620:nenaunir:slaughterwifefive","Kind":"Fate","Enemy":"Nenaunir","Location":"The Peaks","TerritoryId":620,"Level":68,"Ability":"Whistle","EnemyId":6449,"X":23.1,"Y":28.7,"Condition":"FATE Slaughterwife-five."},
+    {"Id":"64:d33:divinedhalmel","Kind":"Dungeon","Enemy":"Divine Dhalmel","Location":"Neverreap","TerritoryId":420,"Level":60,"Ability":"Whistle","EnemyId":3739,"DutyId":33,"ItemLevel":145,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":65,"Name":"White Knight's Tour","Type":"Magic","Element":"None","Rank":2,"Icon":72266,"ActionId":18310,"Sources":[
+    {"Id":"65:d34:whiteknight","Kind":"Dungeon","Enemy":"White Knight","Location":"The Vault","TerritoryId":1066,"Level":57,"Ability":"White Knight's Tour","EnemyId":3845,"DutyId":34,"ItemLevel":115,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":66,"Name":"Black Knight's Tour","Type":"Magic","Element":"None","Rank":2,"Icon":72267,"ActionId":18311,"Sources":[
+    {"Id":"66:d34:blackknight","Kind":"Dungeon","Enemy":"Black Knight","Location":"The Vault","TerritoryId":1066,"Level":57,"Ability":"Black Knight's Tour","EnemyId":3846,"DutyId":34,"ItemLevel":115,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":67,"Name":"Level 5 Death","Type":"Magic","Element":"None","Rank":4,"Icon":72268,"ActionId":18312,"Sources":[
+    {"Id":"67:d31:page64","Kind":"Dungeon","Enemy":"Page 64","Location":"The Great Gubal Library","TerritoryId":1109,"Level":59,"Ability":"Level 5 Death","EnemyId":3915,"DutyId":31,"ItemLevel":120,"Unrestricted":true,"Players":4,"Condition":"Back away until the tether breaks, then wait."}
+  ]},
+  {"Number":68,"Name":"Launcher","Type":"Magic","Element":"None","Rank":2,"Icon":72269,"ActionId":18313,"Sources":[
+    {"Id":"68:d219:armoredweapon","Kind":"Dungeon","Enemy":"Armored Weapon","Location":"Baelsar's Wall","TerritoryId":1114,"Level":60,"Ability":"Launcher","EnemyId":5562,"DutyId":219,"ItemLevel":230,"Unrestricted":true,"Players":4},
+    {"Id":"68:d241:domanarmoredweapon","Kind":"Dungeon","Enemy":"Doman Armored Weapon","Location":"Doma Castle","TerritoryId":1144,"Level":67,"Ability":"Launcher","EnemyId":6220,"DutyId":241,"ItemLevel":255,"Unrestricted":true,"Players":4},
+    {"Id":"68:t614:gamma","Kind":"Fate","Enemy":"Gamma","Location":"Yanxia","TerritoryId":614,"Level":70,"Ability":"Launcher","EnemyId":5985,"Condition":"Rank S elite mark. Check the active hunt."},
+    {"Id":"68:t620:lethalweapon:magitekisback","Kind":"Fate","Enemy":"Lethal Weapon","Location":"The Peaks","TerritoryId":620,"Level":68,"Ability":"Launcher","EnemyId":6453,"X":14,"Y":25,"Condition":"FATE The Magitek Is Back."}
+  ]},
+  {"Number":69,"Name":"Perpetual Ray","Type":"Magic","Element":"None","Rank":4,"Icon":72270,"ActionId":18314,"Sources":[
+    {"Id":"69:d115:manipulator","Kind":"Raid","Enemy":"The Manipulator","Location":"Alexander - The Burden of the Father","TerritoryId":445,"Level":60,"Ability":"Perpetual Ray","EnemyId":3772,"DutyId":115,"ItemLevel":170,"Unrestricted":true,"Players":8,"Condition":"Watch for an instant beam while the legs are alive."},
+    {"Id":"69:d119:manipulator","Kind":"Raid","Enemy":"The Manipulator","Location":"Alexander - The Burden of the Father (Savage)","TerritoryId":452,"Level":60,"Ability":"Perpetual Ray","EnemyId":3772,"DutyId":119,"ItemLevel":205,"Unrestricted":true,"Players":8,"Condition":"Watch for an instant beam while the legs are alive."}
+  ]},
+  {"Number":70,"Name":"Cactguard","Type":"Magic","Element":"None","Rank":1,"Icon":72271,"ActionId":18315,"Sources":[
+    {"Id":"70:d26:sabotenderguardia","Kind":"Dungeon","Enemy":"Sabotender Guardia","Location":"The Sunken Temple of Qarn (Hard)","TerritoryId":367,"Level":50,"Ability":"Cactguard","EnemyId":3074,"DutyId":26,"ItemLevel":80,"Unrestricted":true,"Players":4,"Condition":"Keep the second boss alive until the guard appears."}
+  ]},
+  {"Number":71,"Name":"Revenge Blast","Type":"Physical","Element":"Blunt","Rank":2,"Icon":72272,"ActionId":18316,"Sources":[
+    {"Id":"71:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":1,"ItemId":28643,"RequiredSpells":50,"Condition":"Learn 50 spells. Claim and use the Whalaqee Revenge Blast Totem."}
+  ]},
+  {"Number":72,"Name":"Angel Whisper","Type":"Magic","Element":"None","Rank":4,"Icon":72273,"ActionId":18317,"Sources":[
+    {"Id":"72:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":60,"ItemId":28644,"Stage":30,"Condition":"Clear 30 different Masked Carnivale stages. Claim and use the Whalaqee Angel Whisper Totem."}
+  ]},
+  {"Number":73,"Name":"Exuviation","Type":"Magic","Element":"None","Rank":2,"Icon":72274,"ActionId":18318,"Sources":[
+    {"Id":"73:t401:abalathianwamoura","Kind":"Special","Enemy":"Abalathian Wamoura","Location":"The Sea of Clouds","TerritoryId":401,"Level":57,"Ability":"Exuviation","EnemyId":9249,"X":10,"Y":17,"Condition":"Damage or debuff a nearby Window Wamouracampa to prompt the cast."},
+    {"Id":"73:d22:wamoura","Kind":"Dungeon","Enemy":"Wamoura","Location":"The Lost City of Amdapor","TerritoryId":363,"Level":50,"Ability":"Exuviation","EnemyId":2579,"DutyId":22,"ItemLevel":55,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":74,"Name":"Reflux","Type":"Magic","Element":"Lightning","Rank":3,"Icon":72275,"ActionId":18319,"Sources":[
+    {"Id":"74:t400:cloudwyvern","Kind":"World","Enemy":"Cloud Wyvern","Location":"The Churning Mists","TerritoryId":400,"Level":56,"Ability":"Reflux","EnemyId":9248,"X":24,"Y":28},
+    {"Id":"74:d39:leyak","Kind":"Dungeon","Enemy":"Leyak","Location":"The Aery","TerritoryId":1065,"Level":55,"Ability":"Reflux","EnemyId":3453,"DutyId":39,"ItemLevel":110,"Unrestricted":true,"Players":4,"Condition":"Watch for Heavy when the add attacks."}
+  ]},
+  {"Number":75,"Name":"Devour","Type":"Magic","Element":"None","Rank":1,"Icon":72276,"ActionId":18320,"Sources":[
+    {"Id":"75:d93:caduceus","Kind":"Raid","Enemy":"Caduceus","Location":"The Binding Coil of Bahamut - Turn 1","TerritoryId":241,"Level":50,"Ability":"Devour","DutyId":93,"ItemLevel":70,"Unrestricted":true,"Players":8},
+    {"Id":"75:d111:cerberus","Kind":"Raid","Enemy":"Cerberus","Location":"The World of Darkness","TerritoryId":151,"Level":50,"Ability":"Devour","EnemyId":3234,"DutyId":111,"ItemLevel":90,"Unrestricted":true,"Players":24},
+    {"Id":"75:d120:cuchulainn","Kind":"Raid","Enemy":"Cuchulainn","Location":"The Void Ark","TerritoryId":508,"Level":60,"Ability":"Devour","EnemyId":4626,"DutyId":120,"ItemLevel":175,"Unrestricted":true,"Players":24},
+    {"Id":"75:d22:decayinggourmand","Kind":"Dungeon","Enemy":"Decaying Gourmand","Location":"The Lost City of Amdapor","TerritoryId":363,"Level":50,"Ability":"Devour","EnemyId":2556,"DutyId":22,"ItemLevel":55,"Unrestricted":true,"Players":4,"Condition":"Have an ally free the trapped player."},
+    {"Id":"75:t621:mahisha","Kind":"Fate","Enemy":"Mahisha","Location":"The Lochs","TerritoryId":621,"Level":70,"Ability":"Devour","EnemyId":5994,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"75:d584:nullchu","Kind":"Dungeon","Enemy":"Nullchu","Location":"Saint Mocianne's Arboretum (Hard)","TerritoryId":788,"Level":70,"Ability":"Devour","EnemyId":7659,"DutyId":584,"ItemLevel":340,"Unrestricted":true,"Players":4,"Condition":"Allow the boss to consume the Rafflesia."},
+    {"Id":"75:d110:painofmeracydia","Kind":"Raid","Enemy":"The Pain of Meracydia","Location":"The Final Coil of Bahamut - Turn 4","TerritoryId":196,"Level":50,"Ability":"Devour","EnemyId":3214,"DutyId":110,"ItemLevel":123,"Unrestricted":true,"Players":8},
+    {"Id":"75:t957:yilan","Kind":"Fate","Enemy":"Yilan","Location":"Thavnair","TerritoryId":957,"Level":90,"Ability":"Devour","EnemyId":10625,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"75:d98:rafflesia","Kind":"Raid","Enemy":"Rafflesia","Location":"The Second Coil of Bahamut - Turn 1","TerritoryId":355,"Level":50,"Ability":"Devour","DutyId":98,"ItemLevel":90,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":76,"Name":"Condensed Libra","Type":"Magic","Element":"None","Rank":3,"Icon":72277,"ActionId":18321,"Sources":[
+    {"Id":"76:d634:arenascribe","Kind":"Carnivale","Enemy":"Arena Scribe","Location":"Amazing Technicolor Pit Fiends","TerritoryId":796,"Level":50,"Ability":"Condensed Libra","EnemyId":8128,"DutyId":634,"Stage":24,"Players":1},
+    {"Id":"76:d196:mechanoscribe","Kind":"Dungeon","Enemy":"Mechanoscribe","Location":"The Great Gubal Library (Hard)","TerritoryId":578,"Level":60,"Ability":"Condensed Libra","EnemyId":5236,"DutyId":196,"ItemLevel":210,"Unrestricted":true,"Players":4,"Condition":"Found in the room before the final boss."}
+  ]},
+  {"Number":77,"Name":"Aetheric Mimicry","Type":"Magic","Element":"None","Rank":4,"Icon":72278,"ActionId":18322,"Sources":[
+    {"Id":"77:d40:corruption","Kind":"Dungeon","Enemy":"Corruption","Location":"Pharos Sirius (Hard)","TerritoryId":510,"Level":60,"Ability":"Aetheric Mimicry","EnemyId":4568,"DutyId":40,"ItemLevel":170,"Unrestricted":true,"Players":4,"Condition":"Defeat the add summoned by Ghrah Luminary after it uses the spell."}
+  ]},
+  {"Number":78,"Name":"Surpanakha","Type":"Magic","Element":"Earth","Rank":5,"Icon":72279,"ActionId":18323,"Sources":[
+    {"Id":"78:d86:ravana","Kind":"Trial","Enemy":"Ravana","Location":"Thok ast Thok (Hard)","TerritoryId":432,"Level":53,"Ability":"Surpanakha","EnemyId":3660,"DutyId":86,"Unrestricted":true,"Players":8},
+    {"Id":"78:d87:ravana","Kind":"Trial","Enemy":"Ravana","Location":"Thok ast Thok (Extreme)","TerritoryId":446,"Level":60,"Ability":"Surpanakha","EnemyId":3660,"DutyId":87,"ItemLevel":175,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":79,"Name":"Quasar","Type":"Magic","Element":"None","Rank":5,"Icon":72280,"ActionId":18324,"Sources":[
+    {"Id":"79:d183:sophia","Kind":"Trial","Enemy":"Sophia","Location":"Containment Bay P1T6","TerritoryId":576,"Level":60,"Ability":"Quasar","EnemyId":5199,"DutyId":183,"ItemLevel":220,"Unrestricted":true,"Players":8,"Condition":"Watch Sophia's proximity markers or the scales in Extreme."},
+    {"Id":"79:d184:sophia","Kind":"Trial","Enemy":"Sophia","Location":"Containment Bay P1T6 (Extreme)","TerritoryId":577,"Level":60,"Ability":"Quasar","EnemyId":5199,"DutyId":184,"ItemLevel":235,"Unrestricted":true,"Players":8,"Condition":"Watch Sophia's proximity markers or the scales in Extreme."}
+  ]},
+  {"Number":80,"Name":"J Kick","Type":"Physical","Element":"Blunt","Rank":5,"Icon":72281,"ActionId":18325,"Sources":[
+    {"Id":"80:d139:brutejustice","Kind":"Raid","Enemy":"Brute Justice","Location":"Alexander - The Burden of the Son","TerritoryId":523,"Level":60,"Ability":"J Kick","DutyId":139,"ItemLevel":200,"Unrestricted":true,"Players":8,"Condition":"Watch the opening of the combined attack."}
+  ]},
+  {"Number":81,"Name":"Triple Trident","Type":"Physical","Element":"Piercing","Rank":1,"Icon":72282,"ActionId":23264,"Sources":[
+    {"Id":"81:t614:ebisucatfish","Kind":"World","Enemy":"Ebisu Catfish","Location":"Yanxia","TerritoryId":614,"Level":67,"Ability":"Triple Trident","EnemyId":5769,"X":28,"Y":8},
+    {"Id":"81:t614:gyoraiquickstrike","Kind":"Fate","Enemy":"Gyorai Quickstrike","Location":"Yanxia","TerritoryId":614,"Level":70,"Ability":"Triple Trident","EnemyId":6005,"Condition":"Rank B elite mark. Check the active hunt."},
+    {"Id":"81:t614:thievingnamazu:riceandshine","Kind":"Fate","Enemy":"Thieving Namazu","Location":"Yanxia","TerritoryId":614,"Level":64,"Ability":"Triple Trident","EnemyId":6509,"X":25.9,"Y":23.4,"Condition":"FATE Rice and Shine."}
+  ]},
+  {"Number":82,"Name":"Tingle","Type":"Magic","Element":"Lightning","Rank":2,"Icon":72283,"ActionId":23265,"Sources":[
+    {"Id":"82:t614:ebisucatfish","Kind":"World","Enemy":"Ebisu Catfish","Location":"Yanxia","TerritoryId":614,"Level":67,"Ability":"Tingle","EnemyId":5769,"X":28,"Y":8},
+    {"Id":"82:t614:gyoraiquickstrike","Kind":"Fate","Enemy":"Gyorai Quickstrike","Location":"Yanxia","TerritoryId":614,"Level":70,"Ability":"Tingle","EnemyId":6005,"Condition":"Rank B elite mark. Check the active hunt."},
+    {"Id":"82:t614:thievingnamazu:riceandshine","Kind":"Fate","Enemy":"Thieving Namazu","Location":"Yanxia","TerritoryId":614,"Level":64,"Ability":"Tingle","EnemyId":6509,"X":25.9,"Y":23.4,"Condition":"FATE Rice and Shine."}
+  ]},
+  {"Number":83,"Name":"Tatami-gaeshi","Type":"Magic","Element":"None","Rank":3,"Icon":72284,"ActionId":23266,"Sources":[
+    {"Id":"83:d262:dojunmaru","Kind":"Dungeon","Enemy":"Dojun-maru","Location":"Kugane Castle","TerritoryId":662,"Level":70,"Ability":"Tatami-gaeshi","EnemyId":6087,"DutyId":262,"ItemLevel":280,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":84,"Name":"Cold Fog","Type":"Magic","Element":"Ice","Rank":4,"Icon":72285,"ActionId":23267,"Sources":[
+    {"Id":"84:d585:mistdragon","Kind":"Dungeon","Enemy":"Mist Dragon","Location":"The Burn","TerritoryId":1173,"Level":70,"Ability":"Cold Fog","EnemyId":7672,"DutyId":585,"ItemLevel":340,"Unrestricted":true,"Players":4,"Condition":"During Vaporize, leave at least one Draconic Regard alive."}
+  ]},
+  {"Number":85,"Name":"Stotram","Type":"Magic","Element":"None","Rank":2,"Icon":72286,"ActionId":23269,"Sources":[
+    {"Id":"85:d263:lakshmi","Kind":"Trial","Enemy":"Lakshmi","Location":"Emanation","TerritoryId":719,"Level":67,"Ability":"Stotram","EnemyId":6385,"DutyId":263,"Unrestricted":true,"Players":8,"Condition":"Watch for Lakshmi's party-wide cast."},
+    {"Id":"85:d264:lakshmi","Kind":"Trial","Enemy":"Lakshmi","Location":"Emanation (Extreme)","TerritoryId":720,"Level":70,"Ability":"Stotram","EnemyId":6385,"DutyId":264,"ItemLevel":300,"Unrestricted":true,"Players":8,"Condition":"Watch for Lakshmi's party-wide cast."}
+  ]},
+  {"Number":86,"Name":"Saintly Beam","Type":"Magic","Element":"None","Rank":2,"Icon":72287,"ActionId":23270,"Sources":[
+    {"Id":"86:d286:phantomtrain","Kind":"Raid","Enemy":"Phantom Train","Location":"Sigmascape V1.0","TerritoryId":748,"Level":70,"Ability":"Saintly Beam","EnemyId":7127,"DutyId":286,"ItemLevel":325,"Unrestricted":true,"Players":8,"Condition":"Wait for the spotlights to detonate during Diabolical Whistle."}
+  ]},
+  {"Number":87,"Name":"Feculent Flood","Type":"Magic","Element":"Earth","Rank":1,"Icon":72288,"ActionId":23271,"Sources":[
+    {"Id":"87:t816:mudman","Kind":"Fate","Enemy":"The Mudman","Location":"Il Mheg","TerritoryId":816,"Level":80,"Ability":"Feculent Flood","Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"87:d584:tokkapchi","Kind":"Dungeon","Enemy":"Tokkapchi","Location":"Saint Mocianne's Arboretum (Hard)","TerritoryId":788,"Level":70,"Ability":"Feculent Flood","EnemyId":7662,"DutyId":584,"ItemLevel":340,"Unrestricted":true,"Players":4,"Condition":"Keep the Mud Slime alive until the flood."}
+  ]},
+  {"Number":88,"Name":"Angel's Snack","Type":"Magic","Element":"None","Rank":3,"Icon":72289,"ActionId":23272,"Sources":[
+    {"Id":"88:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":70,"ItemId":32867,"Condition":"Reach Blue Mage level 70. Claim and use the Whalaqee Angel's Snack Totem."}
+  ]},
+  {"Number":89,"Name":"Chelonian Gate","Type":"Magic","Element":"Water","Rank":4,"Icon":72290,"ActionId":23273,"Sources":[
+    {"Id":"89:d284:genbu","Kind":"Dungeon","Enemy":"Genbu","Location":"Hells' Lid","TerritoryId":742,"Level":70,"Ability":"Hell of Waves","EnemyId":6996,"DutyId":284,"ItemLevel":310,"Unrestricted":true,"Players":4,"Condition":"Destroy the barrier during Hell of Waves before Genbu fills the gauge."}
+  ]},
+  {"Number":90,"Name":"The Rose of Destruction","Type":"Magic","Element":"None","Rank":2,"Icon":72291,"ActionId":23275,"Sources":[
+    {"Id":"90:d236:ivoncoeurlfist","Kind":"Dungeon","Enemy":"Ivon Coeurlfist","Location":"The Temple of the Fist","TerritoryId":663,"Level":70,"Ability":"The Rose of Destruction","EnemyId":6117,"ActionId":8174,"DutyId":236,"ItemLevel":280,"Unrestricted":true,"Players":4,"Condition":"Stack for the crosshair on the final boss."}
+  ]},
+  {"Number":91,"Name":"Basic Instinct","Type":"Magic","Element":"None","Rank":2,"Icon":72292,"ActionId":23276,"Sources":[
+    {"Id":"91:d236:coeurlsmriti","Kind":"Dungeon","Enemy":"Coeurl Smriti","Location":"The Temple of the Fist","TerritoryId":663,"Level":70,"Ability":"Basic Instinct","EnemyId":6120,"DutyId":236,"ItemLevel":280,"Unrestricted":true,"Players":4,"Condition":"Defeat the other coeurl first."},
+    {"Id":"91:t139:mastercoeurl","Kind":"World","Enemy":"Master Coeurl","Location":"Upper La Noscea","TerritoryId":139,"Level":24,"Ability":"Basic Instinct","EnemyId":9911,"X":8.9,"Y":21.4}
+  ]},
+  {"Number":92,"Name":"Ultravibration","Type":"Magic","Element":"None","Rank":1,"Icon":72293,"ActionId":23277,"Sources":[
+    {"Id":"92:t620:gwasyneidr","Kind":"Fate","Enemy":"Gwas-y-neidr","Location":"The Peaks","TerritoryId":620,"Level":70,"Ability":"Ultravibration","EnemyId":6010,"Condition":"Rank B elite mark. Check the active hunt."},
+    {"Id":"92:t620:kongamato","Kind":"World","Enemy":"Kongamato","Location":"The Peaks","TerritoryId":620,"Level":68,"Ability":"Ultravibration","EnemyId":5714,"X":13.3,"Y":26.3}
+  ]},
+  {"Number":93,"Name":"Blaze","Type":"Magic","Element":"Ice","Rank":2,"Icon":72294,"ActionId":23278,"Sources":[
+    {"Id":"93:d252:alteroite","Kind":"Raid","Enemy":"Alte Roite","Location":"Deltascape V1.0","TerritoryId":691,"Level":70,"Ability":"Blaze","EnemyId":5629,"DutyId":252,"ItemLevel":295,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":94,"Name":"Mustard Bomb","Type":"Magic","Element":"Fire","Rank":4,"Icon":72295,"ActionId":23279,"Sources":[
+    {"Id":"94:d589:omega","Kind":"Raid","Enemy":"Omega","Location":"Alphascape V3.0","TerritoryId":800,"Level":70,"Ability":"Mustard Bomb","DutyId":589,"ItemLevel":355,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":95,"Name":"Dragon Force","Type":"Magic","Element":"None","Rank":3,"Icon":72296,"ActionId":23280,"Sources":[
+    {"Id":"95:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":1,"ItemId":32868,"RequiredSpells":100,"Condition":"Learn 100 spells. Claim and use the Whalaqee Dragon Force Totem."}
+  ]},
+  {"Number":96,"Name":"Aetherial Spark","Type":"Magic","Element":"None","Rank":1,"Icon":72297,"ActionId":23281,"Sources":[
+    {"Id":"96:t621:luminare","Kind":"Fate","Enemy":"Luminare","Location":"The Lochs","TerritoryId":621,"Level":70,"Ability":"Aetherial Spark","EnemyId":5995,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"96:t818:rusalka","Kind":"Fate","Enemy":"Rusalka","Location":"The Tempest","TerritoryId":818,"Level":80,"Ability":"Aetherial Spark","EnemyId":8896,"Condition":"Rank A elite mark. Check the active hunt."},
+    {"Id":"96:t621:saltdhruva","Kind":"World","Enemy":"Salt Dhruva","Location":"The Lochs","TerritoryId":621,"Level":69,"Ability":"Aetherial Spark","EnemyId":5722,"X":22,"Y":23}
+  ]},
+  {"Number":97,"Name":"Hydro Pull","Type":"Magic","Element":"Water","Rank":4,"Icon":72298,"ActionId":23282,"Sources":[
+    {"Id":"97:d279:kelpie","Kind":"Dungeon","Enemy":"Kelpie","Location":"The Drowned City of Skalla","TerritoryId":1172,"Level":70,"Ability":"Hydro Pull","EnemyId":6907,"ActionId":9809,"DutyId":279,"ItemLevel":300,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":98,"Name":"Malediction of Water","Type":"Magic","Element":"Water","Rank":2,"Icon":72299,"ActionId":23283,"Sources":[
+    {"Id":"98:d536:saitaisui","Kind":"Dungeon","Enemy":"Sai Taisui","Location":"The Swallow's Compass","TerritoryId":768,"Level":70,"Ability":"Malediction of Water","EnemyId":7206,"DutyId":536,"ItemLevel":330,"Unrestricted":true,"Players":4,"Condition":"Check the water corridor before the second boss."}
+  ]},
+  {"Number":99,"Name":"Choco Meteor","Type":"Magic","Element":"None","Rank":1,"Icon":72300,"ActionId":23284,"Sources":[
+    {"Id":"99:t398:courserchocobo","Kind":"World","Enemy":"Courser Chocobo","Location":"The Dravanian Forelands","TerritoryId":398,"Level":53,"Ability":"Choco Meteor","EnemyId":9912,"X":37.5,"Y":23.7,"Condition":"Dodge the meteor after the first few attacks."},
+    {"Id":"99:t398:courserchocobo:site347x288","Kind":"World","Enemy":"Courser Chocobo","Location":"The Dravanian Forelands","TerritoryId":398,"Level":53,"Ability":"Choco Meteor","EnemyId":9912,"X":34.7,"Y":28.8,"Condition":"Dodge the meteor after the first few attacks."}
+  ]},
+  {"Number":100,"Name":"Matra Magic","Type":"Magic","Element":"None","Rank":3,"Icon":72301,"ActionId":23285,"Sources":[
+    {"Id":"100:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":1,"ItemId":32869,"RequiredSpells":100,"Condition":"Learn 100 spells. Claim and use the Whalaqee Matra Magic Totem."}
+  ]},
+  {"Number":101,"Name":"Peripheral Synthesis","Type":"Physical","Element":"Blunt","Rank":4,"Icon":72302,"ActionId":23286,"Sources":[
+    {"Id":"101:d589:omega","Kind":"Raid","Enemy":"Omega","Location":"Alphascape V3.0","TerritoryId":800,"Level":70,"Ability":"Peripheral Synthesis","DutyId":589,"ItemLevel":355,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":102,"Name":"Both Ends","Type":"Physical","Element":"Blunt","Rank":5,"Icon":72303,"ActionId":23287,"Sources":[
+    {"Id":"102:d536:qitiandasheng","Kind":"Dungeon","Enemy":"Qitian Dasheng","Location":"The Swallow's Compass","TerritoryId":768,"Level":70,"Ability":"Both Ends","EnemyId":7203,"DutyId":536,"ItemLevel":330,"Unrestricted":true,"Players":4,"Condition":"The boss and the clone can both teach this spell."}
+  ]},
+  {"Number":103,"Name":"Phantom Flurry","Type":"Physical","Element":"Blunt","Rank":5,"Icon":72304,"ActionId":23288,"Sources":[
+    {"Id":"103:d596:suzaku","Kind":"Trial","Enemy":"Suzaku","Location":"Hells' Kier","TerritoryId":810,"Level":70,"Ability":"Phantom Flurry","EnemyId":7702,"DutyId":596,"ItemLevel":355,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":104,"Name":"Nightbloom","Type":"Magic","Element":"None","Rank":5,"Icon":72305,"ActionId":23290,"Sources":[
+    {"Id":"104:d537:tsukuyomi","Kind":"Trial","Enemy":"Tsukuyomi","Location":"Castrum Fluminis","TerritoryId":778,"Level":70,"Ability":"Nightbloom","EnemyId":7225,"DutyId":537,"ItemLevel":335,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":105,"Name":"Goblin Punch","Type":"Physical","Element":"Blunt","Rank":1,"Icon":72306,"ActionId":34563,"Sources":[
+    {"Id":"105:t814:hobgoblinguard","Kind":"World","Enemy":"Hobgoblin Guard","Location":"Kholusia","TerritoryId":814,"Level":78,"Ability":"Goblin Punch","EnemyId":8526,"X":26,"Y":10},
+    {"Id":"105:t814:hobgoblin","Kind":"World","Enemy":"Hobgoblin","Location":"Kholusia","TerritoryId":814,"Level":70,"Ability":"Goblin Punch","EnemyId":8518,"X":37,"Y":28},
+    {"Id":"105:t814:lilmurderer","Kind":"Fate","Enemy":"Li'l Murderer","Location":"Kholusia","TerritoryId":814,"Level":80,"Ability":"Goblin Punch","EnemyId":8911,"Condition":"Rank A elite mark. Check the active hunt."}
+  ]},
+  {"Number":106,"Name":"Right Round","Type":"Physical","Element":"Blunt","Rank":2,"Icon":72307,"ActionId":34564,"Sources":[
+    {"Id":"106:d656:greaterarmadillo","Kind":"Dungeon","Enemy":"Greater Armadillo","Location":"Malikah's Well","TerritoryId":836,"Level":77,"Ability":"Right Round","EnemyId":8252,"DutyId":656,"ItemLevel":385,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":107,"Name":"Schiltron","Type":"Magic","Element":"None","Rank":1,"Icon":72308,"ActionId":34565,"Sources":[
+    {"Id":"107:t815:hardscalearmadillo","Kind":"Special","Enemy":"Hardscale Armadillo","Location":"Amh Araeng","TerritoryId":815,"Level":77,"Ability":"Schiltron","EnemyId":10903,"X":15.1,"Y":29.7,"Condition":"Stop below 30% HP and wait for the defensive cast."},
+    {"Id":"107:t815:longtailedarmadillo","Kind":"Special","Enemy":"Long-tailed Armadillo","Location":"Amh Araeng","TerritoryId":815,"Level":77,"Ability":"Schiltron","EnemyId":8546,"X":15,"Y":29,"Condition":"Stop below 30% HP and wait for the defensive cast."},
+    {"Id":"107:t957:vajrakumara","Kind":"Fate","Enemy":"Vajrakumara","Location":"Thavnair","TerritoryId":957,"Level":90,"Ability":"Schiltron","EnemyId":10637,"Condition":"Rank B elite mark. Check the active hunt. Stop below 30% HP and wait for the defensive cast."}
+  ]},
+  {"Number":108,"Name":"Rehydration","Type":"Magic","Element":"None","Rank":1,"Icon":72309,"ActionId":34566,"Sources":[
+    {"Id":"108:d656:packarmadillo","Kind":"Dungeon","Enemy":"Pack Armadillo","Location":"Malikah's Well","TerritoryId":836,"Level":77,"Ability":"Rehydration","EnemyId":9040,"DutyId":656,"ItemLevel":385,"Unrestricted":true,"Players":4,"Condition":"Leave the armadillo wounded so it can heal."},
+    {"Id":"108:t815:slipperyarmadillo","Kind":"World","Enemy":"Slippery Armadillo","Location":"Amh Araeng","TerritoryId":815,"Level":70,"Ability":"Rehydration","EnemyId":10902,"X":32.5,"Y":9.5,"Condition":"Leave the armadillo wounded so it can heal."}
+  ]},
+  {"Number":109,"Name":"Breath of Magic","Type":"Magic","Element":"None","Rank":3,"Icon":72310,"ActionId":34567,"Sources":[
+    {"Id":"109:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":80,"ItemId":40477,"Condition":"Reach Blue Mage level 80. Claim and use the Whalaqee Breath of Magic Totem."}
+  ]},
+  {"Number":110,"Name":"Wild Rage","Type":"Physical","Element":"Blunt","Rank":4,"Icon":72311,"ActionId":34568,"Sources":[
+    {"Id":"110:d737:spectralberserker","Kind":"Dungeon","Enemy":"Spectral Berserker","Location":"The Heroes' Gauntlet","TerritoryId":916,"Level":80,"Ability":"Wild Rage","EnemyId":9511,"DutyId":737,"ItemLevel":460,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":111,"Name":"Peat Pelt","Type":"Magic","Element":"Earth","Rank":2,"Icon":72312,"ActionId":34569,"Sources":[
+    {"Id":"111:d746:mudman","Kind":"Dungeon","Enemy":"Mudman","Location":"Matoya's Relict","TerritoryId":933,"Level":80,"Ability":"Peat Pelt","ActionId":21634,"DutyId":746,"ItemLevel":470,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":112,"Name":"Deep Clean","Type":"Physical","Element":"Blunt","Rank":3,"Icon":72313,"ActionId":34570,"Sources":[
+    {"Id":"112:d692:seekerofsolitude","Kind":"Dungeon","Enemy":"Seeker of Solitude","Location":"The Grand Cosmos","TerritoryId":884,"Level":80,"Ability":"Deep Clean","EnemyId":9041,"DutyId":692,"ItemLevel":430,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":113,"Name":"Ruby Dynamics","Type":"Physical","Element":"Slashing","Rank":4,"Icon":72314,"ActionId":34571,"Sources":[
+    {"Id":"113:d717:rubyweapon","Kind":"Trial","Enemy":"The Ruby Weapon","Location":"Cinder Drift","TerritoryId":897,"Level":80,"Ability":"Ruby Dynamics","EnemyId":9250,"DutyId":717,"ItemLevel":455,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":114,"Name":"Divination Rune","Type":"Magic","Element":"None","Rank":4,"Icon":72315,"ActionId":34572,"Sources":[
+    {"Id":"114:d657:titania","Kind":"Trial","Enemy":"Titania","Location":"The Dancing Plague","TerritoryId":845,"Level":73,"Ability":"Divination Rune","DutyId":657,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":115,"Name":"Dimensional Shift","Type":"Magic","Element":"None","Rank":4,"Icon":72316,"ActionId":34573,"Sources":[
+    {"Id":"115:d653:edenprime","Kind":"Raid","Enemy":"Eden Prime","Location":"Eden's Gate: Resurrection","TerritoryId":849,"Level":80,"Ability":"Dimensional Shift","EnemyId":8345,"DutyId":653,"ItemLevel":425,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":116,"Name":"Conviction Marcato","Type":"Magic","Element":"None","Rank":3,"Icon":72317,"ActionId":34574,"Sources":[
+    {"Id":"116:d659:forgivenobscenity","Kind":"Dungeon","Enemy":"Forgiven Obscenity","Location":"Mt. Gulg","TerritoryId":822,"Level":79,"Ability":"Conviction Marcato","EnemyId":8262,"DutyId":659,"ItemLevel":390,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":117,"Name":"Force Field","Type":"Magic","Element":"None","Rank":3,"Icon":72318,"ActionId":34575,"Sources":[
+    {"Id":"117:totem","Kind":"Totem","Enemy":"Wayward Gaheel Ja","Location":"Ul'dah - Steps of Thal","TerritoryId":131,"X":12.5,"Y":12.9,"Level":1,"ItemId":40478,"RequiredSpells":120,"Condition":"Learn 120 spells. Claim and use the Whalaqee Force Field Totem."},
+    {"Id":"117:d135:sephirot","Kind":"Trial","Enemy":"Sephirot","Location":"Containment Bay S1T7 (Extreme)","TerritoryId":524,"Level":60,"Ability":"Force Field","EnemyId":4776,"DutyId":135,"ItemLevel":205,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":118,"Name":"Winged Reprobation","Type":"Physical","Element":"Piercing","Rank":3,"Icon":72319,"ActionId":34576,"Sources":[
+    {"Id":"118:d666:innocence","Kind":"Trial","Enemy":"Innocence","Location":"The Crown of the Immaculate","TerritoryId":846,"Level":79,"Ability":"Winged Reprobation","DutyId":666,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":119,"Name":"Laser Eye","Type":"Magic","Element":"None","Rank":3,"Icon":72320,"ActionId":34577,"Sources":[
+    {"Id":"119:d758:edenspromise","Kind":"Raid","Enemy":"Eden's Promise","Location":"Eden's Promise: Eternity","TerritoryId":945,"Level":80,"Ability":"Laser Eye","EnemyId":9813,"DutyId":758,"ItemLevel":485,"Unrestricted":true,"Players":8}
+  ]},
+  {"Number":120,"Name":"Candy Cane","Type":"Magic","Element":"None","Rank":2,"Icon":72321,"ActionId":34578,"Sources":[
+    {"Id":"120:d649:aencthonlordofthelingeringgaze","Kind":"Dungeon","Enemy":"Aenc Thon, Lord of the Lingering Gaze","Location":"Dohn Mheg","TerritoryId":821,"Level":73,"Ability":"Candy Cane","EnemyId":8141,"ActionId":8857,"DutyId":649,"ItemLevel":375,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":121,"Name":"Mortal Flame","Type":"Magic","Element":"Fire","Rank":3,"Icon":72322,"ActionId":34579,"Sources":[
+    {"Id":"121:d692:lugus","Kind":"Dungeon","Enemy":"Lugus","Location":"The Grand Cosmos","TerritoryId":884,"Level":80,"Ability":"Mortal Flame","EnemyId":9046,"DutyId":692,"ItemLevel":430,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":122,"Name":"Sea Shanty","Type":"Magic","Element":"Water","Rank":5,"Icon":72323,"ActionId":34580,"Sources":[
+    {"Id":"122:d746:nixie","Kind":"Dungeon","Enemy":"Nixie","Location":"Matoya's Relict","TerritoryId":933,"Level":80,"Ability":"Sea Shanty","EnemyId":9738,"DutyId":746,"ItemLevel":470,"Unrestricted":true,"Players":4,"Condition":"Defeat the Unfinished Nixies on the cloud in time."}
+  ]},
+  {"Number":123,"Name":"Apokalypsis","Type":"Magic","Element":"None","Rank":5,"Icon":72324,"ActionId":34581,"Sources":[
+    {"Id":"123:d652:therion","Kind":"Dungeon","Enemy":"Therion","Location":"Amaurot","TerritoryId":838,"Level":80,"Ability":"Apokalypsis","EnemyId":8210,"DutyId":652,"ItemLevel":410,"Unrestricted":true,"Players":4}
+  ]},
+  {"Number":124,"Name":"Being Mortal","Type":"Magic","Element":"None","Rank":5,"Icon":72325,"ActionId":34582,"Sources":[
+    {"Id":"124:d657:titania","Kind":"Trial","Enemy":"Titania","Location":"The Dancing Plague","TerritoryId":845,"Level":73,"Ability":"Being Mortal","DutyId":657,"Unrestricted":true,"Players":8,"Condition":"Survive the party-wide attack after the adds."}
+  ]}
+]

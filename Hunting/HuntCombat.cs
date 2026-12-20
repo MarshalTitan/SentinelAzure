@@ -1,0 +1,183 @@
+using Dalamud.Game.ClientState.Objects.SubKinds;
+using Dalamud.Game.ClientState.Objects.Types;
+using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.UI;
+using NativeActor=FFXIVClientStructs.FFXIV.Client.Game.Character.BattleChara;
+using ActionRow=Lumina.Excel.Sheets.Action;
+using static SentinelAzure.HuntRules;
+using static Dalamud.Game.ClientState.Conditions.ConditionFlag;
+
+namespace SentinelAzure;
+
+internal sealed partial class Hunter
+{
+    private uint lastSequence, expectedId;
+    private readonly Dictionary<uint,bool> matches=[];
+    private string abilityKey="";
+    private bool observed, engaged, issuedAttack, waitingAddle;
+    private long engagedAt, actionAt, pullAt, buffAt;
+    private int pullCount, shots, autoStops;
+
+    private bool MatchEffect(uint id)
+    {
+        if (id==0) return false;
+        if (expectedId!=0 && id==expectedId) return true;
+        if (abilityKey.Length==0) return false;
+        if (matches.TryGetValue(id,out bool match)) return match;
+        var row=s.Data.GetExcelSheet<ActionRow>(Dalamud.Game.ClientLanguage.English).GetRowOrDefault(id);
+        return matches[id]=row.HasValue && Key(row.Value.Name.ExtractText())==abilityKey;
+    }
+
+    // An action starting and disappearing can mean it was interrupted. Use
+    // fresh server action responses from the locked actor or incoming effects
+    // attributed to that actor. No packet hooks and no cast-duration guesses.
+    private unsafe void Observe(IBattleNpc enemy,IPlayerCharacter player,bool baseline)
+    {
+        uint newest=lastSequence;
+        var actor=(NativeActor*)enemy.Address;
+        var cast=actor->GetCastInfo();
+        if (cast!=null && cast->ResponseActionType==ActionType.Action)
+            Check(enemy.GameObjectId,cast->ResponseGlobalSequence,cast->ResponseActionId,cast->ResponseSpellId);
+        ReadEffects(actor);
+        ReadEffects((NativeActor*)player.Address);
+        lastSequence=newest;
+        void ReadEffects(NativeActor* from)
+        {
+            var handler=from->GetActionEffectHandler();
+            if (handler==null) return;
+            foreach (ref var e in handler->IncomingEffects)
+                if (e.ActionType==(byte)ActionType.Action)
+                    Check(e.Source.Id,e.GlobalSequence,e.ActionId,e.SpellId);
+        }
+        void Check(ulong actorId,uint seq,uint action,uint spellId)
+        {
+            if (actorId!=mobId || seq==0) return;
+            if (!baseline && !observed && Effect(mobId,actorId,seq,lastSequence,action,spellId,MatchEffect))
+                observed=true;
+            if (Later(seq,newest)) newest=seq;
+        }
+    }
+
+    private static unsafe bool Equipped(uint id)
+    {
+        var am=ActionManager.Instance();
+        return am!=null && am->BlueMageActions.Contains(id);
+    }
+
+    private unsafe bool Cast(uint id,ulong target,long now)
+    {
+        // Addle is a caster role action. Only blue magic uses spellbook slots.
+        if (id==0 || now<actionAt || s.Condition[Casting] || id!=Addle && !Equipped(id)) return false;
+        var am=ActionManager.Instance();
+        if (am==null || am->ActionQueued || am->AnimationLock>0 ||
+            am->GetActionStatus(ActionType.Action,id,target)!=0) return false;
+        actionAt=now+1000;
+        if (!am->UseAction(ActionType.Action,id,target)) return false;
+        actionAt=now+2550;
+        return true;
+    }
+
+    private unsafe HuntResult Combat(IBattleNpc mob,IPlayerCharacter local,AzureSpell spell,float distance,long now)
+    {
+        var ui=UIState.Instance();
+        if (ui==null) return Pause("Auto-attack state unavailable.");
+        if (ui->WeaponState.AutoAttackState.Get())
+        {
+            if (++autoStops>3 || !ui->WeaponState.AutoAttackState.Set(false))
+                return Pause("Auto-attack could not be disabled. Check other combat automation.");
+            return Running("Disabling auto-attack while learning.");
+        }
+        autoStops=0;
+        if (s.Targets.Target?.GameObjectId!=mobId)
+        {
+            if (selected) return Pause("The selected target changed during the hunt.");
+            s.Targets.Target=mob;
+            selected=true;
+            return Running("Selecting "+mob.Name.TextValue+".");
+        }
+        selected=true;
+        bool ours=mob.TargetObjectId==local.GameObjectId || mob.TargetObjectId==local.EntityId;
+        if (s.Condition[InCombat] && ours && !engaged)
+        {
+            engaged=true;
+            engagedAt=now;
+        }
+        if (engaged && !s.Condition[InCombat]) return Unavailable("The enemy disengaged. Rechecking the route.");
+        if (engaged && !ours && mob.TargetObjectId is not (0 or 0xE0000000))
+            return Pause("This enemy is targeting another player.");
+        bool busy=mob.IsCasting;
+        int relativeLevel=local.Level-mob.Level;
+        if (!engaged)
+        {
+            if (s.Condition[InCombat]) return Running("Confirming enemy ownership.");
+            if (busy || now<pullAt) return Running("Waiting for the enemy response.");
+            if (AtRange(spell.Number) && distance<8)
+                return Running("Back away to about 15 yalms to trigger "+spell.Name+".");
+            var am=ActionManager.Instance();
+            bool addle=local.Level>=8 && am!=null && am->GetActionStatus(ActionType.Action,Addle,mobId)==0;
+            uint id=Pull(busy,Equipped(StickyTongue),Equipped(Missile),relativeLevel,mob.CurrentHp,mob.MaxHp,spell.Number,addle);
+            if (id==0 && local.Level>=8 && am!=null && am->IsRecastTimerActive(ActionType.Action,Addle))
+            {
+                waitingAddle=true;
+                return Running("Waiting for Addle to recharge. You can also tag the enemy without killing it.");
+            }
+            if (id==0) return Running("Draw this target's attention without killing it. Azure will watch for "+spell.Name+".");
+            if (pullCount>=3) return Unavailable("Three pulls failed. Check line of sight or choose a different source.");
+            if (!Cast(id,mobId,now)) return Running("Waiting for a safe pull. Check range and line of sight.");
+            pullAt=now+5000;
+            pullCount++;
+            return Running(id switch
+            {
+                StickyTongue=>"Pulling with Sticky Tongue.",
+                Addle=>"Tagging with Addle without dealing damage.",
+                _=>"Pulling with Missile at full enemy HP."
+            });
+        }
+        if (now-engagedAt>120000) return Pause("Fight timed out. Resolve the encounter before resuming.");
+        int hp=(int)(local.CurrentHp*100L/Math.Max(1u,local.MaxHp));
+        if (hp<=65)
+        {
+            var heal=Heal(hp,local.CurrentMp,Equipped(PomCure),Equipped(WhiteWind));
+            if (heal!=0 && Cast(heal,local.GameObjectId,now)) return Running("Healing before continuing the encounter.");
+            if (hp<32 && heal==0) return Pause("Health is critical and no heal is available. Take control.");
+            if (heal!=0) return Running("Waiting for the healing action.");
+        }
+        if (local.CurrentMp<100) return Running("Waiting for MP recovery.");
+        if (!observed)
+        {
+            if (now-engagedAt>75000) return Pause("No confirmed "+spell.Name+" effect. Finish this fight manually or check special conditions.");
+            if (busy) return Running(spell.Number switch
+            {
+                21 or 36 or 99=>"Move clear of the attack. Waiting for "+spell.Name+".",
+                8=>"Stay alive while the bee uses Final Sting.",
+                _=>"Watching the enemy cast. Holding damage."
+            });
+            if (CanWeaken(spell.Number,mob.CurrentHp,mob.MaxHp,shots,Equipped(Missile),busy,relativeLevel)
+                && now>=pullAt && Cast(Missile,mobId,now))
+            {
+                shots++;
+                pullAt=now+4200;
+                return Running("Using Missile to reach the required enemy HP.");
+            }
+            if (spell.Number==57 && now>=buffAt && Cast(Bristle,local.GameObjectId,now))
+            {
+                buffAt=now+10000;
+                return Running("Bristle applied. Waiting for Eerie Soundwave.");
+            }
+            if (AtRange(spell.Number) && distance<8)
+                return Running("Back away from the enemy to trigger "+spell.Name+".");
+            if (spell.Number is 32 or 62 && distance>3)
+                return Running("Move into melee range to trigger "+spell.Name+".");
+            if (spell.Number==108 && mob.CurrentHp==mob.MaxHp && (!Equipped(Missile) || shots>=8))
+                return Running("Wound the armadillo without killing it to trigger Rehydration.");
+            return Running($"Waiting for {spell.Name}. Holding damage.");
+        }
+        if (SelfSacrifice(spell.Number)) return Running("Waiting for the enemy's final action to resolve.");
+        if (!MayFinish(observed,ours,!mob.IsDead && mob.CurrentHp>0 && mob.IsTargetable,
+            now>=actionAt && !s.Condition[Casting],distance))
+            return Running($"Confirmed {spell.Name}. Waiting for a clear shot.");
+        if (!Cast(WaterCannon,mobId,now)) return Running("Waiting for Water Cannon. Check line of sight.");
+        issuedAttack=true;
+        return Running($"Confirmed {spell.Name}. Finishing with Water Cannon.");
+    }
+}
