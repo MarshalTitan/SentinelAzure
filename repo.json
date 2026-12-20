@@ -3,7 +3,7 @@
     "Author": "MTitan",
     "Name": "Sentinel Azure",
     "InternalName": "SentinelAzure",
-    "AssemblyVersion": "0.1.0.1",
+    "AssemblyVersion": "0.1.0.2",
     "Description": "Use /sazure for Blue Mage spell routes, supervised field hunts and saved queues. Masked Carnivale Stage 11 supports travel, entry, combat in both acts and verified exit. Other stages offer guided preparation. Weekly challenges and achievements still require player input.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelAzure",
@@ -21,12 +21,12 @@
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelAzure/main/assets/icon.png",
     "Punchline": "Plan Blue Mage progression, learn field spells and prepare for the Carnivale.",
     "AcceptsFeedback": true,
-    "TestingAssemblyVersion": "0.1.0.1",
+    "TestingAssemblyVersion": "0.1.0.2",
     "TestingDalamudApiLevel": 15,
     "SupportsProfiles": true,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.1/SentinelAzure.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.1/SentinelAzure.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.1/SentinelAzure.zip",
-    "LastUpdate": 1797790082
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.2/SentinelAzure.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.2/SentinelAzure.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.2/SentinelAzure.zip",
+    "LastUpdate": 1797794368
   }
 ]
