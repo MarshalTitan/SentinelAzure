@@ -61,9 +61,9 @@ internal sealed partial class Feature
         { EndRun(result.Message,false); return; }
         if (!run.Stop()) { EndRun("Check AutoDuty before starting another run.",false); return; }
         expedition=null;
-        DungeonRun.Account(q,character,plan,result.State);
+        DungeonRun.Account(q,character,plan,result.State,run.VerifiedKill,run.Wiped);
         Record($"#{plan.Spell.Number} · {plan.Pick.Source.Location} · {result.Message}");
         scanAt=probesAt=0;
-        nextDecision=now+2200;
+        nextDecision=now+(run.Wiped?6500:2200);
     }
 }

@@ -20,6 +20,8 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
     private readonly Dictionary<int,long> lastUse=[];
     private readonly Dictionary<int,long> rejected=[];
     private readonly StageEngage engage=new();
+    private readonly StageMotion motion=new();
+    private readonly StageDefense defense=new();
 
     public void Dispose()=>Stop();
     internal void Stop()
@@ -34,6 +36,8 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         lastUse.Clear();
         rejected.Clear();
         engage.Reset();
+        motion.Reset();
+        defense.Reset();
         lessonWatch.Reset();
     }
 
@@ -62,6 +66,8 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         if (s.Condition.Any(BetweenAreas,BetweenAreas51,WatchingCutscene,WatchingCutscene78,OccupiedInCutSceneEvent))
         {
             engage.Reset();
+            motion.Reset();
+            defense.Reset();
             Halt();
             return Running("Waiting for the arena to load.");
         }
@@ -85,6 +91,8 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         if (phase==0 || !enemies.Any(e=>e.Targetable || e.Cast!=0 || e.CurrentHp>0 && e.BaseId!=0x233C))
         {
             engage.Reset();
+            motion.Reset();
+            defense.Reset();
             Halt();
             if (gapAt==0) gapAt=now;
             return now-gapAt>55000 ? Pause("No verified encounter wave. Check the duty result.") :
@@ -94,6 +102,8 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         if (phase!=Act)
         {
             engage.Reset();
+            motion.Reset();
+            defense.Reset();
             Halt();
             Act=phase;
             actAt=damageAt=now;
@@ -129,12 +139,14 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         if (battle.Equipped.Count==0) return Pause("No verified Blue Magic actions are equipped.");
         if (ui->WeaponState.AutoAttackState.Get() && !ui->WeaponState.AutoAttackState.Set(false))
             return Pause("Unable to suppress auto-attacks during arena mechanics.");
+        bool still=motion.Sample(player.Position,now,route!=null || s.Condition.Any(BeingMoved,Jumping,Jumping61));
+        bool committed=defense.Committed(player.IsCasting || s.Condition.Any(Casting,Casting87),am->ActionQueued,now);
         var command=MustHold(battle)?Intent.Wait("Holding still for Pyretic or Mimic."):Tactics.Decide(battle);
         if (lesson!=null && !p.Learned.Contains(lesson.Spell.Number))
             command=lessonWatch.Protect(battle,lesson,command,player);
         else command=Burst.Choose(battle,command);
         if (command.Kind==Play.Pause) return Pause(command.Reason);
-        if (requestedNumber==29 && player.IsCasting && player.CastActionId==requested)
+        if (requestedNumber==29 && requested!=0 && committed)
         {
             engage.Reset();
             Halt();
@@ -142,13 +154,15 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         }
         // Resolve engagement before the general halt-on-cast rule. Otherwise
         // the next tick stops the route issued by a failed range check.
-        if (player.IsCasting || s.Condition[Casting] || am->ActionQueued) engage.Reset();
+        if (committed) engage.Reset();
         command=engage.Continue(battle,command,engage.Moving && route!=null && Nav ? Remaining() : null);
+        command=defense.Resolve(battle,command);
         if (command.Kind==Play.Pause) return Pause(command.Reason);
-        bool settling=route!=null;
-        if (command.Kind!=Play.Move) Halt();
-        if (Cancel(battle,command.Kind) || command.Kind==Play.Cast && command.Spell is 7 or 24 &&
-            requestedNumber!=command.Spell)
+        bool urgent=StageDefense.Urgent(battle,command,requested==0?0:requestedNumber);
+        if (command.Kind!=Play.Move || committed && !urgent) Halt();
+        if (committed && !urgent)
+            return Running(requested==0?"Waiting for the current cast.":$"Finishing spell #{requestedNumber} before moving.");
+        if (urgent && (committed || Cancel(battle,command.Kind)))
         {
             CancelOwnCast(player,ui,now);
             if (s.Targets.Target is {} t && enemies.Any(e=>e.Id==t.GameObjectId)) s.Targets.Target=null;
@@ -165,9 +179,9 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
             if (command.Point is not {} point || !InArena(point)) return Pause("Unsafe movement destination.");
             return Walk(player.Position,point,command.Reason,now);
         }
-        if (settling || command.Kind!=Play.Cast || player.IsCasting || s.Condition[Casting] || am->ActionQueued ||
+        if (command.Kind!=Play.Cast || committed ||
             am->AnimationLock>0 || now<nextCommand) return Running("Waiting for the current action to resolve.");
-        return Cast(command,battle,player,p,am,now);
+        return Cast(command,battle,player,p,am,now,still);
     }
 
     private void CancelOwnCast(IPlayerCharacter player,UIState* ui,long now)
@@ -177,6 +191,7 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         ui->Hotbar.CancelCast();
         cancelAt=now+900;
         lastUse.Remove(requestedNumber);
+        rejected[requestedNumber]=now+1250;
         requested=0;
     }
 }

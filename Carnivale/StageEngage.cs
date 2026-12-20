@@ -115,6 +115,18 @@ internal sealed class StageEngage
         return null;
     }
 
+    internal static bool InPool(Foe e,Vector2 point)
+    {
+        float radius=e.BaseId switch
+        {
+            0x1E972A or 2009275 => 10.6f,
+            10035 or 9857 or 11353 or 11513 or 12537 => 8.7f,
+            10043 => 3.7f, 11356 or 11360 => 4.7f,
+            _=>Hazard(e.BaseId)?6.6f:0
+        };
+        return radius>0 && Vector2.DistanceSquared(e.Pos,point)<radius*radius;
+    }
+
     internal static bool Clear(Battle b,IReadOnlyList<Vector3> path)
     {
         if (path.Count==0 || !InArena(b.Pos)) return false;
@@ -130,15 +142,8 @@ internal sealed class StageEngage
                 Vector2 point=Vector2.Lerp(from,to,(float)i/samples);
                 foreach (var e in b.Enemies)
                 {
-                    float radius=e.BaseId switch
-                    {
-                        0x1E972A or 2009275 => 10.6f,
-                        10035 or 9857 or 11353 or 11513 or 12537 => 8.7f,
-                        10043 => 3.7f, 11356 or 11360 => 4.7f,
-                        _=>Hazard(e.BaseId)?6.6f:0
-                    };
-                    if (radius>0 && Vector2.DistanceSquared(e.Pos,point)<radius*radius) return false;
-                    if (e.Cast!=0 && e.Left>0 && e.Range>0 && Tactics.Unsafe(e,point)) return false;
+                    if (InPool(e,point)) return false;
+                    if (Tactics.Avoid(e) && Tactics.Unsafe(e,point)) return false;
                 }
             }
             from=to;

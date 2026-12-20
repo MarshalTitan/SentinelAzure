@@ -278,7 +278,9 @@ internal sealed partial class Feature
             int used=character.Queue?.Attempts.GetValueOrDefault(s.Id)??0;
             string eta=rank.Available ? $"   ·   est. {rank.Minutes:0.#} min" : "";
             string mode=rank.Automated ? "Azure automation" : rank.Available ? "Manual steps" : "Unavailable";
-            y=Note(c,y,$"{mode}{eta}   ·   {used}/{character.Preferences.MaxAttempts} attempts");
+            string attempts=rank.Automated && s.Kind=="Dungeon" && character.Preferences.RepeatDungeonsUntilLearned
+                ? $"{used} attempts · repeat until learned" : $"{used}/{character.Preferences.MaxAttempts} attempts";
+            y=Note(c,y,$"{mode}{eta}   ·   {attempts}");
             if (character.Queue?.Problems.TryGetValue(s.Id,out var problem)==true) y=Note(c,y,problem,Gold);
         }
         var details=new List<string>();

@@ -68,7 +68,7 @@ internal static class ArenaTests
         flow.Begin(11,1);
         Check(!flow.Seen,"new run resets clear evidence");
         Expect(arena with {Combat=true},2,ArenaStep.Fight);
-        Expect(arena with {Dead=true},200,ArenaStep.Pause);
+        Expect(arena with {Dead=true},200,ArenaStep.Recover);
         flow.Begin(11,1);
         Expect(arena with {Matches=false},20,ArenaStep.VerifyIdentity);
         Expect(arena with {Matches=false},15021,ArenaStep.Pause);

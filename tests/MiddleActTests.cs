@@ -32,15 +32,46 @@ internal static class MiddleActTests
         var entrance=Scene(12,1,Mob(0x271A,0,95,101)) with {Pos=new(100,122),InCombat=false};
         Check(Do(entrance).Spell==16,"shield before leaving the entrance");
         var protectedStart=entrance with {Status=new(){[1720]=9},Ready=[]};
-        Check(Do(protectedStart) is {Kind:Play.Move,Point:{} spot} &&
-            Vector2.Distance(spot,entrance.Targets[0].Pos)<5,"move even during global recast");
-        Check(Do(protectedStart with {Ready=[1,63]}).Kind==Play.Move,"avoid entrance retry when the spell becomes available");
-        Check(Do(protectedStart with {InCombat=true,Ready=[1]}).Kind==Play.Move,"approach even when the pack has noticed the player");
-        Check(Do(protectedStart with {Pos=new(96,102),Ready=[33,1]}).Spell==33,"engage pack without an enemy target");
+        Check(Do(protectedStart).Kind==Play.Wait,"already in range, no movement during global recast");
+        Check(Do(protectedStart with {Ready=[1,63]}).Spell==63,"pull immediately from range with a fast cast");
+        Check(Do(protectedStart with {Ready=[1,19,45,63]}).Spell==45,"fire weakness and instant ranged pull");
+        Check(Do(protectedStart with {Ready=[1,19,63]}).Spell==19,"ranged fire fallback");
+        Check(Do(protectedStart with {InCombat=true,Ready=[1],LastUse=new(){[19]=27000}}).Kind==Play.Wait,
+            "let the shield resolve while the pack is aggroed");
+        Check(Do(protectedStart with {Pos=new(96,102),Ready=[33,1]}).Spell==1,"no repeated Ram's Voice");
+        Check(Do(protectedStart with {Enemies=[Mob(0x271A,0,100,80)]}) is {Kind:Play.Move,Point:{} spot} &&
+            Vector2.Distance(spot,new(100,80)) is >12 and <24,"close to casting distance only");
         Check(Do(entrance with {Ready=[1],LastUse=new(){[16]=29950}}).Kind==Play.Wait,"avoid clipping the initial shield");
         Check(Do(Scene(12,2,Mob(0x271B)) with {Pos=new(100,122),InCombat=false}).Kind==Play.Move,"approach Hydnora");
         Check(Do(Scene(12,2,Mob(0x271B,14753))) is { Spell:23, Target:0, Point:not null },"aim Faze at Fumes");
         Check(Do(Scene(12,2,Mob(0x271B,14753,118))) is { Spell:19, Point:not null },"stun from range");
+        var fumes=Scene(12,2,Mob(0x271B,14753,118) with {Left=8});
+        Check(Do(fumes with {Enemies=[fumes.Enemies[0] with {Interruptible=true}]}).Spell==24,
+            "silence only a confirmed interruptible bar");
+        Check(Do(fumes with {Ready=[19,69],LastUse=new(){[19]=26500}}).Spell==69,
+            "Perpetual Ray bypasses resistance after an unsuccessful stun");
+        Check(Do(fumes with {Enemies=[fumes.Enemies[0] with {Left=2.8f}]}).Spell==29,
+            "Diamondback if the stun opportunity was missed");
+        Check(Do(fumes with {Ready=[23,19],LastUse=new(){[19]=29900}}).Kind==Play.Wait,"no duplicate stun request");
+        var sac=Scene(12,2,Mob(0x271B,14752) with {Range=50,Shape=2}) with {Ready=[1,16,49]};
+        Check(Do(sac).Spell==49,"instant shield before the Roselets spawn");
+        Check(Do(sac with {Status=new(){[1720]=1}}).Spell==49,"refresh a shield expiring before the spawn");
+        Check(Do(sac with {Status=new(){[1720]=12}}).Spell==1,"do not overwrite an adequate shield");
+        Check(Do(sac with {Enemies=[Mob(0x271B),Mob(0x271C)],Status=new(){[1724]=7}}).Target==0x271B,
+            "focus Hydnora with a counter active");
+        var horn=Mob(0x271B,14751,100) with {Radius=6.96f,Left=3.5f,Shape=3,Range=10};
+        var trounce=horn with {Cast=14754,Range=40,Left=4.5f};
+        Check(Tactics.Unsafe(horn,new(109,109)) && !Tactics.Unsafe(trounce,new(109,109)),
+            "Wild Horn spans 120 degrees while Trounce spans 60");
+        Check(!Tactics.Unsafe(horn,new(100,120)) && Tactics.Unsafe(trounce,new(100,120)),"different cone ranges");
+        foreach (var cone in new[]{horn,trounce})
+        foreach (float angle in new[]{0,MathF.PI/2,MathF.PI,-MathF.PI/2})
+        {
+            var rotated=cone with {Rotation=angle};
+            var b=Scene(12,2,rotated,Mob(0x271C)) with {Pos=rotated.Pos+rotated.Forward*11,Hp=34};
+            Check(Do(b) is {Kind:Play.Move,Point:{} point} && !Tactics.Unsafe(rotated,point) &&
+                Vector2.Distance(point,b.Pos)<12,"dodge before healing, refreshing counters or attacking");
+        }
         foreach (int number in new[]{69,83})
             Check(Do(Scene(12,2,Mob(0x271B,14753,118)) with {Ready=[number]}) is
                 {Target:0x271B} cast && cast.Spell==number,"alternate ranged stun "+number);

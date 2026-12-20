@@ -16,6 +16,8 @@ internal sealed partial class Feature
     {
         hunter.Stop();
         stageFocus=target.Stage;
+        if (target.Hunt==null && services.Client.TerritoryType==StageIdentity.Territory && character.Queue is {} q)
+            ArenaFlow.Adopt(q,target.Stage);
         challenge=target;
         scanAt=equipSince=0;
         arena.Begin(owner,target.Stage,progress.Cleared.Contains(target.Stage),now,target.Hunt);
@@ -103,21 +105,18 @@ internal sealed partial class Feature
         if (automatic && services.Gui.GetAddonByName("AOZContentBriefing").IsVisible)
         {
             if (progress.Equipped.SetEquals(set.Numbers)) { StartArena(target,now); return; }
-            if (equipSince==0) equipSince=now;
-            if (now-equipSince>12000)
-                EndRun($"Close the briefing and resume to equip the Stage {target.Stage} set.",false);
-            else
-            {
-                status=CarnivaleEntry.CloseBriefing(services)?"Closing the briefing to change spells.":
-                    "Waiting for the idle Carnivale briefing before changing spells.";
-                nextDecision=now+1500;
-            }
+            // The client may reopen its briefing after a wipe or during
+            // a cooldown. Only close the verified idle attendant window.
+            equipSince=0;
+            status=CarnivaleEntry.CloseBriefing(services)?"Closing the briefing to change spells.":
+                "Waiting for the idle Carnivale briefing before changing spells.";
+            nextDecision=now+1500;
             return;
         }
         if (!reader.TryEquip(set.Numbers,out var message))
         {
-            if (equipSince==0) equipSince=now;
-            if (now-equipSince>150000) EndRun("Stage loadout timed out. "+message,false);
+            if (ArenaReturn.LoadoutTimedOut(automatic,reader.SpellSwapWaiting,now,ref equipSince))
+                EndRun("Stage loadout timed out. "+message,false);
             else { status=message; nextDecision=now+1000; }
             return;
         }
@@ -144,6 +143,25 @@ internal sealed partial class Feature
             {
                 if (prior!=arena.Step || arena.Act!=previousAct) Record(r.Message);
                 else status=r.Message;
+                return;
+            }
+            if (r.State==Activity.Attempt && arena.Step==ArenaStep.Retry)
+            {
+                // Re-enter through the normal readiness and equipment checks.
+                // A defeat is not a failed learning roll. Never spend a source
+                // attempt, skip a stage, or manufacture a clear here.
+                arena.Stop();
+                challenge=null;
+                if (target.Hunt is {} missing && progress.Learned.Contains(missing.Spell.Number))
+                {
+                    order.SkippedQuests.Clear();
+                    character.Acquired++;
+                    order.Completed++;
+                    Record($"#{missing.Spell.Number} {missing.Spell.Name} verified. Stage {target.Stage} remains uncleared.");
+                }
+                else Record(r.Message);
+                scanAt=equipSince=0;
+                nextDecision=now+1500;
                 return;
             }
             if (r.State!=Activity.Learned || arena.Step!=ArenaStep.Complete)

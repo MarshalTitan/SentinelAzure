@@ -18,10 +18,25 @@ internal static class DungeonRunTests
         p.Learned=[1,13,30,36,91];
         p.Equipped=[1];
         var settings=new Character();
+        Check(settings.Preferences.RepeatDungeonsUntilLearned,"keep retrying by default");
+        settings.Preferences.RepeatDungeonsUntilLearned=false;
+        Check(DungeonRecovery.StartingPoint("Return to the starting point for\nThe Tam-Tara Deepcroft?",
+            "the Tam-Tara Deepcroft","Return to the starting point for\n?"),"localised starting-point prompt");
+        Check(DungeonRecovery.StartingPoint("「地下霊殿 タムタラの墓所」の\n開始地点に戻ります。よろしいですか？",
+            "地下霊殿 タムタラの墓所","「」の\n開始地点に戻ります。よろしいですか？"),"localised duty name");
+        Check(!DungeonRecovery.StartingPoint("Return to your home point?","Aurum Vale","Return to the starting point for ?") &&
+            !DungeonRecovery.StartingPoint("Return to the starting point for Tam-Tara?","Aurum Vale","Return to the starting point for ?") &&
+            !DungeonRecovery.StartingPoint("Return to the starting point for Tam-Tara?","Tam-Tara","Accept raise from ?"),
+            "wrong destination, duty and unrelated confirmations");
         foreach (var row in DungeonTeachers.All.Where(t=>t.Automatic))
         {
             var spell=p.LiveSpells.Single(x=>x.Number==row.Number);
             var source=spell.Sources.Single(x=>x.Id==row.SourceId);
+            Check(DungeonRecovery.Matches(source,row.DutyId,row.TerritoryId,12,12) &&
+                !DungeonRecovery.Matches(source,row.DutyId+1,row.TerritoryId,12,12) &&
+                !DungeonRecovery.Matches(source,row.DutyId,row.TerritoryId+1,12,12) &&
+                !DungeonRecovery.Matches(source,row.DutyId,row.TerritoryId,12,99) &&
+                !DungeonRecovery.Matches(source,row.DutyId,row.TerritoryId,0,0),"exact duty recovery");
             p.DutyLevels[source.DutyId]=77;
             p.Rules[source.DutyId]=new(true,false,false,4);
             bool Ready(bool equip=true)=>DungeonRun.Eligibility(p,source,row,equip)==null;
@@ -52,6 +67,15 @@ internal static class DungeonRunTests
             Check(q.Attempts[source.Id]==1 && Pick()?.Pick.Source.Id==source.Id && q.Completed==0,"repeat");
             DungeonRun.Account(q,settings,plan!,Activity.Attempt);
             Check(q.Attempts[source.Id]==2 && Pick()==null,"cap");
+            settings.Preferences.RepeatDungeonsUntilLearned=true;
+            int kills=settings.Kills;
+            DungeonRun.Account(q,settings,plan!,Activity.Attempt,verifiedKill:false,wiped:true);
+            Check(q.Attempts[source.Id]==3 && q.Completed==0 && settings.Kills==kills &&
+                Pick()?.Pick.Source.Id==source.Id,"retry a wipe past the cap without kill credit");
+            DungeonRun.Account(q,settings,plan!,Activity.Attempt,verifiedKill:false);
+            Check(q.Attempts[source.Id]==4 && settings.Kills==kills && Pick()?.Pick.Source.Id==source.Id,
+                "retry a completed duty without a confirmed teacher defeat");
+            settings.Preferences.RepeatDungeonsUntilLearned=false;
             q.Retry();
             p.Learned.Add(row.Number);
             DungeonRun.Account(q,settings,plan!,Activity.Learned);

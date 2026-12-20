@@ -9,6 +9,7 @@ using NativeCharacter=FFXIVClientStructs.FFXIV.Client.Game.Character.Character;
 using NativeObject=FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 using ActionRow=Lumina.Excel.Sheets.Action;
 using static Dalamud.Game.ClientState.Conditions.ConditionFlag;
+using static SentinelAzure.DungeonCombat;
 
 namespace SentinelAzure;
 
@@ -25,8 +26,9 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
 
     private ulong target,owner,castTarget;
     private uint previousHp,territory,casting;
-    private long started,damageAt,nextAction,requestedAt,moveAt,checkMoveAt;
-    private Vector3? destination;
+    private long started,damageAt,nextAction,requestedAt;
+    private readonly DungeonEvasion evasion=new(s);
+    private readonly StageMotion motion=new();
     private readonly Dictionary<int,long> retry=[];
     internal bool Active=>target!=0;
     internal ulong ApproachId {get;private set;}
@@ -88,11 +90,12 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
     public void Dispose()=>Stop();
     internal void Stop()
     {
-        try { Halt(); }
+        motion.Reset();
+        try { evasion.Halt(); }
         catch (Exception e) { s.Log.Warning(e,"Could not verify the end of dungeon evasion."); }
         ApproachId=owner=target=castTarget=0;
         previousHp=territory=casting=0;
-        started=damageAt=nextAction=requestedAt=moveAt=checkMoveAt=0;
+        started=damageAt=nextAction=requestedAt=0;
         retry.Clear();
     }
 
@@ -101,14 +104,13 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
     private static HuntResult Clear()=>new(Activity.Unavailable,"No eligible dungeon target in casting range.");
 
     internal HuntResult Tick(Progress p,long now,Func<IBattleNpc,bool> protectedMob,bool allowPull,
-        ulong preferredId=0,bool canMove=true)
+        ulong preferredId,DutyNavigation navigation)
     {
         HuntResult result;
         ApproachId=0;
         try
         {
-            if (!canMove) destination=null;
-            result=Update(p,now,protectedMob,allowPull,preferredId,canMove);
+            result=Update(p,now,protectedMob,allowPull,preferredId,navigation);
         }
         catch (Exception ex)
         {
@@ -130,7 +132,7 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
         ActionManager.ClassifyTarget((NativeCharacter*)npc.Address)==ActionManager.TargetCategory.Enemy;
 
     private HuntResult Update(Progress p,long now,Func<IBattleNpc,bool> protectedMob,bool allowPull,
-        ulong preferredId,bool canMove)
+        ulong preferredId,DutyNavigation navigation)
     {
         if (!p.Valid || !p.OnBlue || !s.Framework.IsInFrameworkUpdateThread ||
             !s.Client.IsLoggedIn || !s.Player.IsLoaded || s.Player.ContentId==0 || s.Player.ClassJob.RowId!=36 ||
@@ -142,7 +144,6 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
         if (!s.Duty.IsDutyStarted || s.Condition.Any(BetweenAreas,BetweenAreas51,Occupied,OccupiedInEvent,
             WatchingCutscene,WatchingCutscene78,OccupiedInCutSceneEvent,OccupiedInQuestEvent))
         {
-            Halt();
             return Clear();
         }
         var am=ActionManager.Instance();
@@ -208,7 +209,14 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
         bool interrupt=mob.IsCasting && mob.IsCastInterruptible && !player.IsCasting &&
             am->BlueMageActions.Contains(ActionId(24)) &&
             am->GetActionStatus(ActionType.Action,ActionId(24),id)==0;
-        if (canMove && combat && !interrupt && Avoid(actors,exclude,player.Position,now) is {} dodge) return dodge;
+        if (combat && !navigation.PauseCombat())
+            return Pause("Cannot confirm AutoDuty handed movement to Azure for combat.");
+        bool moving=navigation.Moving();
+        if (combat && moving && !evasion.OwnsPath())
+            return Wait("Waiting for the dungeon route to release movement.");
+        bool stable=motion.Sample(player.Position,now,moving || s.Condition.Any(BeingMoved,Jumping,Jumping61));
+        if (combat && (!interrupt || moving) &&
+            evasion.Avoid(actors,exclude,player.Position,now) is {} dodge) return dodge;
         if (now<nextAction || player.IsCasting || s.Condition[Casting] || am->AnimationLock>0 || am->ActionQueued)
             return Wait("Waiting for the current action to resolve.");
         var usable=new HashSet<int>();
@@ -232,7 +240,7 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
             uint action=ActionId(n);
             bool hostile=Single(n);
             if (s.Data.GetExcelSheet<ActionRow>().GetRowOrDefault(action) is not {} row ||
-                row.IsPvP || row.TargetArea) continue;
+                row.IsPvP || row.TargetArea || !CanCast(action,row.Cast100ms,stable)) continue;
             if (hostile)
             {
                 if (!row.CanTargetHostile || row.CastType!=1 || row.EffectRange!=0 ||
@@ -265,6 +273,19 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
         return Wait("Waiting for a safe single-target spell or heal.");
     }
 
+    internal static bool CanCast(uint action,int cast100ms,bool stable)
+    {
+        if (stable || !StageMotion.NeedsStop(cast100ms)) return true;
+        var am=ActionManager.Instance();
+        if (am==null) return false;
+        uint adjusted=am->GetAdjustedActionId(action);
+        return adjusted!=0 && ActionManager.GetAdjustedCastTime(ActionType.Action,adjusted)==0;
+    }
+
+    internal static bool CanCast(Services s,uint action,bool stable)=>stable ||
+        s.Data.GetExcelSheet<ActionRow>().GetRowOrDefault(action) is {} row &&
+        CanCast(action,row.Cast100ms,stable);
+
     internal static bool Danger(Hazard h,Vector2 point)
     {
         if (h.Left<=0 || h.Radius is <=0 or >22) return false;
@@ -284,7 +305,15 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
 
     // Take one short step, never a chase. Reject destinations approaching
     // idle packs or spell teachers, or covered by a second visible telegraph.
-    internal static Vector2? Sidestep(Vector2 here,Hazard[] attacks,Vector2[] avoid)
+    internal static bool ClearOfPack(Vector2 here,Vector2 to,Vector2 other)
+    {
+        var edge=to-here;
+        var nearest=here+edge*Math.Clamp(Vector2.Dot(other-here,edge)/Math.Max(.001f,edge.LengthSquared()),0,1);
+        return Vector2.DistanceSquared(other,nearest)+.001f>=Math.Min(81,Vector2.DistanceSquared(other,here));
+    }
+
+    internal static Vector2? Sidestep(Vector2 here,Hazard[] attacks,Vector2[] avoid,
+        Func<Vector2,bool>? walkable=null)
     {
         float left=attacks.Where(h=>Danger(h,here)).Select(h=>h.Left).DefaultIfEmpty(0).Min();
         for (int radius=2;radius<=Math.Min(6,(left-.35f)*5.2f);radius++)
@@ -294,16 +323,27 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
                 float angle=i*MathF.Tau/24;
                 var p=here+radius*new Vector2(MathF.Sin(angle),MathF.Cos(angle));
                 if (attacks.Any(h=>Danger(h,p))) continue;
-                if (avoid.Any(other=>Vector2.DistanceSquared(other,p)<Math.Min(81,Vector2.DistanceSquared(other,here)))) continue;
+                if (avoid.Any(other=>!ClearOfPack(here,p,other))) continue;
+                if (walkable!=null && !walkable(p)) continue;
                 return p;
             }
         }
         return null;
     }
 
+}
+
+internal sealed unsafe class DungeonEvasion(Services s)
+{
+    private static HuntResult Wait(string message)=>new(Activity.Running,message);
+    private long moveAt,checkMoveAt;
+    private Vector3? destination;
     private bool Navigator=>s.Pi.InstalledPlugins.Any(p=>p.IsLoaded && p.InternalName=="vnavmesh");
     private T Nav<T>(string endpoint)=>s.Pi.GetIpcSubscriber<T>("vnavmesh."+endpoint).InvokeFunc();
-    private void Halt()
+    internal bool OwnsPath()=>destination is {} end && Navigator &&
+        Nav<List<Vector3>>("Path.ListWaypoints") is [var only] && end==only;
+
+    internal void Halt()
     {
         var mine=destination;
         destination=null;
@@ -311,14 +351,15 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
             s.Pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop").InvokeAction();
     }
 
-    private HuntResult? Avoid(IBattleNpc[] actors,List<Vector3> exclude,Vector3 position,long now)
+    internal HuntResult? Avoid(IBattleNpc[] actors,List<Vector3> exclude,Vector3 position,long now,
+        Action? stopApproach=null)
     {
         if (destination==null && now<checkMoveAt) return null;
         checkMoveAt=now+200;
         var attacks=new List<Hazard>();
         foreach (var actor in actors)
         {
-            if (!actor.IsCasting || actor.CastActionId==0 ||
+            if (actor.Address==0 || !actor.IsCasting || actor.CastActionId==0 || actor.StatusFlags.HasFlag(StatusFlags.Friend) ||
                 Math.Abs(position.Y-actor.Position.Y)>4 ||
                 Vector3.DistanceSquared(position,actor.Position)>40*40) continue;
             var row=s.Data.GetExcelSheet<ActionRow>().GetRowOrDefault(actor.CastActionId);
@@ -347,16 +388,24 @@ internal sealed unsafe class DungeonCombat(Services s) : IDisposable
             Halt();
         }
         if (attacks.Count==0 || !attacks.Any(h=>Danger(h,here))) return null;
-        var goal=Sidestep(here,attacks.ToArray(),exclude.Select(p=>new Vector2(p.X,p.Z)).ToArray());
-        if (goal is not {} safe || !Navigator || !Nav<bool>("Nav.IsReady") ||
+        stopApproach?.Invoke();
+        if (!Navigator || !Nav<bool>("Nav.IsReady") ||
             Nav<bool>("Path.IsRunning") || Nav<bool>("SimpleMove.PathfindInProgress")) return null;
-        Vector3 to=new(safe.X,position.Y,safe.Y);
-        // Require a continuous strip of walkable floor with no drop, wall,
-        // or off-mesh shortcut. Do not ask a pathfinder to take a detour.
-        int steps=(int)MathF.Ceiling(Vector3.Distance(to,position)*2);
+        // A wall blocking the first direction should not strand us on the
+        // telegraph. Probe short alternatives with a bounded number of calls.
+        int probes=0;
         var probe=s.Pi.GetIpcSubscriber<Vector3,float,bool,bool>("vnavmesh.Query.Mesh.IsPointOnMesh");
-        for (int i=1;i<=steps;i++)
-            if (!probe.InvokeFunc(Vector3.Lerp(position,to,(float)i/steps),.65f,false)) return null;
+        bool Walkable(Vector2 point)
+        {
+            Vector3 end=new(point.X,position.Y,point.Y);
+            int steps=(int)MathF.Ceiling(Vector3.Distance(end,position)*2);
+            for (int i=1;i<=steps;i++)
+                if (++probes>64 || !probe.InvokeFunc(Vector3.Lerp(position,end,(float)i/steps),.65f,false)) return false;
+            return true;
+        }
+        var goal=Sidestep(here,attacks.ToArray(),exclude.Select(p=>new Vector2(p.X,p.Z)).ToArray(),Walkable);
+        if (goal is not {} safe) return null;
+        Vector3 to=new(safe.X,position.Y,safe.Y);
         destination=to;
         moveAt=now;
         s.Pi.GetIpcSubscriber<List<Vector3>,bool,object>("vnavmesh.Path.MoveTo").InvokeAction([to],false);

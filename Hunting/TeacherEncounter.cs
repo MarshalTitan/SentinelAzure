@@ -163,6 +163,8 @@ internal static class TeacherApproach
 internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
 {
     private readonly Hunter controller=new(s);
+    private readonly StageMotion motion=new();
+    private readonly DungeonEvasion evasion=new(s);
     private TeacherWatch? watch;
     private ulong owner;
     private string sourceId="";
@@ -181,7 +183,8 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
     private bool Navigator=>s.Pi.InstalledPlugins.Any(x=>x.IsLoaded && x.InternalName=="vnavmesh");
     private T Nav<T>(string name)=>s.Pi.GetIpcSubscriber<T>("vnavmesh."+name).InvokeFunc();
     private bool ForeignRoute()=>Nav<bool>("SimpleMove.PathfindInProgress") ||
-        Nav<bool>("Path.IsRunning") && !TeacherApproach.Owns(sent,Nav<List<Vector3>>("Path.ListWaypoints"));
+        Nav<bool>("Path.IsRunning") && !evasion.OwnsPath() &&
+        !TeacherApproach.Owns(sent,Nav<List<Vector3>>("Path.ListWaypoints"));
 
     private void Halt()
     {
@@ -259,7 +262,8 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
 
     internal void Stop()
     {
-        try { Halt(); }
+        motion.Reset();
+        try { Halt(); evasion.Halt(); }
         catch (Exception ex) { s.Log.Warning(ex,"Unable to verify the end of the teacher approach."); }
         approaches=0;
         if (boundTeacher!=null) s.Duty.DutyCompleted-=OnCompleted;
@@ -422,12 +426,21 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
             if (!combat) return Wait("Waiting for the spellbook to update.");
         }
 
+        // Sample the teaching action above even when a dodge preempts the
+        // rotation. Avoid idle packs and never interrupt the teacher itself.
+        bool stable=motion.Sample(player.Position,now,Moving || evasion.OwnsPath() ||
+            s.Condition.Any(BeingMoved,Jumping,Jumping61));
+        if (combat && evasion.Avoid(s.Objects.OfType<IBattleNpc>().ToArray(),
+            mobs.Where(m=>m.GameObjectId!=fight.Actor && !Attacking(m) && m.IsTargetable &&
+                !m.StatusFlags.HasFlag(StatusFlags.Friend)).Select(m=>m.Position).ToList(),
+            player.Position,now,Halt) is {} dodge) return dodge;
         if (now<nextCast || player.IsCasting || s.Condition[Casting] || am->ActionQueued || am->AnimationLock>0)
             return Wait("Waiting for the current action.");
         bool Cast(uint id,IBattleNpc? enemy=null)
         {
             ulong target=enemy?.GameObjectId??player.GameObjectId;
-            if (Moving || id==0 || id!=HuntRules.Addle && !am->BlueMageActions.Contains(id)) return false;
+            if (Moving || id==0 || id!=HuntRules.Addle && !am->BlueMageActions.Contains(id) ||
+                !DungeonCombat.CanCast(s,id,stable)) return false;
             if (enemy!=null)
             {
                 var adjusted=am->GetAdjustedActionId(id);
@@ -448,6 +461,8 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         }
         bool Shoot(IBattleNpc target,bool add)
         {
+            if (!add && fight.Observed && player.CurrentMp>=1400 &&
+                Cast(DungeonCombat.ActionId(100),target)) return true;
             int n=TeacherWatch.Shot(p.Equipped,player.CurrentMp,add && target.IsCasting && target.IsCastInterruptible);
             return n!=1 && Cast(DungeonCombat.ActionId(n),target) || Cast(HuntRules.WaterCannon,target);
         }
@@ -459,7 +474,8 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
                 return Wait("Stopping the approach to restore HP.");
             foreach (int n in new[]{58,108,13})
                 if (p.Equipped.Contains(n) && Cast(DungeonCombat.ActionId(n))) return Wait("Restoring HP.");
-            if (hp<32) return Pause("Health is critical and no heal is available.");
+            if (hp<32 && !stable) return Wait("Stopping to heal.");
+            if (hp<32 && p.Equipped.Overlaps([58,108,13])) return Wait("Waiting for a safe heal.");
         }
         if (combat)
         {

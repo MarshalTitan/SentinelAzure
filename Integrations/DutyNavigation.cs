@@ -212,6 +212,27 @@ internal sealed class DutyNavigation(Services s)
     private Task<List<Vector3>>? query;
     private Vector3[]? sent;
     internal bool Approaching=>approachId!=0;
+    private bool combatPaused;
+
+    // Pause only the AutoDuty instance that Azure started. AutoDuty suspends
+    // its task queue and releases movement when paused. Verify that release
+    // before giving the controller permission to sidestep.
+    internal bool PauseCombat()
+    {
+        if (combatPaused) return true;
+        if (!StillOwned() || Approaching || !Read<bool>("IsNavigating") ||
+            !s.Commands.ProcessCommand("/autoduty pause") || !StillOwned()) return false;
+        combatPaused=true;
+        return true;
+    }
+    internal bool ResumeCombatRoute()
+    {
+        if (!combatPaused) return true;
+        if (!StillOwned() || Moving() || !s.Commands.ProcessCommand("/autoduty resume") ||
+            !StillOwned()) return false;
+        combatPaused=false;
+        return true;
+    }
 
     // Truncate the computed path along its segments. Never walk the entire
     // route to a mob, cut across a corner, or approach a protected teacher.
@@ -277,7 +298,7 @@ internal sealed class DutyNavigation(Services s)
         }
         try
         {
-            if (!StillOwned() || s.Client.TerritoryType!=duty || !s.Duty.IsDutyStarted ||
+            if (combatPaused || !StillOwned() || s.Client.TerritoryType!=duty || !s.Duty.IsDutyStarted ||
                 !s.Framework.IsInFrameworkUpdateThread || !Mesh() || !Nav<bool>("Path.GetMovementAllowed") ||
                 s.Objects.LocalPlayer is not {IsDead:false,Address:not 0} player ||
                 s.Condition.Any(BetweenAreas,BetweenAreas51,LoggingOut,Occupied,WatchingCutscene,WatchingCutscene78))
@@ -355,6 +376,7 @@ internal sealed class DutyNavigation(Services s)
             // here if we applied a set and never launched the route.
             if (overrides && (!Idle() || !Read<bool>("PopConfigOverrides"))) return false;
             managed=overrides=false;
+            combatPaused=false;
             handler=null;
             duty=0;
             return true;

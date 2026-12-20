@@ -72,12 +72,24 @@ internal static class Tactics
 
     // Stage policies handle gaze, arena-wide damage, knockback and puzzle casts.
     // Compare candidate positions against every overlapping telegraph.
-    private static bool Avoid(Foe e) => e.Cast!=0 && e.Left>0 && e.Range>0 && (e.Range<45 || e.Shape is 4 or 8) &&
-        !e.Casting(14756,15078,14875,14951) && e.Shape is 2 or 3 or 4 or 5 or 8 or 10 or 13;
+    internal static bool Avoid(Foe e) => e.Cast!=0 && e.Left>0 && (e.Casting(14751,14754) ||
+        e.Range>0 && (e.Range<45 || e.Shape is 4 or 8) &&
+        !e.Casting(14752,14753,14756,15078,14875,14951) && e.Shape is 2 or 3 or 4 or 5 or 8 or 10 or 13);
     internal static bool Unsafe(Foe e,Vector2 pos)
     {
         var delta=pos-e.Pos;
         float length=delta.Length();
+        // Hydnora's two attacks have different arcs despite the same cast type.
+        // Both ranges start at the boss hitbox. Add space for the player's
+        // collision radius and movement between scans along both boundaries.
+        if (e.Cast is 14751 or 14754)
+        {
+            float radius=(e.Cast==14751?10:40)+e.Radius+1.2f;
+            float forward=Vector2.Dot(e.Forward,delta);
+            float side=MathF.Abs(e.Forward.X*delta.Y-e.Forward.Y*delta.X);
+            float margin=e.Cast==14751 ? side*.5f-forward*.8660254f : side*.8660254f-forward*.5f;
+            return length<=radius && margin<1.2f;
+        }
         float reach=e.Range+.75f;
         switch(e.Shape)
         {

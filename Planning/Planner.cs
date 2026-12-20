@@ -7,6 +7,7 @@ public sealed class AzurePreferences
     public bool PreferOpenWorld = true, PreferSolo = true, PreferFastest = true;
     public bool AllowDungeons = true, AllowTrials = true, AllowRaids = true, AllowGroups;
     public bool UseAutoDuty = true;
+    public bool RepeatDungeonsUntilLearned = true;
     public bool TryAlternatives = true;
     public int MaxAttempts = 5;
     public Dictionary<int,string> Preferred = [];
@@ -158,10 +159,12 @@ internal static class Planner
             p.PartySize is >=0 and <=1 && c.PartySize is >=0 and <=1 && p.Duties.GetValueOrDefault(s.DutyId) &&
             !high && s.Unrestricted && s.Players is 0 or 4 &&
             (rules==null || rules is {Undersized:true,Alliance:false,Capacity:4}) &&
-            attempts<cap && !c.Unavailable.Contains(s.Id) && s.Prerequisites.All(p.Learned.Contains) &&
+            (attempts<cap || !c.GuidedDungeonLesson && prefs.RepeatDungeonsUntilLearned) &&
+            !c.Unavailable.Contains(s.Id) && s.Prerequisites.All(p.Learned.Contains) &&
             DungeonTeachers.Find(s) is { Automatic:true } teacher && teacher.Number==spell.Number &&
             c.CanAutomate(s);
         bool autoDuty = runnableDungeon && !c.GuidedDungeonLesson;
+        bool repeat = autoDuty && prefs.RepeatDungeonsUntilLearned;
         bool toolkit = p.Learned.Contains(91) && p.Learned.Contains(30) && p.Learned.Overlaps([13,58,108]);
         bool solo = autoDuty || duty && s.Kind is not ("Guildhest" or "Treasure") &&
             !high && !(rules?.Alliance ?? s.Players > 8) && (rules?.Undersized ?? s.Unrestricted) &&
@@ -195,7 +198,7 @@ internal static class Planner
             if (p.Learned.Contains(spell.Number)) return "Already learned";
             if (p.Level <= 0 && s.Kind != "Quest") return "Unlock Blue Mage first";
             if (p.ActionIds.Count != 0 && !p.ActionIds.ContainsKey(spell.Number)) return "Game spell entry unavailable";
-            if (attempts >= cap) return $"Attempt limit reached ({attempts}/{cap})";
+            if (!repeat && attempts >= cap) return $"Attempt limit reached ({attempts}/{cap})";
             if (c.Unavailable.Contains(s.Id)) return "Source currently unavailable";
             if (s.Kind == "Dungeon" && !prefs.AllowDungeons) return "Dungeon farming off";
             if (s.Kind == "Trial" && !prefs.AllowTrials) return "Trial farming off";
@@ -279,7 +282,8 @@ internal static class Planner
         else if (synced && certain) labels.Add("Sync for guaranteed learn");
         else if (questLesson) labels.Add("Guaranteed learn");
         else if (!certain && spell.Rank > 0) labels.Add($"{spell.Rank}★ · variable chance");
-        if (attempts > 0 && attempts < cap) labels.Add($"{attempts}/{cap} attempts");
+        if (repeat) labels.Add($"Repeat until learned · {attempts} attempts");
+        else if (attempts > 0 && attempts < cap) labels.Add($"{attempts}/{cap} attempts");
         bool automated = allowed && (duty ? runnableDungeon : c.CanAutomate(s));
         return new RankedSource(s,tier,minutes,allowed,string.Join(" · ",labels),automated)
             {Score=score,Preferred=pin,Stop=StopKey(s)};

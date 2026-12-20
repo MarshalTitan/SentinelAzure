@@ -30,6 +30,28 @@ internal static class BurstTests
         Check(Run(63,109,9,90).Spell==90,"avoid overwriting Nightbloom");
         Check(Run(63,109,9,60).Spell==60,"hammer");
         Check(Run(63).Spell==63,"starter fallback");
+        var hydnora=enemy with {BaseId=0x271B,Pos=new(100,112),Radius=6.96f};
+        var roselet=enemy with {BaseId=0x271C,Id=91};
+        var plants=b with {Stage=12,Act=2,Enemies=[hydnora,roselet],Status=new(){{1720,8}},LastUse=[]};
+        Intent Plants(params int[] spells)
+        {
+            var fight=plants with {Ready=[..spells],Equipped=[1,..spells]};
+            return Burst.Choose(fight,Tactics.Decide(fight));
+        }
+        Check(Plants(1,20,47,104).Spell==20,"open on Hydnora with Off-guard");
+        Check(Plants(47,104).Spell==104,"use Nightbloom on the global cooldown");
+        Check(Plants(47,45).Spell==47 && Plants(45).Spell==45,"use instant primal abilities");
+        Check(Plants(1,12,121,109).Spell==12,"Bristle before damage over time");
+        plants.Status.Add(1716,5);
+        Check(Plants(1,12,121,109).Spell==121,"Mortal Flame");
+        plants.LastUse[121]=115000;
+        Check(Plants(1,12,121,109,100).Spell==109,"Breath of Magic");
+        plants.LastUse[109]=115000;
+        Check(Plants(1,12,121,109,100).Spell==100,"Matra Magic after long effects");
+        Check(Plants(1,97).Spell==97,"water attack on Hydnora");
+        Check(Plants(1).Spell==1,"water filler when burst is unavailable");
+        plants=plants with {Act=1,Enemies=[roselet with { BaseId=0x271A }]};
+        Check(Plants(1,20,104,47,12,121).Spell==1,"save major cooldowns for Hydnora");
         Check(Burst.Choose(b with {Stage=20,Act=3,Ready=[63,104,44,47]},filler)==filler,"protect tentacles");
         Check(Burst.Choose(b with {Stage=16,Ready=[63,47,60],
             Enemies=[enemy,enemy with {Id=99,Status=new(){{3,20}}}]},filler)==filler,"protect sleeping ogre");
@@ -61,10 +83,13 @@ internal static class BurstTests
         Check(Burst.Choose(heavy with {Stage=14},walk)==walk,"dedicated wall route");
         var p=Program.Sample();
         p.Learned=[..p.LiveSpells.Select(x=>x.Number)];
-        foreach(var n in new[]{3,8,10,13,15,20,21,24,26,28,29,31,32})
+        foreach(var n in new[]{3,8,10,12,13,15,20,21,24,26,28,29,31,32})
         {
             var set=Objectives.Build(p,new(),LoadoutMode.Carnivale,n);
             Check(set.Ready && set.Numbers.Contains(24),"Sardine available on stage "+n);
+            if (n==12)
+                Check(new[]{1,16,19,29,45,47,58,97,100,104,109,121,124}.All(set.Numbers.Contains) &&
+                    !set.Numbers.Contains(33),"equip Stage 12 shields, stuns and burst before filler");
         }
         Console.WriteLine($"PASS {passed} damage, interrupt and movement checks");
     }

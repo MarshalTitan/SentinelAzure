@@ -1,4 +1,4 @@
-# Azure 0.1.0.4 functionality and acceptance
+# Azure 0.1.0.5 functionality and acceptance
 
 The Windows release workflow runs offline checks on the packaged commit. Live acceptance of this version is pending. A tester reached the Stage 11 results screen on an earlier build and reported that Azure stalled there. A simulated cast, a loaded sheet or a rendered window cannot establish that the game accepted an action. Record the build, conditions, completed acts and result for each supervised test before changing its status.
 
@@ -39,20 +39,20 @@ The Windows release workflow runs offline checks on the packaged commit. Live ac
 1. With 1–10 and 25 cleared, choose **Complete Blue Mage** with Stage 11 next. Verify the queue shows 11, equips a usable set and honors the fare limit. Repeat from the Steps of Thal with teleports disabled.
 2. Check the correct attendant, stage title, Challenge button and matching invitation. An existing unrelated invitation or confirmation must stay untouched. Pause and check owned movement stops.
 3. Enter Stage 11 manually and resume. Verify no action slots change. Check two gas bombs in Act 1 and four in Act 2. Repeat without Hydro Pull using Sticky Tongue and Sonic Boom. Watch for real casts, changing targets, HP loss and Fulmination resets.
-4. A wave transition must keep the stage active. Another Carnivale stage must never trigger combat or an exit. Defeat or early departure must never count as progress.
+4. A wave transition must keep the stage active. Another Carnivale stage must never trigger combat or an exit. Verify that defeat returns to the same uncleared stage after revival. Check delayed clear flags, a wipe during a transition, an unexpected destination and Stop during recovery. Only a verified clear can advance a stage objective.
 5. Recheck the reported stall with **Exit** visible while the combat flag remains set. The original result showed 3:06 and 118,200 points. Other valid times and scores must work. Check that unrelated dialogs or an incomplete result block dispatch. After one exit, verify a fresh clear outside, one completed step and the next ready stage or restoration.
 6. If the verified Exit is unavailable, check that a timeout names the blocker and prompts for manual departure. A failed exit must never loop or dismiss an unrelated dialog.
 
 ## Stage 12 and solo sets
 
-1. Start outside the arena. Confirm the set contains an available counter, stun and ranged attack. Enter Stage 12 facing away. Verify shield, movement to the Roselets, counter damage and Act 2 engagement. Repeat with a blocked target and check that movement persists until a clear shot or a specific pause.
+1. Start outside the arena. Confirm the set contains an available counter, stun and ranged attack. Enter Stage 12 facing away. Verify the shield, ranged pull, counter damage and Act 2 engagement. Check Spore Sac, Wild Horn, Trounce and Inflammable Fumes. Confirm timed spells wait for a stationary character and a new cone can preempt a cast. Check that clearing the cone does not send the player immediately back into it. Repeat with a blocked target and check that movement persists until a clear shot or a specific pause.
 2. Check interrupt and hazard priority during an approach. Verify a confirmed clear, exit and next eligible stage. Compare outdoor and duty loadouts to learned spells, any stage overrides and the 24-slot limit.
 
 ## Automatic dungeon route
 
 1. Enable AutoDuty, standard BossMod and vnavmesh with other AI and rotations off. Select one supported source outside a duty. Verify missing paths, unsupported commands, an existing queue, mismatched invitations, groups and synced content never start the route.
 2. Check pre-entry set, exact invitation, one traversal and ordinary enemy pulls. At the teacher, check AutoDuty stops before the first non-damaging pull. An interrupted cast and another actor using the same action must never authorize the finisher. Check adds, range, facing, movement and auto-attack suppression.
-3. Confirm normal departure after verified defeat and two fresh spellbook reads on return. Try a failed learn and then a successful learn. Verify the attempt cap, source pin and alternative setting, original Duty Finder options, and restoration of the original spells. Pause during registration and traversal, and verify no unrelated route is stopped.
+3. Confirm normal departure after verified defeat and two fresh spellbook reads on return. Try a failed learn and then a successful learn. Wipe and check revival, departure and a new registration. Confirm a different dialog is never accepted. Test a clear without a spell and enough failed attempts to cross the usual cap. Turn repeat off and verify the attempt cap. Check the source pin and alternative setting, original Duty Finder options, and restoration of the original spells. Pause during registration and traversal, and verify no unrelated route is stopped.
 4. Test an unavailable AutoDuty route separately with the guided fallback below.
 
 ## Supervised dungeon assistance

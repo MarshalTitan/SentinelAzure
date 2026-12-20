@@ -178,9 +178,9 @@ internal sealed partial class Feature : IDisposable
             if (!fresh)
             {
                 snapshot="{}";
-                if (dungeon?.Active==true || expedition!=null && !loading)
+                if (dungeon?.Active==true || expedition is {Recovering:false} && !loading)
                     EndRun("Dungeon data unavailable. Check your character before resuming.",false);
-                if (challenge!=null && !loading)
+                if (challenge!=null && !loading && arena?.CanAwaitScan!=true)
                     EndRun("Stage scan unavailable. Verify your spellbook and resume.",false);
                 if (!loading && (active!=null || leveling || claim!=0)) EndRun("Spellbook data unavailable. Check the character before resuming.",false);
                 if (invalidSince==0) invalidSince=now;

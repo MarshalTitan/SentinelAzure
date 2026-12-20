@@ -81,6 +81,9 @@ internal static class DungeonPlannerTests
         Check(!Auto(boss),"job changed");
         p.OnBlue=true;
         context.Attempts[source.Id]=prefs.MaxAttempts;
+        Check(Auto(boss),"automatic solo re-entry after preset cap");
+        Check(Planner.Route([boss],guided,prefs,true).Length==0,"manual lessons still limited");
+        prefs.RepeatDungeonsUntilLearned=false;
         Check(!Auto(boss),"attempt cap");
         context.Attempts.Clear();
         context.Unavailable.Add(source.Id);

@@ -18,7 +18,34 @@ internal sealed unsafe class CarnivaleExit(Services services)
     internal enum Route { None, Button, Native }
     private readonly StageIdentity identity=new(services);
     private readonly Gate gate=new();
-    internal void Reset() => gate.Reset();
+    private long? defeatedAt;
+    private bool leaveRequested;
+    internal void Reset() { gate.Reset(); defeatedAt=null; leaveRequested=false; }
+
+    // A defeat normally returns the character to Ul'dah automatically.
+    // Never accept a generic Return/Raise dialog or call the victory button.
+    // Only ask for a normal exit if the exact duty has ended and remains loaded.
+    internal HuntResult AfterDefeat(int stage,ulong owner,long now)
+    {
+        defeatedAt??=now;
+        long elapsed=now-defeatedAt.Value;
+        if (elapsed>90000)
+            return new(Activity.Paused,"Return from the defeated stage was not confirmed. Check the duty and resume.");
+        if (!gate.Sent && !leaveRequested && elapsed>=12000 && owner!=0 &&
+            services.Framework.IsInFrameworkUpdateThread && services.Client.IsLoggedIn &&
+            services.Player.IsLoaded && services.Player.ContentId==owner && services.Player.ClassJob.RowId==36 &&
+            !services.Client.IsPvP && services.Party.Length<=1 && !services.Party.IsAlliance &&
+            identity.Matches(stage) && !services.Duty.IsDutyStarted &&
+            !services.Condition.Any(LoggingOut,InCombat,Occupied,WatchingCutscene,WatchingCutscene78,OccupiedInCutSceneEvent,Casting) &&
+            !services.Gui.GetAddonByName("AOZContentResult").IsVisible &&
+            !services.Gui.GetAddonByName("SelectYesno").IsVisible && !services.Gui.GetAddonByName("SelectOk").IsVisible &&
+            !services.Gui.GetAddonByName("ContentsFinderConfirm").IsVisible && EventFramework.CanLeaveCurrentContent())
+        {
+            leaveRequested=true;
+            EventFramework.LeaveCurrentContent(false);
+        }
+        return new(Activity.Running,$"Stage {stage} defeat. Waiting to revive at the Celestium before retrying.");
+    }
 
     private bool Stable => services.Framework.IsInFrameworkUpdateThread && services.Client.IsLoggedIn &&
         !services.Client.IsPvP && services.Player.IsLoaded && services.Player.ContentId!=0 &&

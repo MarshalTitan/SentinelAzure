@@ -71,13 +71,16 @@ internal sealed unsafe partial class StageCombat
             float rotation=npc.Rotation;
             if (cast!=0)
             {
-                var info=((NativeActor*)npc.Address)->GetCastInfo();
+                var actor=(NativeActor*)npc.Address;
+                var info=actor->GetCastInfo();
                 if (info!=null && info->ActionId==cast)
                 {
                     var location=info->TargetLocation;
                     var point=new Vector2(location.X,location.Z);
                     if (InArena(point)) targetPoint=point;
-                    if (float.IsFinite(info->Rotation)) rotation=info->Rotation;
+                    // The actor's cast heading is distinct from the rotation
+                    // stored with the target location and from visual facing.
+                    rotation=CastHeading(actor->CastRotation,info->Rotation,rotation);
                 }
             }
             if (targetPoint==null && cast!=0 && npc.CastTargetObjectId is not (0 or 0xE0000000) &&
@@ -90,12 +93,25 @@ internal sealed unsafe partial class StageCombat
                 Hp=Percent(npc.CurrentHp,npc.MaxHp),CurrentHp=npc.CurrentHp,MaxHp=npc.MaxHp,
                 Targetable=Hostile(npc),Cast=cast,CastName=action?.Name.ExtractText()??"",
                 Interruptible=cast!=0 && npc.IsCastInterruptible,
-                Left=cast==0?0:Math.Max(0,npc.TotalCastTime-npc.CurrentCastTime),
+                Left=cast==0?0:CastLeft(npc.BaseCastTime,npc.TotalCastTime,npc.CurrentCastTime,action?.Cast100ms??0),
                 CastPos=targetPoint,CastTarget=cast==0?0:npc.CastTargetObjectId,
                 Shape=action?.CastType??0,Range=action?.EffectRange??0,Width=action?.XAxisModifier??0,
                 Status=Statuses(npc)
             });
         }
         return list.ToArray();
+    }
+
+    internal static float CastHeading(float cast,float target,float facing)=>
+        float.IsFinite(cast)?cast:float.IsFinite(target)?target:facing;
+
+    // TotalCastTime includes a visual offset. Use the actual enemy deadline
+    // for interrupts. Keep the footprint until IsCasting clears, even on
+    // the last frame, and tolerate a missing duration on the first sample.
+    internal static float CastLeft(float duration,float display,float elapsed,int cast100ms)
+    {
+        static bool Valid(float value)=>float.IsFinite(value) && value>0;
+        float total=Valid(duration)?duration:Valid(display)?display:cast100ms*.1f;
+        return total<=0 ? 0 : Math.Max(.01f,total-(Valid(elapsed)?elapsed:0));
     }
 }

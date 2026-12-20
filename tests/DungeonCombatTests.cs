@@ -75,6 +75,15 @@ internal static class DungeonCombatTests
             Vector2.Distance(point,new(4,0))>=4,"short move clears overlapping attacks without approaching a teacher");
         Check(Sidestep(Vector2.Zero,[circle with {Left=.1f}],[])==null &&
             Sidestep(Vector2.Zero,[circle with {Radius=9}],[])==null,"no doomed or overlong movement");
+        Check(Sidestep(Vector2.Zero,[circle],[],p=>p.Y<0) is {Y:<0} &&
+            Sidestep(Vector2.Zero,[circle],[],_=>false)==null,"blocked escape tries a different direction");
+        Check(!ClearOfPack(Vector2.Zero,new(6,0),new(2,0)) &&
+            ClearOfPack(Vector2.Zero,new(-6,0),new(2,0)),"do not cut through a teacher on the way to a safe point");
+        var motion=new StageMotion();
+        Check(!motion.Sample(Vector3.Zero,100,true) && !motion.Sample(Vector3.Zero,200,false) &&
+            !motion.Sample(Vector3.Zero,330,false) && motion.Sample(Vector3.Zero,450,false) &&
+            !motion.Sample(Vector3.UnitX,500,false),"real position must settle after a route");
+        Check(CanCast(11385,25,true) && CanCast(11423,0,false),"stable hardcast or instant interrupt");
         Console.WriteLine($"Dungeon combat checks passed {checks}");
     }
 }

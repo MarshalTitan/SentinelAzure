@@ -120,11 +120,13 @@ internal sealed unsafe partial class GameReader
         return result;
     }
 
+    internal bool SpellSwapWaiting {get;private set;}
     internal bool TryEquip(int[] numbers,out string message) => Change(numbers,false,out message);
     internal bool TryRestore(out string message) => Change([],true,out message);
 
     private bool Change(int[] numbers,bool restore,out string message)
     {
+        SpellSwapWaiting=false;
         if (restore && backup?.Pending!=true) { message="No spell set to restore."; return true; }
         if (!CanAct || backup==null || persist==null)
         { message="Return to the original Blue Mage character to change spells."; return false; }
@@ -142,13 +144,15 @@ internal sealed unsafe partial class GameReader
         if (!current.SequenceEqual(target))
         {
             if (Busy || am->AnimationLock>0 || Environment.TickCount64<nextSwap)
-            { message="Wait to change spells until idle outside combat and duties."; return false; }
+            { SpellSwapWaiting=true; message="Wait to change spells until idle outside combat and duties."; return false; }
             for (int i=0;i<24;i++)
             {
                 uint id=current[i];
                 if (id==0 || id==target[i]) continue;
-                if (!byAction.ContainsKey(id) || am->IsRecastTimerActive(ActionType.Action,id))
-                { message=$"Wait for the spell in slot {i+1} to become available."; return false; }
+                if (!byAction.ContainsKey(id))
+                { message=$"Cannot verify the spell in slot {i+1}. Check your spellbook."; return false; }
+                if (am->IsRecastTimerActive(ActionType.Action,id))
+                { SpellSwapWaiting=true; message=$"Wait for the spell in slot {i+1} to become available."; return false; }
             }
             var priorApplied=backup.Applied;
             var priorOriginal=backup.Original;

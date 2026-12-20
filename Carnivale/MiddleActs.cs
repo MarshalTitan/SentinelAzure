@@ -13,7 +13,8 @@ internal static class MiddleActs
             guide with { Required=required, Recommended=recommended };
         return guide.Number switch
         {
-            12 => Use(guide.Required,1,19,16,23,69,58,33,44,103,108,63),
+            12 => Use(guide.Required,1,19,16,58,13,24,29,7,20,12,121,104,109,100,
+                47,124,45,44,60,63,97,49,17,23,9,90,69,108),
             13 => Use([[24,28,69,19,23,83],[1,63]],24,33,92,63,58),
             14 => Use([[7,29],[1,63]],7,29,63,58,73),
             15 => Use([[24],[18],[1,63]],33,92,11,58),
@@ -105,35 +106,61 @@ internal static class MiddleActs
         return null;
     }
 
+    private static Intent StopFumes(Battle b,Foe boss)
+    {
+        // Fumes fills the arena. Only use a silence if the live bar permits
+        // it. Save the other stuns for this cast to avoid building resistance.
+        if (boss.Interruptible && b.Since(24)>3000 && b.Can(24) && b.Distance(boss)<24.8f)
+            return Attack(b,boss,24);
+        if (boss.Left<=3 && CanShield(b))
+            return Intent.Cast(29,null,"Mitigating Inflammable Fumes with Diamondback.");
+        if (boss.Left<=2.25f)
+            return Heal(b,85)??Intent.Wait("Waiting for Inflammable Fumes to resolve.");
+        if (b.Since(19)<2500 || b.Since(23)<2500 || b.Since(83)<2500 || b.Since(69)<3500)
+            return Intent.Wait("Checking that the stun stopped Inflammable Fumes.");
+        if (b.Can(69) && boss.Left>3.5f && b.Distance(boss)<24.8f &&
+            (b.Since(19)<9000 || b.Since(23)<9000 || b.Since(83)<9000))
+            return Attack(b,boss,69);
+        return Stun(b,boss);
+    }
+
     private static Intent Plants(Battle b)
     {
         var boss=Enemy(b,0x271B);
         var plant=Enemy(b,0x271A,0x271C);
-        if (boss?.Cast==14753) return Stun(b,boss);
         if (Dodge(b) is {} dodge) return dodge;
+        if (boss?.Cast==14753) return StopFumes(b,boss);
+        if (boss==null && plant==null) return Waiting;
+        bool spores=boss?.Cast==14752;
         bool shield=b.Has(1720,3631,1724);
-        if ((plant!=null || boss?.Cast==14752) && !shield &&
-            b.Since(16)>3000 && b.Since(107)>3000 && b.Since(49)>3000 &&
-            b.Pick(16,107,49) is >0 and var counter)
-            return Intent.Cast(counter,null,"Counter the Roselets' seed volleys.");
-        if (Heal(b) is {} heal) return heal;
-        if (boss!=null)
+        bool fading=spores && shield && !b.Status.Any(s=>s.Key is 1720 or 3631 or 1724 &&
+            (s.Value<=0 || s.Value>boss!.Left+2));
+        if ((plant!=null || spores) && (!shield || fading))
         {
-            if (!b.InCombat && b.Distance(boss)>14)
-                return Intent.Move(Safe(boss.Pos+Unit(b.Pos-boss.Pos)*10,17),"Approaching Hydnora for a water attack.");
-            return Attack(b,boss,1,63);
+            if (b.Since(16)<2400 || b.Since(107)<2400 || b.Since(49)<800)
+                return Intent.Wait("Waiting for the damage shield to take effect.");
+            int counter=spores || b.Act==2 ? b.Pick(49,16,107) : b.Pick(16,107,49);
+            if (counter>0 && b.Since(16)>4500 && b.Since(107)>4500 && b.Since(49)>4500)
+                return Intent.Cast(counter,null,"Countering the Roselets' seed volleys.");
         }
-        if (plant==null) return Waiting;
-        // Counter damage requires aggro. Step through the entrance rather
-        // than spending the whole shield duration testing a distant cast.
-        if (!b.InCombat && !shield && (b.Since(16)<2300 || b.Since(107)<2300 || b.Since(49)<1200))
-            return Intent.Wait("Waiting for the damage shield to take effect.");
-        if (b.Distance(plant)>5.3f && (!b.InCombat || shield))
-            return Intent.Move(Safe(plant.Pos+Unit(b.Pos-plant.Pos)*3.7f,19),"Moving into the Roselets to trigger counter damage.");
-        if (b.Distance(plant)<=5.4f && b.Can(33))
-            return Intent.Cast(33,null,"Hitting the nearby Roselets with The Ram's Voice.");
-        if (b.Can(44) && !b.InCombat) return Attack(b,plant,44);
-        return Single(b,plant);
+        if (Heal(b,68) is {} heal) return heal;
+        if (boss==null)
+        {
+            // One ranged pull brings the pack into combat. Seedvolley is
+            // instant and single-target. Running from plant to plant just
+            // spends the shield duration and interrupts our own spells.
+            if (plant==null) return Waiting;
+            if (b.InCombat && shield && (b.Since(45)<3000 || b.Since(19)<4200 ||
+                b.Since(44)<3000 || b.Since(63)<3500 || b.Since(1)<4200))
+                return Intent.Wait("Letting the shield counter Seedvolley.");
+            if (b.Distance(plant)>24.5f)
+                return Intent.Move(Safe(plant.Pos+Unit(b.Pos-plant.Pos)*18,18),"Closing to ranged pull distance.");
+            return b.InCombat ? Attack(b,plant,45,44,63,1) : Attack(b,plant,45,19,44,63,1);
+        }
+        if (!b.InCombat && b.Distance(boss)>9)
+            return Intent.Move(Safe(boss.Pos+Unit(b.Pos-boss.Pos)*(boss.Radius+5),17),"Approaching Hydnora for the opening burst.");
+        if (b.Mp<1400 && b.Can(17)) return Attack(b,boss,17);
+        return Attack(b,boss,1,63);
     }
 
     private static Intent Carmilla(Battle b)

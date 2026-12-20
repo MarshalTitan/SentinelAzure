@@ -45,6 +45,10 @@ internal static class Burst
             b.Distance(target)>24.7f || b.Mp<1300) return primary;
 
         bool physical=primary.Spell is 55 or 105 or 15 or 38 or 5;
+        bool hydnora=b.Stage==12 && b.Act==2 && target.BaseId==0x271B;
+        // The Roselets die to counter damage. Keep cooldowns for Hydnora
+        // where every living add can safely be caught by the same attacks.
+        if (b.Stage==12 && !hydnora) return primary;
         if (!physical && primary.Spell is not (63 or 1 or 90 or 100)) return primary;
         if (physical && (!PhysicalPhase(b.Stage) || target.Has(1307))) return primary;
         if (!physical && (target.Has(556,2166,3621) || b.Stage==19 || b.Stage==30 &&
@@ -60,8 +64,8 @@ internal static class Burst
         bool boosted=b.Has(1716) || b.Since(12)<3200;
         bool protectedAdds=b.Stage==20 && b.Act==3 || b.Enemies.Any(e=>e.BaseId==0x272E ||
             e.Id!=target.Id && e.Has(3,926,1348,1363,1596));
-        bool splash=!protectedAdds && (b.Stage is 1 or 3 or 4 or 10 or 13 or 16 or 20 or 21 or 23 or 26 or 28 or 31 ||
-            b.Targets.Length==1 && b.Stage is not (12 or 15 or 17 or 19 or 30));
+        bool splash=!protectedAdds && (hydnora || b.Stage is 1 or 3 or 4 or 10 or 13 or 16 or 20 or 21 or 23 or 26 or 28 or 31 ||
+            b.Targets.Length==1 && b.Stage is not (15 or 17 or 19 or 30));
         float distance=b.Distance(target);
         Intent? Try(int n)
         {
@@ -99,6 +103,7 @@ internal static class Burst
         }
         if (Try(90) is {} rose) return rose;
         if (splash && Try(60) is {} hammer) return hammer;
+        if (hydnora && splash && Try(97) is {} water) return water;
         return primary;
     }
 }

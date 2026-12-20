@@ -50,6 +50,25 @@ internal sealed class DungeonExit(Services s)
 
     internal enum State { Invalid, Busy, Ready, Zoning }
 
+    internal static unsafe bool Solo(Services s)
+    {
+        var finder=ContentsFinder.Instance();
+        var queue=finder==null ? null : finder->GetQueueInfo();
+        return queue!=null && !queue->PoppedContentIsMinimalIL &&
+            DutyLesson.Solo(queue->PoppedContentIsUnrestrictedParty,
+                queue->PoppedContentIsLevelSync || s.Player.IsLevelSynced,queue->PoppedContentIsExplorerMode,
+                s.Party.Length,s.Party.IsAlliance);
+    }
+
+    internal static unsafe bool ExactDirector(AzureSource source,uint territory,uint duty)
+    {
+        var framework=EventFramework.Instance();
+        var director=framework==null ? null : framework->GetInstanceContentDirector();
+        return director!=null && director->ContentId!=0 &&
+            director->InstanceContentType==InstanceContentType.Dungeon &&
+            Matches(source,territory,duty,EventFramework.GetContentFinderCondition(ContentType.Instance,director->ContentId));
+    }
+
     private unsafe State Inspect(AzureSource source,out string reason)
     {
         reason="Waiting for the dungeon transition.";
@@ -63,12 +82,8 @@ internal sealed class DungeonExit(Services s)
             !s.Condition.Any(BoundByDuty,BoundByDuty56,BoundByDuty95))
             return gate.Sent && duty==0 ? State.Zoning : State.Invalid;
 
-        var finder=ContentsFinder.Instance();
-        var queue=finder==null ? null : finder->GetQueueInfo();
         reason="Cannot confirm a solo unrestricted dungeon with sync disabled.";
-        if (queue==null || !DutyLesson.Solo(queue->PoppedContentIsUnrestrictedParty,
-            queue->PoppedContentIsLevelSync || s.Player.IsLevelSynced,queue->PoppedContentIsExplorerMode,
-            s.Party.Length,s.Party.IsAlliance)) return State.Invalid;
+        if (!Solo(s)) return State.Invalid;
 
         reason="Waiting for combat, casting and cutscenes to finish.";
         if (s.Condition.Any(InCombat,Casting,Casting87,WatchingCutscene,WatchingCutscene78,
@@ -82,9 +97,7 @@ internal sealed class DungeonExit(Services s)
         reason="Waiting for the current dungeon instance.";
         if (director==null || director->ContentId==0) return State.Busy;
         reason="The instance does not match the selected dungeon. Automatic exit cancelled.";
-        if (director->InstanceContentType!=InstanceContentType.Dungeon ||
-            !Matches(source,territory,duty,EventFramework.GetContentFinderCondition(ContentType.Instance,director->ContentId)))
-            return State.Invalid;
+        if (!ExactDirector(source,territory,duty)) return State.Invalid;
         reason="Waiting for the game to allow a normal dungeon exit.";
         return EventFramework.CanLeaveCurrentContent() ? State.Ready : State.Busy;
     }

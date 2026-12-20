@@ -38,9 +38,11 @@ internal static class StageEngageTests
         Check(lesson.Kind==Play.Wait && engage.Continue(b,lesson)==lesson && !engage.Moving,
             "a watched teacher takes priority over movement");
         engage.Reset();
-        Begin();
-        var burst=Burst.Choose(b with {Ready=[1,20]},attack);
-        Check(burst.Spell==20 && engage.Continue(b,burst)==burst && !engage.Moving,
+        var hydnora=plant with {BaseId=0x271B,Name="Hydnora",CurrentHp=50000,MaxHp=50000};
+        var bossFight=b with {Act=2,Enemies=[hydnora],Ready=[1,20]};
+        engage.Begin(bossFight,hydnora,1,26,false,"out of range (566)");
+        var burst=Burst.Choose(bossFight,Intent.Cast(1,hydnora,"Water Cannon"));
+        Check(burst.Spell==20 && engage.Continue(bossFight,burst)==burst && !engage.Moving,
             "an eligible burst action keeps priority");
         foreach (var next in new[]{Intent.Wait("Watching a teacher."),Intent.Wait("Reflect"),Intent.Face(new(90,90),"Gaze"),
             Intent.Move(new(108,112),"Dodge"),Intent.Cast(24,plant,"Interrupt"),Intent.Cast(58,null,"Heal"),

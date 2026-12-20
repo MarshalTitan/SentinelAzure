@@ -219,7 +219,11 @@ internal sealed partial class Feature
             lease.Release();
             if (readinessAt==0) readinessAt=now;
             status=wait??"Waiting for "+SentinelCore.SentinelActivityLease.CurrentOwner;
-            if (now-readinessAt>180000) EndRun("Readiness timed out. "+status,false);
+            bool waitingQueue=character.PrepareStages && character.AutomateStages &&
+                (q.Mode==RunMode.Stages || q.ContinueStages) ||
+                character.Preferences.RepeatDungeonsUntilLearned && character.Preferences.UseAutoDuty &&
+                q.Attempts.Keys.Any(id=>DungeonTeachers.All.Any(t=>t.Automatic && t.SourceId==id));
+            if (!waitingQueue && now-readinessAt>180000) EndRun("Readiness timed out. "+status,false);
             nextDecision=now+1000;
             return;
         }

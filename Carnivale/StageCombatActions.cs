@@ -19,7 +19,7 @@ internal sealed unsafe partial class StageCombat
         return true;
     }
 
-    private HuntResult Cast(Intent intent,Battle frame,IPlayerCharacter player,Progress p,ActionManager* am,long now)
+    private HuntResult Cast(Intent intent,Battle frame,IPlayerCharacter player,Progress p,ActionManager* am,long now,bool still)
     {
         int n=intent.Spell;
         if (n<=0 || !frame.Equipped.Contains(n) || !p.ActionIds.TryGetValue(n,out uint id) ||
@@ -99,6 +99,9 @@ internal sealed unsafe partial class StageCombat
                 return Approach(row.EffectRange+radius,false,$"outside {row.EffectRange}y area attack");
         }
         if (!enemy && !row.TargetArea && point is {} aim) Face(am,player,aim);
+        bool hardcast=StageMotion.NeedsStop(row.Cast100ms) &&
+            ActionManager.GetAdjustedCastTime(ActionType.Action,adjusted)!=0;
+        if (hardcast && !still) return Running($"Stopping before casting #{n}.");
         uint status=am->GetActionStatus(ActionType.Action,id,targetId);
         if (enemy && StageEngage.TooFar(status))
             return Approach(range+target!.HitboxRadius,false,$"out of range ({status})");
@@ -108,6 +111,7 @@ internal sealed unsafe partial class StageCombat
             : am->UseAction(ActionType.Action,id,targetId);
         if (!accepted) return Denied("The game rejected the action request.");
         engage.Reset();
+        defense.Requested(hardcast,now);
         requested=id;
         requestedNumber=n;
         lastRequest=lastUse[n]=now;

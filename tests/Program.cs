@@ -45,6 +45,7 @@ internal static class Program
         BurstTests.Run();
         ExitTests.Run();
         ArenaTests.Run();
+        ArenaRecoveryTests.Run();
         StageCombatTests.Run();
         EarlyActTests.Run();
         MiddleActTests.Run();
@@ -66,6 +67,7 @@ internal static class Program
         TeacherEncounterTests.Run();
         FieldCombatTests.Run();
         StageEngageTests.Run();
+        StageMotionTests.Run();
         SoloSetTests.Run();
         ProgressionTests.Run();
         var p=Sample();

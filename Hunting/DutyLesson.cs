@@ -15,6 +15,7 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
 {
     private const uint MindBlast=987,Glower=45743;
     private readonly Hunter controller=new(s);
+    private readonly StageMotion motion=new();
     private ulong owner,bossId;
     private uint dutyId,sequence;
     private bool observed,engaged,completed,watching,approaching;
@@ -104,6 +105,7 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
     }
     internal void Stop()
     {
+        motion.Reset();
         try { Halt(); }
         catch (Exception e) { s.Log.Warning(e,"Could not confirm the end of dungeon movement."); }
         if (watching) s.Duty.DutyCompleted-=OnCompleted;
@@ -231,14 +233,17 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
         if (ui->WeaponState.AutoAttackState.Get())
             return ui->WeaponState.AutoAttackState.Set(false) ? Wait("Disabling auto-attack.") :
                 Pause("Disable auto-attack before learning this spell.");
+        bool stable=motion.Sample(player.Position,now,destination.HasValue || query!=null ||
+            s.Condition.Any(BeingMoved,Jumping,Jumping61));
         if (Avoid(player.Position,boss,now) is {} movement) return movement;
-        if (now<nextAction || s.Condition[Casting] || am->ActionQueued || am->AnimationLock>0)
+        if (now<nextAction || player.IsCasting || s.Condition[Casting] || am->ActionQueued || am->AnimationLock>0)
             return Wait($"Fighting {source.Enemy}. Checking the next cast.");
 
         bool Cast(uint id,IBattleNpc? enemy=null)
         {
             ulong target=enemy?.GameObjectId ?? player.GameObjectId;
-            if (id==0 || id!=HuntRules.Addle && !am->BlueMageActions.Contains(id)) return false;
+            if (id==0 || id!=HuntRules.Addle && !am->BlueMageActions.Contains(id) ||
+                !DungeonCombat.CanCast(s,id,stable)) return false;
             if (enemy!=null)
             {
                 var adjusted=am->GetAdjustedActionId(id);
@@ -255,12 +260,20 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
             nextAction=now+2300;
             return true;
         }
+        bool Shoot(IBattleNpc target,bool add)
+        {
+            if (!add && !observed) return false;
+            if (!add && player.CurrentMp>=1400 && Cast(DungeonCombat.ActionId(100),target)) return true;
+            int spell=TeacherWatch.Shot(p.Equipped,player.CurrentMp,add && target.IsCasting && target.IsCastInterruptible);
+            return spell!=1 && Cast(DungeonCombat.ActionId(spell),target) || Cast(HuntRules.WaterCannon,target);
+        }
         int hp=(int)(player.CurrentHp*100L/Math.Max(1u,player.MaxHp));
         if (hp<63)
         {
             foreach (int n in new[]{58,108,13})
                 if (Cast(p.ActionIds.GetValueOrDefault(n))) return Wait("Restoring HP.");
-            if (hp<32) return Pause("Low HP without a usable heal. Take control.");
+            if (hp<32 && !stable) return Wait("Stopping to heal.");
+            if (hp<32 && p.Equipped.Overlaps([58,108,13])) return Wait("Waiting for a safe heal.");
         }
         if (!s.Condition[InCombat])
         {
@@ -272,15 +285,15 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
         if (adds.Length>0)
         {
             if (Approach(player.Position,adds[0].Position,23,now) is {} move) return move;
-            return Cast(HuntRules.WaterCannon,adds[0]) ? Wait("Clearing Galvanth's adds.") :
+            return Shoot(adds[0],true) ? Wait("Clearing Galvanth's adds.") :
                 Wait("Move within casting range of the remaining adds.");
         }
         if (!boss.IsTargetable) return Wait("Waiting for the boss to become targetable.");
         if (observed)
         {
             if (Approach(player.Position,boss.Position,23,now) is {} move) return move;
-            return Cast(HuntRules.WaterCannon,boss) ?
-                Wait($"Confirmed {plan.Spell.Name}. Finishing the boss.") : Wait("Move within Water Cannon range.");
+            return Shoot(boss,false) ?
+                Wait($"Confirmed {plan.Spell.Name}. Finishing the boss.") : Wait("Checking range and the next single-target spell.");
         }
         if (dutyId==2 && !boss.IsCasting)
         {
