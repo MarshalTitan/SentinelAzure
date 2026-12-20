@@ -1,13 +1,18 @@
 using System.Globalization;
 using Dalamud.Game.ClientState.Conditions;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using Lumina.Excel.Sheets;
+using NativeUI = FFXIVClientStructs.FFXIV.Client.Game.UI.UIState;
+using GearsetFlag = FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureGearsetModule.GearsetFlag;
+using GearItemFlag = FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureGearsetModule.GearsetItemFlag;
+using static Dalamud.Game.ClientState.Conditions.ConditionFlag;
 
 namespace SentinelAzure;
 
 // The queue owns the Sentinel activity lease. Only one named quest is delegated
-// per request. No movement, target selection or combat inputs are sent here.
-internal sealed class QuestBridge(Services services)
+// per request. Questionable owns all quest movement, targeting and combat.
+internal sealed unsafe class QuestBridge(Services services)
 {
     internal uint QuestId { get; private set; }
     internal bool Active => QuestId != 0;
@@ -17,13 +22,75 @@ internal sealed class QuestBridge(Services services)
     private uint territory;
     private long started, changed, idleSince, lastPoll;
     private bool confirmed;
+    private ulong changingJob;
+    private long changeDeadline,settleDeadline;
+    private AozAction? water;
 
     // Questionable uses short numeric IDs, while Excel rows include 0x10000.
     // Never truncate another content type into the job quest list.
-    internal static uint ShortId(uint id)
+    internal static uint ShortId(uint id) => QuestRules.ShortId(id);
+
+    private bool Busy => services.Condition.Any(InCombat,BoundByDuty,BoundByDuty56,BoundByDuty95,LoggingOut,
+        Casting,Mounted,InFlight,Occupied,OccupiedInEvent,OccupiedInQuestEvent,OccupiedInCutSceneEvent,
+        WatchingCutscene,WatchingCutscene78,TradeOpen,BeingMoved,MountOrOrnamentTransition) ||
+        services.Gui.GetAddonByName("SelectYesno").IsVisible ||
+        services.Gui.GetAddonByName("ContentsFinderConfirm").IsVisible;
+
+    // No writes to saved gearsets. Prefer an intact BLU set with the best
+    // saved item level, and wait for the actual class/job change.
+    internal HuntResult EnsureBlue(long now)
     {
-        if (id >= 0x10000) id -= 0x10000;
-        return id is >=3192 and <=3199 or >=3732 and <=3737 or >=3989 and <=3994 or >=4773 and <=4778 ? id : 0;
+        if (Active || !services.Framework.IsInFrameworkUpdateThread || !services.Client.IsLoggedIn ||
+            !services.Player.IsLoaded || services.Player.ContentId==0 || services.Client.IsPvP || Zoning ||
+            services.Objects.LocalPlayer is not {IsDead:false} ||
+            changingJob!=0 && changingJob!=services.Player.ContentId)
+            return new(Activity.Paused,"Wait for the original character before changing jobs.");
+        if (services.Player.ClassJob.RowId==QuestRules.Blue)
+        {
+            changingJob=0;
+            settleDeadline=0;
+            return new(Activity.Learned,"Blue Mage equipped.");
+        }
+        if (changingJob!=0)
+        {
+            if (now<changeDeadline) return new(Activity.Running,"Waiting for the Blue Mage gearset.");
+            changingJob=0;
+            return new(Activity.Paused,"Blue Mage switch not confirmed. Check the gearset and any prompts.");
+        }
+        if (!services.Unlock.IsQuestCompleted(services.Data.GetExcelSheet<Quest>().GetRow(QuestRules.Unlock)))
+            return new(Activity.Blocked,"Finish Out of the Blue before changing jobs.");
+        // The unlock flag can arrive while the final quest scene is still
+        // closing. Give the game time to return control before equipping.
+        if (Busy)
+        {
+            if (settleDeadline==0) settleDeadline=now+30000;
+            return now<settleDeadline ? new(Activity.Running,"Waiting for control before equipping Blue Mage.") :
+                new(Activity.Paused,"Finish current interactions before changing to Blue Mage.");
+        }
+        settleDeadline=0;
+        if (Available && Read<bool>("IsRunning"))
+            return new(Activity.Paused,"Finish the active Questionable route before changing jobs.");
+        var module=RaptureGearsetModule.Instance();
+        if (module==null) return new(Activity.Paused,"Gearsets are unavailable.");
+        var sets=new List<(int,uint,int,bool)>();
+        for (int i=0;i<module->Entries.Length;i++)
+        {
+            if (!module->IsValidGearset(i)) continue;
+            var gear=module->GetGearset(i);
+            if (gear==null || gear->ClassJob!=QuestRules.Blue || (gear->Flags&GearsetFlag.Exists)==0) continue;
+            bool missing=(gear->Flags&GearsetFlag.MainHandMissing)!=0 || gear->Items[0].ItemId==0;
+            foreach (var item in gear->Items) missing|=(item.Flags&GearItemFlag.ItemMissing)!=0;
+            sets.Add((i,gear->ClassJob,gear->ItemLevel,missing));
+        }
+        int best=QuestRules.BestSet(sets);
+        if (best<0) return sets.Count==0
+            ? new(Activity.Unavailable,"No saved Blue Mage gearset. Use the starter quest or equip Blue Mage.")
+            : new(Activity.Paused,"Check the items missing from your saved Blue Mage gearset.");
+        if (module->EquipGearset(best)<0)
+            return new(Activity.Paused,"The game declined the Blue Mage gearset. Check your equipment.");
+        changingJob=services.Player.ContentId;
+        changeDeadline=now+12000;
+        return new(Activity.Running,$"Equipping Blue Mage gearset {best+1}.");
     }
 
     private T Read<T>(string name) => services.Pi.GetIpcSubscriber<T>("Questionable."+name).InvokeFunc();
@@ -40,28 +107,35 @@ internal sealed class QuestBridge(Services services)
         if (shortId == 0) return new(Activity.Unavailable,"No reviewed Blue Mage quest route for this ID.");
         try
         {
-            if (!services.Client.IsLoggedIn || !services.Player.IsLoaded || services.Player.ContentId==0 ||
+            if (!services.Framework.IsInFrameworkUpdateThread || !services.Client.IsLoggedIn ||
+                !services.Player.IsLoaded || services.Player.ContentId==0 ||
                 services.Client.IsPvP || Zoning || services.Condition[ConditionFlag.InCombat] ||
                 services.Condition[ConditionFlag.BoundByDuty] || services.Condition[ConditionFlag.BoundByDuty56] ||
-                services.Condition[ConditionFlag.LoggingOut] || services.Objects.LocalPlayer is not {IsDead:false})
+                services.Condition[ConditionFlag.BoundByDuty95] || services.Condition[ConditionFlag.LoggingOut] ||
+                services.Objects.LocalPlayer is not {IsDead:false})
                 return new(Activity.Blocked,"Start the quest outside combat and duties.");
             if (services.Data.GetExcelSheet<Quest>().GetRowOrDefault(0x10000u+shortId) is not { } row)
                 return new(Activity.Unavailable,"Quest data unavailable.");
             if (services.Unlock.IsQuestCompleted(row)) return new(Activity.Learned,"Quest already complete.");
-            if (shortId != 3192 && services.Player.ClassJob.RowId != 36)
-                return new(Activity.Blocked,"Switch to Blue Mage for this quest.");
             if (!Available) return new(Activity.Unavailable,"Load a compatible Questionable build for quest automation.");
             if (Read<bool>("IsRunning")) return new(Activity.Blocked,"Questionable is already running.");
             string target = shortId.ToString(CultureInfo.InvariantCulture);
-            if (!Request("IsQuestAccepted", target) && !Request("IsReadyToAcceptQuest", target))
-                return new(Activity.Blocked,"Quest locked. Check job level, prerequisite spells and previous quests.");
+            bool accepted=Request("IsQuestAccepted",target);
+            if (CheckStart(row,accepted) is {} blocker) return new(Activity.Blocked,blocker);
+            if (!accepted && !Request("IsReadyToAcceptQuest", target))
+            {
+                var (_,reason)=services.Pi.GetIpcSubscriber<string,(bool,string)>("Questionable.IsQuestLockedReason")
+                    .InvokeFunc(target);
+                return new(Activity.Blocked,string.IsNullOrWhiteSpace(reason)
+                    ? "Questionable cannot start this quest. Check the quest path and requirements." : reason);
+            }
             _ = Read<string?>("GetCurrentQuestId");
             sequence=QuestManager.GetQuestSequence(shortId);
             territory=services.Client.TerritoryType;
             character=services.Player.ContentId;
             if (!Request("StartSingleQuest", target))
                 return new(Activity.Unavailable,"Questionable did not accept this quest. Check the installed quest paths.");
-            QuestId=id;
+            QuestId=row.RowId;
             key=target;
             started=changed=Environment.TickCount64;
             idleSince=lastPoll=0;
@@ -69,6 +143,61 @@ internal sealed class QuestBridge(Services services)
             return new(Activity.Running,$"Waiting for Questionable to begin quest {key}.");
         }
         catch (Exception) { return new(Activity.Paused,"Cannot verify the quest handoff. Check Questionable before retrying."); }
+    }
+
+    private string? CheckStart(Quest quest,bool accepted)
+    {
+        var data=services.Data;
+        bool starter=quest.RowId==QuestRules.Starter && !accepted;
+        if (quest.RowId!=QuestRules.Unlock && !starter && services.Player.ClassJob.RowId!=QuestRules.Blue)
+            return "Switch to Blue Mage for this quest.";
+        if (QuestRules.MissingPredecessor(quest,services.Unlock.IsQuestCompleted,false) is {} missing)
+            return missing;
+        int level=quest.RowId==QuestRules.Unlock ? services.Player.Level :
+            Math.Max(starter ? 1 : 0,(int)services.Player.GetClassJobLevel(data.GetExcelSheet<ClassJob>().GetRow(36)));
+        if (QuestRules.CheckLevel(quest.RowId,level,quest.ClassJobLevel[0],
+            services.Player.ClassJob.ValueNullable is {Role:>0}) is {} low) return low;
+        foreach (var required in quest.InstanceContent)
+            if (required.RowId!=0 && !NativeUI.IsInstanceContentCompleted(required.RowId))
+                return $"Clear Masked Carnivale stage {QuestRules.Stage(quest)} first.";
+        var actions=data.GetExcelSheet<AozAction>();
+        foreach (var info in data.GetExcelSheet<AozActionTransient>())
+        {
+            if (info.Number==1) water=actions.GetRow(info.RowId);
+            if (info.RequiredForQuest.RowId==quest.RowId && !services.Unlock.IsAozActionUnlocked(actions.GetRow(info.RowId)))
+                return $"Learn spell #{info.Number} before starting this quest.";
+        }
+        if (!starter) return null;
+
+        // Questionable's 3193 path equips the unlock rewards, creates a new
+        // set, then updates it. Never start without a free slot or weapon.
+        var module=RaptureGearsetModule.Instance();
+        var inv=InventoryManager.Instance();
+        if (module==null || !QuestRules.HasFreeSlot(module->FirstEmptyGearsetSlot(),module->Entries.Length))
+            return "Free a gearset slot before starting Blue Leading the Blue.";
+        if (inv==null || services.Player.ClassJob.RowId!=QuestRules.Blue &&
+            inv->GetInventoryItemCount(22746,false,false,true)==0)
+            return "Equip your Rainmaker or return it to your inventory for Blue Leading the Blue.";
+        if (inv->GetInventoryItemCount(24587,false,false,false)>0 && inv->GetEmptySlotsInBag()<5)
+            return "Make five inventory slots available for the True Blue Attire Coffer.";
+        return null;
+    }
+
+    // Quest 3193 asks Questionable to cast Water Cannon. On first unlock the
+    // spell is learned but may not yet occupy one of the 24 active slots.
+    private HuntResult? PrepareWaterCannon()
+    {
+        if (QuestId!=QuestRules.Starter || sequence!=1 || services.Player.ClassJob.RowId!=QuestRules.Blue ||
+            Busy || water is not {} spell || !services.Unlock.IsAozActionUnlocked(spell)) return null;
+        var manager=ActionManager.Instance();
+        if (manager==null || manager->AnimationLock>0 || manager->BlueMageActions.Contains(spell.Action.RowId)) return null;
+        var target=QuestRules.WithWaterCannon(manager->BlueMageActions.ToArray(),spell.Action.RowId);
+        if (target.Length==24)
+        {
+            fixed (uint* ids=target) manager->SetBlueMageActions(ids);
+            if (manager->BlueMageActions.SequenceEqual(target)) return null;
+        }
+        return End(Activity.Paused,"Equip Water Cannon in a free Blue Magic slot and resume.",true);
     }
 
     internal HuntResult Tick()
@@ -107,6 +236,7 @@ internal sealed class QuestBridge(Services services)
                     sequence=next;
                     territory=services.Client.TerritoryType;
                 }
+                if (PrepareWaterCannon() is {} result) return result;
             }
             else if (confirmed && running && !string.IsNullOrEmpty(current))
                 return End(Activity.Paused,"Questionable switched quests. Azure released control.",false);
@@ -139,6 +269,8 @@ internal sealed class QuestBridge(Services services)
 
     internal void Stop()
     {
+        changingJob=0;
+        settleDeadline=0;
         if (!Active) return;
         // Questionable.Stop is global. Never interrupt a different quest.
         try

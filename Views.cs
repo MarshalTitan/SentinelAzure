@@ -190,12 +190,21 @@ internal sealed partial class Feature
     private void LevelPage(ObsidianCanvas c)
     {
         float y=Header(c,"Leveling",$"Blue Mage {progress.Level} / {progress.MaxLevel} · Item level {progress.ItemLevel}");
-        y=Note(c,y,"Hunt missing field spells near your level. The route updates as your level changes. Repeated experience grinding and obtaining rewards from the NPC are manual.");
+        y=Note(c,y,"Level and learn hunts spell sources and repeats solo field battles for experience. Job quests uses Questionable. Azure checks quest levels, required spells and Carnivale clears. Leave other rotations off.");
         float w=(c.Width-16)/3;
         if (c.Button("level","Level and learn",0,y,w,35,ObsidianIcon.Play,Mint)) Start(RunMode.Leveling,[]);
         if (c.Button("quests","Job quests",w+8,y,w,35,ObsidianIcon.List)) Start(RunMode.Quests,[]);
         if (c.Button("totem","Use held totems",2*w+16,y,w,35,ObsidianIcon.Book)) Start(RunMode.Totems,[]);
-        y=Section(c,y+43,"Nearby levels · suggested hunts");
+        y=Section(c,y+43,"Solo leveling · field camps");
+        y=Note(c,y,"Azure checks actual enemy levels and experience gains. Use vnavmesh for movement and Lifestream for travel. Equipment upgrades and story unlocks can still require your help.");
+        if (services!=null && progress.Valid && progress.OnBlue && progress.Level<progress.MaxLevel &&
+            LevelRoutes.Choose(progress.Level,progress.Territory,progress.MapPosition,progress.TeleportGil,character.Teleport,character.FareLimit,_=>true) is {} camp)
+        {
+            var foe=services.Data.GetExcelSheet<Lumina.Excel.Sheets.BNpcName>().GetRowOrDefault(camp.Enemy);
+            var map=services.Data.GetExcelSheet<Lumina.Excel.Sheets.TerritoryType>().GetRowOrDefault(camp.Zone);
+            y=Note(c,y,$"Suggested · {foe?.Singular.ExtractText()} · {map?.PlaceName.Value.Name.ExtractText()} ({camp.X:0.0}, {camp.Y:0.0})",Mint);
+        }
+        y=Section(c,y,"Nearby levels · suggested hunts");
         var picks=Objectives.Plan(Context,character,new() {Mode=RunMode.Leveling},Goal.Level,null,false);
         if (picks.Length==0) y=Note(c,y,"No missing field spells within the current level band.");
         foreach (var item in picks.Take(8)) y=Note(c,y,$"Lv. {item.Pick.Source.Level} · {item.Pick.Source.Enemy} · {item.Pick.Source.Location} · #{item.Spell.Number} {item.Spell.Name}");

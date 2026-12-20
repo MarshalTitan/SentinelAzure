@@ -1,15 +1,15 @@
 # Sentinel Azure
 
-Sentinel Azure is a standalone Blue Mage progression plugin for Dalamud API 15. Install it from the [Sentinel repository](https://raw.githubusercontent.com/MarshalTitan/Sentinel/main/repo.json), equip Blue Mage and open `/sazure`. The [testing matrix](TEST_MATRIX.md) distinguishes supervised automation from guidance. Live acceptance is pending.
+Sentinel Azure is a standalone Blue Mage progression plugin for Dalamud API 15. Install it from the [Sentinel repository](https://raw.githubusercontent.com/MarshalTitan/Sentinel/main/repo.json) and open `/sazure`. Version 0.1.0.3 adds ordinary clear attempts for all 32 Masked Carnivale stages, solo field leveling and help with two dungeon bosses. Supervise runs. The [testing matrix](TEST_MATRIX.md) lists the live checks still needed.
 
 ## First run
 
-1. Open **Plugins** and test connections. Use **vnavmesh** for routes and **Lifestream** for automatic teleports. **Questionable** is optional for supported job quests. The spellbook and guides work independently.
+1. Open **Plugins** and test connections. Install **vnavmesh** for automatic movement in the field and arena. Add **Lifestream** for teleports and **Questionable** for supported job quests. The spellbook and guides work independently.
 2. Start outside duties and parties. Dismiss your companion, stop navigation and turn off auto-targeting and other combat rotations. Unload BossMod Reborn for field learning if exclusive control cannot be confirmed.
 3. Check **Dashboard**. Turn on Lifestream travel and approve the gil limit **per trip** if you want paid teleports. Both start off. To feed Goals and Reset, enable local progress sharing. **Settings** lets you change the limit and retry allowance. The defaults are 1,000 gil per approved trip, five attempts per source and no group content. The Queue page controls goal priority and spell-set recovery.
 4. In **Spellbook**, search by spell, number, zone, enemy or ability. Open **Sources** for the recommended method, alternatives, requirements and estimated time. **Prefer** pins a source for this character. A pinned manual source takes precedence over an automatic route. Unpin it to restore normal ranking.
 5. Try a single nearby **Auto** spell first. Supervise the pull and avoid hazards. Azure waits for the enemy's action response or effect before trying to finish the fight. Check the learned spell in game. Use **Spell Farming** for a selection, open-world objectives or all obtainable spells.
-6. **Complete Blue Mage** reassesses progress between tasks. It can run an uncleared Stage 11 when it reaches that objective. Other stages offer guidance. The tracker identifies the current step. Stop or pause before giving another plugin control.
+6. **Complete Blue Mage** follows the priorities on **Automation Queue**. When it reaches the Carnivale it continues through ready stages, checks for missing prerequisites and returns to the remaining goals. Watch the tracker and pause before giving another plugin control. A new queue replaces a paused one.
 
 | Command | Action |
 | --- | --- |
@@ -24,22 +24,42 @@ The default order starts with Whalaqee totems, regular field enemies, conditiona
 
 The planner groups compatible spells in a region or duty, then orders field stops by map distance. Automatic runs select executable methods and replan after each result. A temporary failure defers that source for three minutes. Other work can continue during that interval. After the attempt cap, use **Reset limits and retry** on the paused queue to try again. With alternatives disabled, Azure stays with the initially attempted or pinned method. The same ranking is used for job quest gates, required stage spells and weekly or achievement prep.
 
+With automatic field sets enabled, Azure can hunt missing prerequisite spells before returning to a selected target. For example, the Abalathian Wamoura route for **#73 Exuviation** needs Sticky Tongue and either Flying Sardine or Missile. Azure checks for a nearby ally the Wamoura can heal. If either prerequisite is unavailable or the pair cannot be found, check the tracker and source alternatives.
+
 [Source data and exceptions](Data/SOURCES.md) covers 488 records for 124 spells. The live spellbook supplies names, icons, ranks and learned flags. A new unindexed spell receives a native location hint when possible and requires a reviewed route for automation.
 
-## Masked Carnivale Stage 11
+## Masked Carnivale
 
-For a first clear, open **Masked Carnivale**, select **11** and choose **Run stage 11**. **Complete Blue Mage** and saved stage selections use the same controller. Both stage preparation and Stage 11 automation default to on under **Settings**. Login and opening a guide never start the controller.
+Equip Blue Mage, unlock the Carnivale, leave your party and close the in-game briefing before starting. In **Settings**, enable **Prepare Masked Carnivale stages** and **Automate all 32 stages, including entry and combat**. Both default to on for new characters. An earlier Stage 11 opt-out carries forward. Leave competing movement, targeting and combat controls off. Azure handles registration and combat itself. AutoDuty and Questionable are unnecessary for stages.
 
-Azure prepares a learned set, walks to the Celestium Attendant with vnavmesh, checks the localized stage title, registers and accepts only the matching invitation. Travel from outside Ul'dah uses the existing Lifestream permission and fare cap. Leave other combat rotations, AI and automatic targeting off. Neither Questionable nor AutoDuty is required.
+On **Masked Carnivale**, selecting a number opens its strategy, spell requirements and **Stage settings**. Choose a start button when ready to play.
 
-If you entered Stage 11 yourself, start or resume the relevant queue inside it. Azure checks the actual duty first and uses your equipped spells. Bring Hydro Pull, Sonic Boom or Water Cannon, or pair Sticky Tongue with Alpine Draft or The Ram's Voice. Azure uses the [Stage 11 mechanics](https://mage.blue/masked-carnivale/stages/11/) to group gas bombs and interrupt urgent casts in both acts.
+| Button | What starts immediately |
+| --- | --- |
+| **Queue uncleared** | All stages the game reports as incomplete, starting with the lowest ready number. **Queue uncleared stages** on Automation Queue does the same. |
+| **Run from stage N** | All incomplete stages, starting at N and wrapping to earlier numbers. For example, start at 11 to try 11 first, then 12 onward, then earlier gaps. |
+| **Queue selected** | Only the incomplete stages you marked with **Add to selection**. To try just Stage 11, clear the selection, add 11 and press **Queue selected (1)**. |
 
-The controller waits for results, requests a single exit when safe and advances only after the game reports the clear back outside. An unexpected queue, defeat, stalled action or missing confirmation pauses the run. Check the tracker and History before resuming. Pausing stops Azure's movement and actions. A previously accepted teleport or registration may finish. Verify live behavior under supervision.
+Azure defers locked stages, level requirements, missing spells and incompatible sets. See **Deferred stages** on Automation Queue for the reason. When no selected stage is ready, Azure looks for supported sources for missing spells. Check **Stage settings** for required or excluded spells and rank limits if a set cannot be built. Resolve manual prerequisites and press **Resume**.
+
+Azure prepares one spell set for the entire stage, travels to the Celestium Attendant in Ul'dah, checks the localized stage title and accepts only a matching invitation. If paid travel is off, start in the Steps of Thal. To resume an uncleared stage you entered manually, use a queue that includes it and equip the required set before entering. Azure verifies the duty and keeps the current slots inside.
+
+For **Stage 11**, bring Hydro Pull, Sonic Boom or Water Cannon, or pair Sticky Tongue with Alpine Draft or The Ram's Voice. Azure handles both bomb waves and tracks Fulmination. For other stages, the route can use optional burst spells and Loom under Heavy or Bind when the mechanic permits.
+
+After a verified clear, Azure requests **Exit** once, including when the combat indicator lingers over the results. It checks for the clear outside before continuing. A defeat, uncertain result or stalled action pauses the run. Follow the tracker, leave the completed duty manually if prompted, then resume. A previously accepted teleport or registration may finish after pausing. Spell farming can revisit a cleared stage for a missing spell. Only a spellbook unlock counts as a learn.
+
+For encounter details see [Auric's guide](https://astralflamesblog.wordpress.com/aurics-guide-to-the-masked-carnivale/), [Grimm's guide](https://docs.google.com/document/d/1kSSa-ddcEZ1UEJIs8oIYq6FlFeqOjmo5rLNdTSADcMo/edit?tab=t.0) and the [stage-by-stage reference](docs/Integrations.md#masked-carnivale-coverage).
+
+## Leveling and job quests
+
+- On **Leveling**, choose **Level and learn** for nearby spell hunts and repeat solo field battles. Equip Water Cannon, check your gear and unlock travel to suitable areas. Azure checks actual enemy levels and experience gains. Equipment upgrades and story unlocks may require your help.
+- Choose **Job quests** to run supported steps through Questionable. Azure checks required levels, spells and stage clears and can switch to a saved Blue Mage gearset. For **Blue Leading the Blue**, keep the Rainmaker available and leave one gearset slot and five inventory slots free. The starter path may open the job coffer, equip its gear and create a set. Check the tracker for manual steps.
+- For **#41 Mind Blast** from Galvanth the Dominator in the Tam-Tara Deepcroft or **#10 Glower** from Coincounter in the Aurum Vale, enable **Allow Dungeon Farming**. When Azure selects that source, equip Water Cannon and enter **solo, unrestricted, with level sync off**. Handle travel, earlier fights and keys yourself. Clear nearby enemies and approach within 22 yalms. Azure can assist with the teaching fight. Watch for a request to lower Galvanth's HP gently. Check the spellbook and leave manually. Other dungeon bosses, trials and raids require manual combat.
 
 ## Guided objectives
 
-- **Job quests and totems** are on Leveling. Open Achievements to populate unlock flags. Talk to Wayward Gaheel Ja, open the totem list and scroll to the free reward. Claim appears only when the seller, unlocked reward, visible row, price, inventory space and quantity match. Confirm manually and close the shop before using held totems. The game must confirm learning.
-- **Masked Carnivale** includes 32 strategy cards and 60 acts. Configure required and excluded spells and maximum rank by stage. Azure can acquire supported prerequisites and equip a set. Guided runs allow optional return travel to Ul'dah and require you to enter, fight and leave. Azure watches for the actual clear or award before advancing.
+- **Totems** are on Leveling. Open Achievements to populate unlock flags. Talk to Wayward Gaheel Ja, open the totem list and scroll to the free reward. Claim appears only when the seller, unlocked reward, visible row, price, inventory space and quantity match. Confirm manually and close the shop before using held totems. The game must confirm learning.
+- **Weekly and achievement fights** stay guided. For guided ordinary stages, keep stage preparation on and turn off stage automation. Azure can prepare spells and optionally return to Ul'dah. Enter, fight and leave manually. The game must confirm the specific award.
 - **Weekly Challenges** need the in-game briefing open for at least three seconds. Reopen after a fight to verify credit. You can schedule one preparation run this session. Changing character, logging out or stopping cancels the timer. Busy periods and imminent Scheduler reservations skip it.
 - **Achievements and Log** distinguish unknown and incomplete. Open the in-game Achievements list for current flags. Blue Mage Log credit requires checking the native Log. A regular duty clear cannot prove the party met its conditions.
 - **Spell sets** use at most 24 learned spells. The original slot order is saved before changes. Azure attempts restoration at stop or pause, preserving recovery data if the game is busy. A manual slot change prevents an overwrite. Manual preview sets stay equipped until restored or the plugin unloads.

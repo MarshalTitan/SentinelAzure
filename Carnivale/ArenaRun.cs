@@ -12,11 +12,14 @@ internal readonly record struct ArenaObservation(
 internal sealed class ArenaFlow
 {
     private bool seen, result;
+    private int stage;
     private long verifySince, returnedAt, started, insideAt;
     internal bool Seen=>seen;
+    internal bool Result=>result;
 
-    internal void Begin(long now)
+    internal void Begin(int number,long now)
     {
+        stage=number;
         started=now;
         seen=result=false;
         insideAt=verifySince=returnedAt=0;
@@ -32,7 +35,7 @@ internal sealed class ArenaFlow
             {
                 if (verifySince==0) verifySince=now;
                 return now-verifySince>=15000
-                    ? (ArenaStep.Pause,"Cannot verify Stage 11. No combat or exit commands sent.")
+                    ? (ArenaStep.Pause,$"Cannot verify Stage {stage}. No combat or exit commands sent.")
                     : (ArenaStep.VerifyIdentity,"Verifying the active Masked Carnivale stage.");
             }
             verifySince=0;
@@ -41,7 +44,7 @@ internal sealed class ArenaFlow
                 return (ArenaStep.Pause,"Stage timed out. Review the duty before resuming.");
             result|=o.Result || o.VerifiedClear;
             return result ? (ArenaStep.Results,"Clear detected. Waiting for the results.")
-                          : (ArenaStep.Fight,"Stage 11 confirmed.");
+                          : (ArenaStep.Fight,$"Stage {stage} confirmed.");
         }
         if (o.InDuty)
         {
@@ -51,24 +54,29 @@ internal sealed class ArenaFlow
                 ? (ArenaStep.VerifyIdentity,"Waiting for the instance transition.")
                 : (ArenaStep.Pause,"A different duty is active. Check the selected stage.");
         }
+        if (o.Combat && seen && result)
+        {
+            if (returnedAt==0) returnedAt=now;
+            if (now-returnedAt<10000) return (ArenaStep.VerifyClear,"Waiting for combat flags to reset after leaving the arena.");
+        }
         if (o.Combat) return (ArenaStep.Pause,"Resolve unexpected combat before continuing.");
-        if (o.VerifiedClear) return (ArenaStep.Complete,"Stage 11 clear verified.");
+        if (o.VerifiedClear) return (ArenaStep.Complete,$"Stage {stage} clear verified.");
         if (seen)
         {
             if (returnedAt==0) returnedAt=now;
             return now-returnedAt>=30000
-                ? (ArenaStep.Pause,"Stage 11 was left without a confirmed clear. Resume to retry.")
-                : (ArenaStep.VerifyClear,"Checking Stage 11 completion after leaving the arena.");
+                ? (ArenaStep.Pause,$"Stage {stage} was left without a confirmed clear. Resume to retry.")
+                : (ArenaStep.VerifyClear,$"Checking Stage {stage} completion after leaving the arena.");
         }
         if (now-started>=600000) return (ArenaStep.Pause,"Carnivale entry timed out. Check the attendant and resume.");
-        return o.AtAttendant || o.Pending ? (ArenaStep.Register,"Registering for Stage 11.")
+        return o.AtAttendant || o.Pending ? (ArenaStep.Register,$"Registering for Stage {stage}.")
                                           : (ArenaStep.Approach,"Approaching the Celestium Attendant.");
     }
 
-    internal static bool Requested(WorkOrder order,Character journal,Progress p) =>
-        journal.PrepareStages && journal.AutomateStage11 && p.Valid && p.OnBlue &&
-        p.StagesAvailable && p.Stages.Any(o=>o.Id==11 && o.Done==false) &&
-        (order.Mode==RunMode.Complete || order.Mode==RunMode.Stages && order.Targets.Contains(11));
+    internal static bool Requested(WorkOrder order,Character journal,Progress p,int stage) =>
+        stage is >=1 and <=32 && journal.PrepareStages && journal.AutomateStages && p.Valid && p.OnBlue &&
+        p.StagesAvailable && p.Stages.Any(o=>o.Id==stage && o.Done==false) &&
+        (order.Mode==RunMode.Complete || order.Mode==RunMode.Stages && order.Targets.Contains(stage));
 }
 
 internal sealed class ArenaRun(Services s) : IDisposable
@@ -77,6 +85,11 @@ internal sealed class ArenaRun(Services s) : IDisposable
     private readonly Approach approach=new(s);
     private readonly CarnivaleEntry registration=new(s);
     private readonly Bombs bombs=new(s);
+    private readonly StageCombat combat=new(s);
+    private int stage;
+    private bool repeat;
+    private PlannedSpell? lesson;
+    private long identificationSince;
     private readonly CarnivaleExit exit=new(s);
     private readonly ArenaFlow flow=new();
     private bool near, cleared, armed;
@@ -84,31 +97,44 @@ internal sealed class ArenaRun(Services s) : IDisposable
     private ulong owner;
     internal ArenaStep? Step {get; private set;}
     internal bool Active=>armed;
-    internal int Act=>bombs.ActNumber;
+    internal int Act=>stage==11?bombs.ActNumber:combat.Act;
 
-    internal void Begin(ulong id,long now)
+    internal int CurrentStage()
+    {
+        identificationSince=identificationSince==0?Environment.TickCount64:identificationSince;
+        for (int n=1;n<=32;n++)
+            if (identity.Matches(n)) return n;
+        return Environment.TickCount64-identificationSince>=15000 ? -1 : 0;
+    }
+
+    internal void Begin(ulong id,int number,bool alreadyCleared,long now,PlannedSpell? spell=null)
     {
         Stop();
         owner=id;
-        flow.Begin(now);
+        stage=number;
+        repeat=alreadyCleared;
+        lesson=spell;
+        flow.Begin(number,now);
         armed=true;
     }
 
     internal void Completed(uint territory,uint duty)
     {
         if (armed && flow.Seen && territory==StageIdentity.Territory && duty!=0 &&
-            s.Player.ContentId==owner && duty==identity.Duty(11)) cleared=true;
+            s.Player.ContentId==owner && duty==identity.Duty(stage)) cleared=true;
     }
 
     internal HuntResult Tick(Progress p,Character character,Hunter hunter,long now)
     {
-        if (!armed || owner==0 || owner!=s.Player.ContentId || !p.Valid || !character.AutomateStage11 || !character.PrepareStages)
+        if (!armed || owner==0 || owner!=s.Player.ContentId || !p.Valid || !character.AutomateStages || !character.PrepareStages)
             return new(Activity.Paused,"Stage automation interrupted. Review the current character and settings.");
         bool inArena=s.Client.TerritoryType==StageIdentity.Territory;
         bool inDuty=s.Condition.Any(BoundByDuty,BoundByDuty56,BoundByDuty95);
-        bool matches=inArena && identity.Matches(11);
-        bool hasResult=matches && (cleared || exit.HasResult(11));
-        bool verified=p.StagesAvailable && p.Cleared.Contains(11);
+        bool matches=inArena && identity.Matches(stage);
+        bool hasResult=matches && (cleared || exit.HasResult(stage));
+        // For a repeat spell hunt a previously earned checkmark cannot end the run.
+        bool verified=p.StagesAvailable && p.Cleared.Contains(stage) &&
+            (!repeat || !inArena && flow.Seen && (cleared || flow.Result));
         bool unsafeState=!p.OnBlue || s.Player.ClassJob.RowId!=36 || s.Client.IsPvP || s.Party.Length>1 ||
             s.Party.IsAlliance || s.Condition.Any(LoggingOut,RolePlaying,Crafting,Gathering);
         var (step,message)=flow.Next(new(inArena,inDuty,matches,near,registration.Pending,verified,hasResult,
@@ -116,7 +142,7 @@ internal sealed class ArenaRun(Services s) : IDisposable
         if (Step!=step)
         {
             if (Step==ArenaStep.Approach) approach.Stop();
-            if (Step==ArenaStep.Fight) bombs.Stop();
+            if (Step==ArenaStep.Fight) { bombs.Stop(); combat.Stop(); }
             if (step==ArenaStep.Fight) registration.Reset();
             Step=step;
             checkAt=0;
@@ -142,17 +168,18 @@ internal sealed class ArenaRun(Services s) : IDisposable
                 near=true;
                 return new(Activity.Running,"At the Celestium Attendant. Checking registration.");
             case ArenaStep.Register:
-                var entry=registration.Tick(11,now);
+                var entry=registration.Tick(stage,now);
                 if (entry.State!=Activity.Unavailable) return entry;
                 near=false;
                 return new(Activity.Running,entry.Message);
             case ArenaStep.Fight:
                 if (s.Condition.Any(OccupiedInCutSceneEvent,WatchingCutscene,WatchingCutscene78))
                     return new(Activity.Running,"Waiting for the stage introduction.");
-                return bombs.Tick(p,now);
+                if (!StageRoute.Compatible(p,character,stage))
+                    return new(Activity.Paused,$"Stage {stage} · Required spells changed. Check the active set and resume.");
+                return stage==11 ? bombs.Tick(p,now) : combat.Tick(stage,p,now,lesson);
             case ArenaStep.Results:
-                if (s.Condition[InCombat]) return new(Activity.Running,"Clear verified. Waiting for combat to end.");
-                var leave=exit.Tick(11,now);
+                var leave=exit.Tick(stage,now);
                 return leave.State==Activity.Learned ? new(Activity.Running,"Waiting for the duty exit.") : leave;
             case ArenaStep.Pause: return new(Activity.Paused,message);
             case ArenaStep.Complete: return new(Activity.Learned,message);
@@ -162,7 +189,11 @@ internal sealed class ArenaRun(Services s) : IDisposable
 
     internal void Stop()
     {
-        armed=near=cleared=false;
+        armed=near=cleared=repeat=false;
+        identificationSince=0;
+        lesson=null;
+        stage=0;
+        combat.Stop();
         Step=null;
         owner=0;
         checkAt=0;
@@ -176,6 +207,7 @@ internal sealed class ArenaRun(Services s) : IDisposable
     {
         Stop();
         bombs.Dispose();
+        combat.Dispose();
         approach.Dispose();
     }
 }

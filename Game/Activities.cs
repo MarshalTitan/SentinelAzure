@@ -7,7 +7,7 @@ namespace SentinelAzure;
 
 internal sealed unsafe partial class GameReader
 {
-    private sealed record Stage(int Number, string Name, InstanceContent Duty, string Hint,
+    private sealed record Stage(int Number, string Name, InstanceContent Duty, int Level, string Hint,
         string[] Weak, string[] Resists);
     private Stage[]? stages;
     private List<Objective> weekly = [];
@@ -24,7 +24,7 @@ internal sealed unsafe partial class GameReader
         var instances=services.Data.GetExcelSheet<InstanceContent>();
         var stageNames=services.Data.GetExcelSheet<ContentFinderCondition>()
             .Where(c=>c.ContentLinkType==1 && c.Content.RowId>35000 && c.Content.RowId<36000)
-            .GroupBy(c=>c.Content.RowId).ToDictionary(g=>g.Key,g=>g.First().Name.ExtractText());
+            .GroupBy(c=>c.Content.RowId).ToDictionary(g=>g.Key,g=>g.First());
         var arrangement=services.Data.GetSubrowExcelSheet<AOZArrangement>();
         var bosses=services.Data.GetExcelSheet<AOZBoss>();
         var result=new List<Stage>();
@@ -80,12 +80,13 @@ internal sealed unsafe partial class GameReader
             Act(row.Act1FightType,row.Act1.RowId);
             Act(row.Act2FightType,row.Act2.RowId);
             Act(row.Act3FightType,row.Act3.RowId);
-            string name=stageNames.GetValueOrDefault(duty.RowId,$"Stage {row.RowId}");
+            if (!stageNames.TryGetValue(duty.RowId,out var condition)) continue;
+            string name=condition.Name.ExtractText();
             // An element resisted by one enemy can still be essential for
             // a different target. Exclude only common, verified resistances.
             static string[] Labels(IEnumerable<string> labels) =>
                 labels.Order().Select(x=>char.ToUpperInvariant(x[0])+x[1..]).ToArray();
-            result.Add(new((int)row.RowId,name,duty,string.Join("\n",acts),Labels(weaknesses),
+            result.Add(new((int)row.RowId,name,duty,condition.ClassJobLevelRequired,string.Join("\n",acts),Labels(weaknesses),
                 complete && shared!=null ? Labels(shared) : []));
         }
         return result.OrderBy(s=>s.Number).ToArray();
@@ -98,6 +99,7 @@ internal sealed unsafe partial class GameReader
         foreach (var stage in stages)
         {
             bool unlocked=services.Unlock.IsInstanceContentUnlocked(stage.Duty);
+            p.StageLevels[stage.Number]=stage.Level;
             bool cleared=NativeUI.IsInstanceContentCompleted(stage.Duty.RowId);
             if (unlocked) p.UnlockedStages.Add(stage.Number);
             if (cleared) p.Cleared.Add(stage.Number);

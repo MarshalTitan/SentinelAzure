@@ -176,12 +176,13 @@ internal sealed partial class Feature : IDisposable
             if (!fresh)
             {
                 snapshot="{}";
+                if (dungeon?.Active==true) EndRun("Dungeon data unavailable. Check your character before resuming.",false);
                 if (challenge!=null && !loading)
                     EndRun("Stage scan unavailable. Verify your spellbook and resume.",false);
-                if (!loading && (active!=null || claim!=0)) EndRun("Spellbook data unavailable. Check the character before resuming.",false);
+                if (!loading && (active!=null || leveling || claim!=0)) EndRun("Spellbook data unavailable. Check the character before resuming.",false);
                 if (invalidSince==0) invalidSince=now;
                 if (running && now-invalidSince>100000) EndRun("Character data timed out. Check the zone and resume.",false);
-                if (running && loading && (active!=null || bridge.Active)) Execute(now);
+                if (running && loading && (active!=null || leveling || bridge.Active)) Execute(now);
                 return;
             }
             invalidSince=0;

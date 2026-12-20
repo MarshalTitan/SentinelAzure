@@ -85,6 +85,26 @@ internal sealed unsafe class CarnivaleEntry(Services services)
         button->OwnerNode->DispatchEvent(&click);
     }
 
+    // A returning character can still have the briefing open. Close only
+    // the verified, idle briefing when the next loadout needs slot changes.
+    internal static bool CloseBriefing(Services s)
+    {
+        if (!s.Framework.IsInFrameworkUpdateThread || s.Client.TerritoryType!=131 ||
+            s.Player.ClassJob.RowId!=36 || s.Client.IsPvP || s.Gui.GameUiHidden ||
+            s.Condition.Any(InCombat,BoundByDuty,BoundByDuty56,BoundByDuty95,BetweenAreas,BetweenAreas51,LoggingOut) ||
+            s.Gui.GetAddonByName("ContentsFinderConfirm").IsVisible ||
+            s.Gui.GetAddonByName("SelectYesno").IsVisible || s.Gui.GetAddonByName("SelectOk").IsVisible) return false;
+        var finder=ContentsFinder.Instance();
+        var queue=finder==null?null:finder->GetQueueInfo();
+        var agent=AgentAozContentBriefing.Instance();
+        var window=s.Gui.GetAddonByName<AtkUnitBase>("AOZContentBriefing");
+        if (queue==null || queue->QueueState!=QueueState.None || agent==null || !agent->IsAgentActive() ||
+            agent->AozContentData==null || window==null || !window->IsVisible || !window->IsReady ||
+            window->ShouldIgnoreInputs() || agent->GetAddonId()!=window->Id) return false;
+        window->Close(false);
+        return true;
+    }
+
     internal HuntResult Tick(int stage,long now)
     {
         var s=services;

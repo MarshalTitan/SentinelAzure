@@ -4,7 +4,7 @@
     "Name": "Sentinel Azure",
     "InternalName": "SentinelAzure",
     "AssemblyVersion": "0.1.0.2",
-    "Description": "Use /sazure for Blue Mage spell routes, supervised field hunts and saved queues. Masked Carnivale Stage 11 supports travel, entry, combat in both acts and verified exit. Other stages offer guided preparation. Weekly challenges and achievements still require player input.",
+    "Description": "Use /sazure to level Blue Mage, hunt spells and queue uncleared Masked Carnivale stages. Azure equips stage sets, controls combat and verifies clears across all 32 stages. Requires vnavmesh for routes. Optional Lifestream travel and Questionable quest support. Supervise runs. Dungeon travel, group play and special challenges need player input.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelAzure",
     "Tags": [

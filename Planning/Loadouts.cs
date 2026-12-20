@@ -33,7 +33,7 @@ internal static class Loadouts
 
     private static int[] Profile(LoadoutMode mode) => mode switch
     {
-        LoadoutMode.Farming => [1,31,35,12,13,58,108,17,30,29,77,73,32,24,59,95],
+        LoadoutMode.Farming => [1,31,35,40,12,13,58,108,17,20,30,29,77,73,32,24,59,95],
         LoadoutMode.Leveling => [24,36,31,99,33,92,108,13,97,12,9,18,17,32,58,63,77,29],
         LoadoutMode.Carnivale or LoadoutMode.Weekly or LoadoutMode.Achievement =>
             [24,29,57,73,58,77,13,108,7,63,55,11,33,53,93,1,60,17,59,28,30,15,50,121],
@@ -58,7 +58,8 @@ internal static class Loadouts
         var groups = new List<int[]>(required ?? []);
         switch (mode)
         {
-            case LoadoutMode.Farming: groups.Add([1]); break;
+            case LoadoutMode.Farming:
+            case LoadoutMode.Leveling: groups.Add([1]); break;
             case LoadoutMode.SoloDungeon: groups.Add([91]); groups.Add([30]); break;
             case LoadoutMode.Tank: groups.Add([30]); break;
             case LoadoutMode.Healer: groups.Add([58,85]); break;

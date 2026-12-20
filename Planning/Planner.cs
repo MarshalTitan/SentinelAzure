@@ -19,6 +19,7 @@ internal sealed record PlannerContext(Progress Progress, Dictionary<string,int> 
     internal Dictionary<uint,int> TeleportGil { get; init; } = Progress.TeleportGil;
     internal int PartySize { get; init; } = Progress.PartySize;
     internal string CurrentLocation { get; init; } = "";
+    internal Func<AzureSource,bool>? CanPrepare { get; init; }
 }
 
 internal sealed record RankedSource(AzureSource Source, int Tier, double Minutes,

@@ -35,6 +35,10 @@ internal sealed partial class Hunter(Services services) : IDisposable
         actionAt=pullAt=buffAt=engagedAt=queryAt=movedAt=nextRoute=waitingMesh=dismountAt=0;
         arrived=selected=engaged=observed=issuedAttack=waitingAddle=triedMount=byAir=false;
         pullCount=shots=interruptions=autoStops=0;
+        stance=Stance.Hold;
+        positionAt=settleUntil=moves=0;
+        ResetWamoura();
+        ResetHinterlands();
         matches.Clear();
         enemyNames.Clear();
     }
@@ -174,8 +178,8 @@ internal sealed partial class Hunter(Services services) : IDisposable
             if (combat) return Pause("Resolve current combat before starting a hunt.");
             if (site.Level>local.Level) return Blocked("This target is above the current Blue Mage level.");
             if (!Equipped(WaterCannon)) return Blocked("Equip Water Cannon before hunting.");
-            if (Threshold(spell.Number)>0 && !Equipped(Missile))
-                return Blocked("Equip Missile for controlled enemy HP reduction.");
+            if (Threshold(spell.Number)>0 && !Equipped(Missile) && !Equipped(HuntPosition.TailScrew))
+                return Blocked("Equip Missile or Tail Screw for controlled enemy HP reduction.");
             if (spell.Number==57 && !Equipped(Bristle)) return Blocked("Equip Bristle for Eerie Soundwave.");
             owner=s.Player.ContentId;
             active=site.Id;
@@ -196,6 +200,7 @@ internal sealed partial class Hunter(Services services) : IDisposable
             if (Conflict() is { } reason) return Pause(reason);
         }
         if (s.Client.TerritoryType!=zone) return Travel(site,allowTeleport,maxGil,now);
+        if (!arrived && Hinterlands.Poroggo(site) && EnterHinterlands(now) is {} transit) return transit;
         if (!arrived)
         {
             if (origin!=zone && teleportAt==0) return Pause("An unexpected zone change interrupted the hunt.");
@@ -206,6 +211,7 @@ internal sealed partial class Hunter(Services services) : IDisposable
             return Running("Arrived in "+site.Location+". Checking enemies.");
         }
         if (killAt!=0) return CheckLearning(spell.Number,combat,learned,now);
+        if (spell.Number==73) return Wamoura(site,local,combat,now);
         if (mobId==0)
         {
             if (scanAt>now && !combat) return Running("Searching for "+site.Enemy+".");
@@ -247,18 +253,25 @@ internal sealed partial class Hunter(Services services) : IDisposable
             return Unavailable("Engagement timed out. Check range and pulling spells.");
         if (!mob.IsTargetable) return Unavailable("The target is no longer available.");
         if (!combat && mob.StatusFlags.HasFlag(StatusFlags.InCombat))
+        {
+            if (endpoint.HasValue || query!=null) Halt();
+            stance=Stance.Hold;
             return targetingUs || now<pullAt ? Running("Confirming the pull.") : Unavailable("Another player engaged this enemy.");
+        }
+        if (!combat && !targetingUs && mob.TargetObjectId is not (0 or 0xE0000000))
+            return Unavailable("Another player has the enemy's attention.");
         if (combat && s.Objects.OfType<IBattleNpc>().Any(x=>x.GameObjectId!=mobId && Live(x) &&
             x.StatusFlags.HasFlag(StatusFlags.InCombat) && x.TargetObjectId==local.GameObjectId))
             return Pause("An additional enemy is attacking. Resolve combat before resuming.");
         var distance=Vector3.Distance(local.Position,mob.Position)-mob.HitboxRadius-local.HitboxRadius;
-        if (!combat && !engaged && (distance>20 || flags[InFlight] && Math.Abs(local.Position.Y-mob.Position.Y)>3f))
+        if (stance==Stance.Hold && !combat && !engaged && (distance>20 || flags[InFlight] && Math.Abs(local.Position.Y-mob.Position.Y)>3f))
             return Navigate(local.Position,mob.Position,true,now);
-        if (endpoint.HasValue || query!=null) { Halt(); return Running("Stopping movement near the target."); }
+        if (stance==Stance.Hold && (endpoint.HasValue || query!=null)) { Halt(); return Running("Stopping movement near the target."); }
         if (flags[Mounted]) return Dismount(now);
         if (flags[InFlight]) return Running("Waiting to land.");
         if (!combat && !engaged && (local.CurrentHp*100L<local.MaxHp*75L || local.CurrentMp<1000))
             return Running("Recovering HP and MP before the pull.");
+        if (Position(mob,local,spell.Number,distance,combat,targetingUs,now) is {} moving) return moving;
         return Combat(mob,local,spell,distance,now);
     }
 

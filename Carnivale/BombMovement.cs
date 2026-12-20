@@ -64,12 +64,16 @@ internal sealed partial class Bombs
         // A short step away from the cluster puts every bomb in front of the
         // caster for a wind line or a cone. Never step during a channel.
         if (nav && !shifted && !urgent && !equipped.Contains(97) && equipped.Contains(31) &&
-            (equipped.Contains(50) || act==2 && ready.Contains(103)) &&
+            (equipped.Contains(50) || equipped.Contains(109) || act==2 && ready.Contains(103)) &&
             bombs.Length>1 && bombs.All(x=>InReach(x,Center,2)) && Vector2.Distance(here,Center)<1)
         {
             shifted=true;
             return Walk(player.Position,Center+new Vector2(0,4.5f),now,"Lining up the grouped bombs.");
         }
+        // A volley can push a whole group against one wall. Close the gap
+        // once for a second line or pull, without chasing scattered bombs.
+        if (nav && equipped.Overlaps([97,50]) && CloseOnPack(here,bombs,equipped.Contains(97)) is {} stop)
+            return Walk(player.Position,stop,now,"Closing on the group for another area attack.");
         return null;
     }
 

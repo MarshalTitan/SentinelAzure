@@ -112,10 +112,13 @@ internal sealed partial class Hunter
             if (s.Condition[InCombat]) return Running("Confirming enemy ownership.");
             if (busy || now<pullAt) return Running("Waiting for the enemy response.");
             if (AtRange(spell.Number) && distance<8)
-                return Running("Back away to about 15 yalms to trigger "+spell.Name+".");
+                return Running("Waiting for a safe ranged approach.");
             var am=ActionManager.Instance();
             bool addle=local.Level>=8 && am!=null && am->GetActionStatus(ActionType.Action,Addle,mobId)==0;
             uint id=Pull(busy,Equipped(StickyTongue),Equipped(Missile),relativeLevel,mob.CurrentHp,mob.MaxHp,spell.Number,addle);
+            if (mob.CurrentHp>0 && mob.CurrentHp==mob.MaxHp && am!=null)
+                id=HuntPosition.Pull(id,Equipped(HuntPosition.OffGuard) &&
+                    am->GetActionStatus(ActionType.Action,HuntPosition.OffGuard,mobId)==0,spell.Number);
             if (id==0 && local.Level>=8 && am!=null && am->IsRecastTimerActive(ActionType.Action,Addle))
             {
                 waitingAddle=true;
@@ -130,6 +133,7 @@ internal sealed partial class Hunter
             {
                 StickyTongue=>"Pulling with Sticky Tongue.",
                 Addle=>"Tagging with Addle without dealing damage.",
+                HuntPosition.OffGuard=>"Tagging with Off-guard without dealing damage.",
                 _=>"Pulling with Missile at full enemy HP."
             });
         }
@@ -152,24 +156,26 @@ internal sealed partial class Hunter
                 8=>"Stay alive while the bee uses Final Sting.",
                 _=>"Watching the enemy cast. Holding damage."
             });
-            if (CanWeaken(spell.Number,mob.CurrentHp,mob.MaxHp,shots,Equipped(Missile),busy,relativeLevel)
-                && now>=pullAt && Cast(Missile,mobId,now))
+            uint weaken=HuntPosition.Weaken(spell.Number,mob.CurrentHp,mob.MaxHp,shots,relativeLevel,
+                Equipped(Missile),Equipped(HuntPosition.TailScrew),Equipped(HuntPosition.Sardine));
+            if (ours && weaken!=0 && now>=pullAt && Cast(weaken,mobId,now))
             {
                 shots++;
                 pullAt=now+4200;
-                return Running("Using Missile to reach the required enemy HP.");
+                return Running(weaken switch
+                {
+                    HuntPosition.Sardine=>"One light hit to trigger Rehydration. Holding further damage.",
+                    HuntPosition.TailScrew=>"Using Tail Screw to reach the required enemy HP.",
+                    _=>"Using Missile to reach the required enemy HP."
+                });
             }
             if (spell.Number==57 && now>=buffAt && Cast(Bristle,local.GameObjectId,now))
             {
                 buffAt=now+10000;
                 return Running("Bristle applied. Waiting for Eerie Soundwave.");
             }
-            if (AtRange(spell.Number) && distance<8)
-                return Running("Back away from the enemy to trigger "+spell.Name+".");
-            if (spell.Number is 32 or 62 && distance>3)
-                return Running("Move into melee range to trigger "+spell.Name+".");
-            if (spell.Number==108 && mob.CurrentHp==mob.MaxHp && (!Equipped(Missile) || shots>=8))
-                return Running("Wound the armadillo without killing it to trigger Rehydration.");
+            if (spell.Number==108 && mob.CurrentHp==mob.MaxHp && weaken==0 && now>=pullAt)
+                return Pause("No safe wound for Rehydration. Check Missile, Tail Screw or Flying Sardine.");
             return Running($"Waiting for {spell.Name}. Holding damage.");
         }
         if (SelfSacrifice(spell.Number)) return Running("Waiting for the enemy's final action to resolve.");

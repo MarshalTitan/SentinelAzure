@@ -41,7 +41,8 @@ internal static class HuntRules
 
     internal static bool CanHunt(AzureSource source) =>
         (source.Kind=="World" || source.Kind=="Special" &&
-            (source.Id.StartsWith("5:",StringComparison.Ordinal) ||
+            (source.Id=="73:t401:abalathianwamoura" ||
+             source.Id.StartsWith("5:",StringComparison.Ordinal) ||
              source.Id.StartsWith("57:",StringComparison.Ordinal) ||
              source.Id.StartsWith("107:",StringComparison.Ordinal))) &&
         source.Enemy.Length>0 && (source.TerritoryId!=0 || source.Location.Length>0) &&

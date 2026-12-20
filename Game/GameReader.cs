@@ -17,6 +17,8 @@ internal sealed partial class Progress
     public HashSet<int> UnlockedStages = [];
     public Dictionary<int,uint> TotemItems = [];
     public Dictionary<uint,int[]> QuestSpells = [];
+    public Dictionary<uint,int> QuestLevels = [], QuestStages = [];
+    public Dictionary<uint,string> QuestBlocks = [];
     public Dictionary<int,string[]> Weaknesses = [], Resistances = [];
     public Dictionary<int,int[]> WeeklyScores = [];
     public bool StagesAvailable;
@@ -111,7 +113,10 @@ internal sealed unsafe partial class GameReader(Services services) : IDisposable
             Index(spells);
             p.LiveSpells=live;
             var job=services.Data.GetExcelSheet<ClassJob>().GetRow(BlueMage);
-            p.Level=Math.Max(0,(int)services.Player.GetClassJobLevel(job));
+            // The unlock quest can complete before the new job is equipped
+            // for the first time. The starter route must still be reachable.
+            bool unlocked=services.Unlock.IsQuestCompleted(job.UnlockQuest.Value);
+            p.Level=unlocked ? Math.Max((int)job.StartingLevel,services.Player.GetClassJobLevel(job)) : 0;
             p.OnBlue=services.Player.ClassJob.RowId==BlueMage;
             p.Territory=services.Client.TerritoryType;
             p.MaxLevel=p.OnBlue ? native->GetCurrentClassJobMaxLevel() : 0;
@@ -124,7 +129,8 @@ internal sealed unsafe partial class GameReader(Services services) : IDisposable
                 p.ActionIds[spell.Number]=row.Action.RowId;
                 if (services.Unlock.IsAozActionUnlocked(row)) p.Learned.Add(spell.Number);
             }
-            if (p.Level>0 && !p.Learned.Contains(1))
+            if (!QuestRules.CanReadSpells(p.Level,p.OnBlue,p.Learned.Contains(1),
+                services.Unlock.IsQuestCompleted(services.Data.GetExcelSheet<Quest>().GetRow(QuestRules.Starter))))
             {
                 p.MissingData.Add("Waiting for Water Cannon and the character's spell unlocks.");
                 return p;
@@ -166,10 +172,10 @@ internal sealed unsafe partial class GameReader(Services services) : IDisposable
             if (map is {} row && row.SizeFactor!=0)
                 p.MapPosition=MapUtil.WorldToMap(new Vector2(position.X,position.Z),row);
         });
+        ReadSection("Masked Carnivale",()=>ReadStages(p));
         ReadSection("Job quests",()=>ReadQuests(p));
         ReadSection("Equipment and totems",()=>ReadInventory(p));
         ReadSection("Free totem offers",()=>ScanClaims(p));
-        ReadSection("Masked Carnivale",()=>ReadStages(p));
         ReadSection("Weekly challenges",()=>ReadWeekly(p));
         ReadSection("Achievements",()=>ReadAchievements(p));
         ReadSection("Blue Mage Log",()=>ReadLog(p));
@@ -189,15 +195,32 @@ internal sealed unsafe partial class GameReader(Services services) : IDisposable
                 .OrderBy(q=>q.RowId).ToArray();
         }
         p.QuestSpells=prerequisites;
+        var objectives=new List<Objective>(quests.Length);
         foreach (var quest in quests)
         {
             bool done=services.Unlock.IsQuestCompleted(quest);
             if (quest.RowId==TotemUnlockQuest) p.TotemQuest=done;
-            string hint=$"Lv. {quest.ClassJobLevel[0]}";
+            int level=quest.ClassJobLevel[0];
+            p.QuestLevels[quest.RowId]=level;
+            string hint=quest.RowId==QuestRules.Unlock ? $"Combat job Lv. {level}" : $"BLU Lv. {level}";
+            int stage=QuestRules.Stage(quest);
+            if (stage!=0)
+            {
+                p.QuestStages[quest.RowId]=stage;
+                string status=!p.StagesAvailable ? "unverified" : p.Cleared.Contains(stage) ? "cleared" : "needed";
+                hint+=$" · Masked Carnivale stage {stage} ({status})";
+            }
+            if (!done && QuestRules.MissingPredecessor(quest,services.Unlock.IsQuestCompleted,true) is {} missing)
+            {
+                p.QuestBlocks[quest.RowId]=missing;
+                hint+=" · "+missing;
+            }
             if (prerequisites.TryGetValue(quest.RowId,out var needed))
                 hint+=" · "+string.Join(", ",needed.Select(n=>$"#{n} {p.Names[n]}"+(p.Learned.Contains(n)?" (learned)":" (needed)")));
-            p.Quests.Add(new(quest.Name.ExtractText(),done,hint,quest.RowId));
+            objectives.Add(new(quest.Name.ExtractText(),done,hint,quest.RowId));
         }
+        // A failed row must never leave a shorter all-complete quest list.
+        p.Quests=objectives;
         // Native cap follows the equipped job. Off-job the latest BLU job
         // quest is a lower bound; never use the main battle job's level cap.
         if (p.MaxLevel==0 && quests.Length!=0)

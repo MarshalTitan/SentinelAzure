@@ -75,10 +75,10 @@ internal sealed partial class Feature
         bool live=progress.StagesAvailable && progress.Valid;
         y=Line(c,y,"Stages cleared",live?$"{progress.Cleared.Count} / {ids.Length}":"Waiting for data",live?Mint:Gold);
         c.Meter(8,y+6,c.Width-16,live?(float)progress.Cleared.Count/Math.Max(1,ids.Length):0,Mint);
-        bool auto=AutomaticStage(11,LoadoutMode.Carnivale);
+        bool auto=character.PrepareStages && character.AutomateStages;
         y=Note(c,y+20,auto
-            ? "Azure can travel, register and fight both acts of Stage 11. Other stages use guided preparation. Use vnavmesh for movement and enable Lifestream for travel outside Ul'dah."
-            : "Guided preparation. Enable stage preparation and Stage 11 automation in Settings for automatic entry and combat.");
+            ? "All 32 stages · Azure prepares a set, travels, registers and fights. Missing spells defer a stage. Ready stages run first, then Azure looks for available spell sources."
+            : "Guided preparation. Enable stage preparation and automation in Settings for automatic entry and combat.");
         float w=(c.Width-32)/3;
         if (ChallengeButton(c,"all","Queue uncleared",8,y,w,MayPrepare && missing.Length>0,Mint))
             Start(RunMode.Stages,missing);
@@ -113,10 +113,19 @@ internal sealed partial class Feature
             if (!character.Stages.Add(stageFocus)) character.Stages.Remove(stageFocus);
             Changed();
         }
-        string action=auto && stageFocus==11 ? "Run stage 11" : $"Prep stage {stageFocus}";
+        string action=auto ? $"Run from stage {stageFocus}" : $"Prep stage {stageFocus}";
         if (ChallengeButton(c,"prep",action,(c.Width+8)/2,y,(c.Width-24)/2,MayPrepare && pending,Mint))
-            Start(RunMode.Stages,[stageFocus]);
-        End(c,StageDetail(c,y+42,stageFocus,LoadoutMode.Carnivale));
+            Start(RunMode.Stages,auto?missing:[stageFocus],stageFocus);
+        y=StageDetail(c,y+42,stageFocus,LoadoutMode.Carnivale);
+        if (auto && live && missing.Length!=0)
+        {
+            var plan=StageRoute.Evaluate(progress,missing,n=>StageSet(LoadoutMode.Carnivale,n).Set);
+            y=Section(c,y,plan.Next>0?$"Next ready stage · {plan.Next}":"Deferred stages");
+            if (plan.Notes.Count==0) y=Note(c,y,"All remaining stages have usable sets.");
+            foreach (var (n,reason) in plan.Notes)
+                y=Note(c,y,$"Stage {n} · {reason}",Gold);
+        }
+        End(c,y);
     }
 
     private float StageDetail(ObsidianCanvas c,float y,int n,LoadoutMode mode)
@@ -135,10 +144,10 @@ internal sealed partial class Feature
         if (!string.IsNullOrWhiteSpace(warning)) y=Note(c,y,warning,Gold);
         if (AutomaticStage(n,mode))
         {
-            y=Note(c,y,"Automatic · Use Hydro Pull, Sonic Boom or Water Cannon, or pair Sticky Tongue with Alpine Draft or The Ram's Voice. Starting inside the stage uses your current set.");
-            guide=guide with {Recommended=Bombs.Spells(progress).Recommended};
+            guide=Tactics.Plan(guide,progress);
+            y=Note(c,y,$"Automatic · {guide.Acts.Length} act(s). An in-progress stage uses your equipped spells.");
         }
-        else if (guide.Required.Length>0)
+        if (guide.Required.Length>0)
         {
             string Group(int[] g) => string.Join(" or ",g.Select(i=>progress.Names.GetValueOrDefault(i,$"#{i}")));
             y=Note(c,y,"Route needs "+string.Join(" · ",guide.Required.Select(Group))+".");

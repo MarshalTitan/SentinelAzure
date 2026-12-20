@@ -50,6 +50,34 @@ internal static class SurfaceTests
                             count++;
                         }
                     }
+
+            // Exercise each first-uncleared detail card with the complete grid in view.
+            // Vary spell availability to render both ready and deferred routes.
+            io.DisplaySize = new Vector2(1920,1080);
+            io.FontGlobalScale = 1f;
+            var preview = Program.Sample();
+            for (int number = 1; number <= 32; number++)
+            {
+                preview.Cleared = [..Enumerable.Range(1,number-1)];
+                preview.Stages = AzureStages.All.Select(s => new Objective(s.Name,s.Number<number,
+                    "Check the briefing.",(uint)s.Number)).ToList();
+                preview.Learned = number%2==0 ? [..preview.LiveSpells.Select(s=>s.Number)] : [1,31];
+                var stageOptions = new Settings { Page=3, Width=1506, Height=974 };
+                using var stageFeature = new Feature(stageOptions,null,preview);
+                using var stagePanel = new SentinelPanel(stageOptions, "Sentinel Azure", stageFeature.Pages,
+                    () => { }, stageFeature.Draw) { Open = true };
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    ImGui.NewFrame();
+                    var before = (ctx.StyleVarStack.Size, ctx.ColorStack.Size, ctx.FontStack.Size, ctx.CurrentWindowStack.Size);
+                    stagePanel.Draw();
+                    if (before != (ctx.StyleVarStack.Size, ctx.ColorStack.Size, ctx.FontStack.Size, ctx.CurrentWindowStack.Size))
+                        throw new Exception($"Unbalanced stage {number}");
+                    ImGui.Render();
+                    if (ImGui.GetDrawData().TotalVtxCount < 10) throw new Exception($"Empty stage {number}");
+                }
+            }
+            Console.WriteLine("PASS all 32 first-uncleared stage previews with full and limited spellbooks.");
         }
         finally { ImGui.DestroyContext(ctx); }
         Console.WriteLine($"PASS {count} native page, minimize, resolution, text and theme combinations.");

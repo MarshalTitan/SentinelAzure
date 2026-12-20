@@ -16,11 +16,13 @@ internal sealed partial class Bombs(Services services) : IDisposable
     private readonly Dictionary<ulong,GasBomb> seen=[];
     private int act;
     internal int ActNumber=>act;
-    private long began,actAt,noBombs,damageAt,nextAction,channelAt;
-    private bool centered,shifted,fired,usedFlurry,usedVibration;
+    private long began,actAt,noBombs,damageAt,nextAction,channelAt,bristleAt;
+    private bool centered,shifted,fired,usedFlurry;
+    private readonly Dictionary<int,long> unavailable=[];
 
     internal static (int[][] Required,int[] Recommended) Spells(Progress p) =>
-        ([[97,63,1,31],[97,63,1,50,33]],[97,31,63,1,50,33,92,103,58,13]);
+        ([[97,63,1,31],[97,63,1,50,33]],
+            [97,31,63,50,44,104,102,124,103,47,79,43,20,100,12,109,90,9,60,53,122,118,17,24,58,1,33,13]);
 
     internal void Stop()
     {
@@ -28,7 +30,9 @@ internal sealed partial class Bombs(Services services) : IDisposable
         catch (Exception e) { s.Log.Warning(e,"Check movement after the Stage 11 stop."); }
         act=0;
         began=actAt=noBombs=damageAt=nextAction=channelAt=0;
-        centered=shifted=fired=usedFlurry=usedVibration=false;
+        centered=shifted=fired=usedFlurry=false;
+        bristleAt=0;
+        unavailable.Clear();
         seen.Clear();
     }
 
@@ -59,8 +63,9 @@ internal sealed partial class Bombs(Services services) : IDisposable
         var bomb=new GasBomb(mob.GameObjectId,new(mob.Position.X,mob.Position.Z),
             mob.HitboxRadius,mob.CurrentHp,
             Deadline(mob.IsCasting,mob.CastActionId,mob.TotalCastTime,mob.CurrentCastTime),
-            mob.StatusList.FirstOrDefault(x=>x.StatusId==Freeze)?.RemainingTime??0,
-            hit?now:old.LastHit,old.Pulls);
+            mob.MaxHp,hit?now:old.LastHit,old.Pulls,
+            mob.StatusList.Any(x=>x.StatusId==1714 && x.RemainingTime>3),
+            mob.StatusList.Any(x=>x.StatusId==3712 && x.RemainingTime>3));
         seen[bomb.Id]=bomb;
         return bomb;
     }
@@ -105,7 +110,9 @@ internal sealed partial class Bombs(Services services) : IDisposable
             act=wave;
             actAt=damageAt=now;
             nextAction=channelAt=0;
-            centered=shifted=fired=usedFlurry=usedVibration=false;
+            centered=shifted=fired=usedFlurry=false;
+            bristleAt=0;
+            unavailable.Clear();
             seen.Clear();
         }
         if (now-actAt>155000) return Pause($"Act {act} timed out. Check the spell set.");
@@ -141,53 +148,64 @@ internal sealed partial class Bombs(Services services) : IDisposable
         if (s.Condition[Casting] || player.IsCasting || manager->ActionQueued || manager->AnimationLock>0)
             return Action("Waiting for the current action to resolve.");
         if (now<nextAction) return Action("Checking the bomb positions and cast timers.");
-        var ready=equipped.Where(n=>!manager->IsRecastTimerActive(ActionType.Action,p.ActionIds[n])).ToHashSet();
+        var ready=equipped.Where(n=>now>=unavailable.GetValueOrDefault(n) &&
+            !manager->IsRecastTimerActive(ActionType.Action,p.ActionIds[n])).ToHashSet();
         if (usedFlurry || equipped.Contains(97) || manager->GetAdjustedActionId(Flurry)!=Flurry) ready.Remove(103);
-        if (usedVibration) ready.Remove(92);
+        bool boosted=player.StatusList.Any(x=>x.StatusId==Boost);
+        if (bristleAt!=0 && now-bristleAt<5000) ready.Remove(12);
         int hp=(int)(player.CurrentHp*100L/Math.Max(1u,player.MaxHp));
         if (player.CurrentMp<1500) ready.Remove(13);
         if (player.CurrentMp<200) ready.Remove(58);
         var walking=Position(player,here,bombs,equipped,ready,now);
         if (walking!=null) return walking;
         if (ready.Count==0) return Action("Waiting for spell recasts.");
-        for (int retry=0;retry<3;retry++)
+        equipped.RemoveWhere(n=>unavailable.GetValueOrDefault(n)>now);
+        for (int retry=0;retry<5;retry++)
         {
-            var shot=Choose(act,here,bombs,ready,hp);
+            var shot=Choose(act,here,bombs,ready,hp,equipped,boosted,player.CurrentMp);
             if (shot.Number==0) break;
-            var target=shot.Target==0 ? player.GameObjectId : shot.Target;
+            bool ground=shot.Number==44;
+            var target=ground ? 0xE0000000 : shot.Target==0 ? player.GameObjectId : shot.Target;
             uint id=p.ActionIds[shot.Number];
             if (manager->GetActionStatus(ActionType.Action,id,target)!=0)
             {
+                unavailable[shot.Number]=now+450;
                 ready.Remove(shot.Number);
+                equipped.Remove(shot.Number);
                 continue;
             }
+            Vector3 point=default;
             if (shot.Target!=0)
             {
                 var mob=actors.Single(x=>x.GameObjectId==shot.Target);
-                if (s.Targets.Target?.GameObjectId!=shot.Target) s.Targets.Target=mob;
-                if (shot.Number==50)
-                {
-                    var face=mob.Position;
-                    manager->AutoFaceTargetPosition(&face,mob.GameObjectId);
-                }
+                point=mob.Position;
+                if (!ground && s.Targets.Target?.GameObjectId!=shot.Target) s.Targets.Target=mob;
+                if (shot.Number is 50 or 118) manager->AutoFaceTargetPosition(&point,mob.GameObjectId);
             }
-            if (shot.Number==103)
+            if (shot.Number is 103 or 109)
             {
                 var face=player.Position+new Vector3(shot.Aim.X,0,shot.Aim.Y)*5;
                 manager->AutoFaceTargetPosition(&face);
             }
             nextAction=now+550;
-            if (!manager->UseAction(ActionType.Action,id,target))
-                return Action($"Game rejected spell #{shot.Number}. Checking again.");
+            bool sent=ground ? manager->UseActionLocation(ActionType.Action,id,target,&point)
+                             : manager->UseAction(ActionType.Action,id,target);
+            if (!sent)
+            {
+                unavailable[shot.Number]=now+1000;
+                return Action($"Game rejected spell #{shot.Number}. Checking alternatives.");
+            }
             fired=true;
-            nextAction=now+(shot.Number==103 ? 800 : 1700);
+            // The game's actual cast, animation lock and recast state above
+            // determine when to weave an ability. Don't add a second GCD.
+            nextAction=now+560;
+            if (shot.Number==12) bristleAt=now;
             if (shot.Number==31)
             {
                 var b=seen[shot.Target];
                 seen[b.Id]=b with {Pulls=b.Pulls+1};
             }
             if (shot.Number==103) { channelAt=now; usedFlurry=true; }
-            if (shot.Number==92) usedVibration=true;
             var name=p.Names.GetValueOrDefault(shot.Number,$"#{shot.Number}");
             return Action($"{name} · {bombs.Length} gas bomb(s) remaining.");
         }

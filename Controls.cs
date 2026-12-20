@@ -10,6 +10,18 @@ internal sealed partial class Feature
     private static readonly string[] Profiles=Enum.GetNames<LoadoutMode>();
     private int historyOffset;
 
+    private float QueueFraction(WorkOrder order)
+    {
+        if (order.Mode==RunMode.Leveling && progress.MaxLevel>0)
+            return Math.Clamp((float)progress.Level/progress.MaxLevel,0,1);
+        if (order.Mode==RunMode.Stages)
+            return (float)order.Targets.Count(progress.Cleared.Contains)/Math.Max(1,order.Targets.Length);
+        if (order.Mode==RunMode.Quests)
+            return (float)progress.Quests.Count(x=>x.Done==true)/Math.Max(1,progress.Quests.Count);
+        if (order.Mode==RunMode.Complete && challenge?.Mode==LoadoutMode.Carnivale)
+            return (float)progress.Cleared.Count/Math.Max(1,progress.Stages.Count);
+        return Math.Clamp((float)order.Completed/Math.Max(1,order.Initial),0,1);
+    }
     private void QueuePage(ObsidianCanvas c)
     {
         float y=Header(c,"Automation queue","Starting a new queue replaces the paused one. Reloaded queues wait for Resume.");
@@ -21,6 +33,13 @@ internal sealed partial class Feature
             if (q.Mode==RunMode.Selected) y=Note(c,y,SpellNames(q.Targets.Except(progress.Learned)));
             if (q.Mode is RunMode.Weekly or RunMode.Stages or RunMode.Achievements)
                 y=Note(c,y,"Selected objectives · "+string.Join(", ",q.Targets));
+            if (q.LevelKills>0) y=Line(c,y,"Solo leveling",$"{q.LevelKills} verified kills · {q.LevelsGained} levels");
+            if (q.StageNotes.Count>0)
+            {
+                y=Section(c,y,"Deferred stages");
+                foreach (var (n,reason) in q.StageNotes.OrderBy(x=>x.Key))
+                    y=Note(c,y,$"Stage {n} · {reason}",Gold);
+            }
             if (q.Problems.Count>0 || q.SkippedQuests.Count>0 || q.Attempts.Count>0)
             {
                 if (!running && c.Button("clear-retry","Reset limits and retry",0,y,w,32,ObsidianIcon.Play))
@@ -139,7 +158,7 @@ internal sealed partial class Feature
         float y=Header(c,"Plugins","Connection tests read the installed version, loaded state and available IPC channels.");
         if (c.Button("probe","Test connections",0,y,205,32,ObsidianIcon.Pulse)) probesAt=0;
         y+=41;
-        y=Note(c,y,"Azure controls field hunts and Stage 11 combat. Turn off other rotations, AI and automatic targeting. Use vnavmesh for pathfinding and Lifestream for teleports. Questionable is optional for quests.");
+        y=Note(c,y,"Azure controls field hunts and Carnivale combat. Turn off other rotations, AI and automatic targeting. Use vnavmesh for pathfinding and Lifestream for teleports. Questionable is optional for quests.");
         if (running && manualPlan==null) y=Note(c,y,"Provider tests refresh when the queue is paused.",Gold);
         foreach (var item in providers)
         {
@@ -179,17 +198,18 @@ internal sealed partial class Feature
         y=Number(c,y,"Gil limit per teleport",ref character.MaxGil,0,5000,100);
         y=Number(c,y,"Pause at equipment condition (%)",ref character.RepairAt,1,50,1);
         y=Switch(c,y,"Equip and restore field spell sets",ref character.AutoEquip);
-        bool before=AutomaticStage(11,LoadoutMode.Carnivale);
+        bool before=character.PrepareStages && character.AutomateStages;
         y=Switch(c,y,"Prepare Masked Carnivale stages",ref character.PrepareStages);
-        y=Switch(c,y,"Automate Stage 11 travel, entry and combat",ref character.AutomateStage11);
-        if (before!=AutomaticStage(11,LoadoutMode.Carnivale))
+        y=Switch(c,y,"Automate all 32 stages, including entry and combat",ref character.AutomateStages);
+        if (before!=(character.PrepareStages && character.AutomateStages))
         {
             StageSettingsChanged();
-            if (running && challenge?.Stage==11) EndRun("Stage settings changed. Resume to apply them.",false);
+            if (running && challenge?.Mode==LoadoutMode.Carnivale) EndRun("Stage settings changed. Resume to apply them.",false);
         }
-        y=Note(c,y,"Stage 11 uses the teleport and gil settings above. Both switches must be on. Start from Masked Carnivale or Complete Blue Mage. Weekly and achievement runs remain guided.");
+        y=Note(c,y,"Carnivale runs use the teleport and gil settings above. Both switches must be on. Start from Masked Carnivale or Complete Blue Mage. Weekly and achievement runs remain guided.");
         y=Switch(c,y,"Wait for Sentinel Scheduler reservations",ref character.RespectScheduler);
-        y=Switch(c,y,"Delegate job quests to Questionable",ref character.UseQuests);
+        y=Switch(c,y,"Run job quests with Questionable and switch to Blue Mage",ref character.UseQuests);
+        y=Note(c,y,"Quest runs may equip a saved Blue Mage gearset. The starter quest can open the job coffer, equip its gear and create a Blue Mage set.");
         y=Switch(c,y,"Show the floating tracker during runs",ref character.Tracker);
         End(c,y);
     }
@@ -229,7 +249,7 @@ internal sealed partial class Feature
                 c.Text(status,12,44,14,409,Ink);
                 c.Hit("activity",6,31,418,25,status);
                 c.Text($"{q.Mode} · {q.Completed} verified · {TimeLabel(q.Seconds)}",12,68,14,409,Silver);
-                c.Meter(12,92,408,Math.Clamp((float)q.Completed/Math.Max(1,q.Initial),0,1),Mint);
+                c.Meter(12,92,408,QueueFraction(q),Mint);
                 if (c.Button("open","Queue",12,112,130,32,ObsidianIcon.List)) { Go(8); Reveal?.Invoke(); }
                 if (c.Button("pause","Pause",152,112,130,32,ObsidianIcon.Pause)) Command("pause");
                 if (c.Button("stop","Stop",292,112,130,32,ObsidianIcon.Stop,Danger)) Command("stop");

@@ -26,7 +26,10 @@ public sealed class Character
     public bool AutoEquip = true, Teleport, Tracker = true, UseQuests = true;
     public bool AllowFares, ShareProgress;
     public bool PrepareStages = true, ReturnToCity, RespectScheduler = true;
-    public bool AutomateStage11 = true;
+    public bool AutomateStages = true;
+    // Preserve an explicit opt-out from the single-stage release.
+    [Newtonsoft.Json.JsonProperty("AutomateStage11")]
+    private bool LegacyStageOption { set=>AutomateStages=value; }
     public int MaxGil = 1000, RepairAt = 10;
     internal int FareLimit => AllowFares ? MaxGil : 0;
     public WorkOrder? Queue;
@@ -86,6 +89,10 @@ public sealed class WorkOrder
     public Dictionary<string,long> RetryAfter = [];
     public Dictionary<string,string> Problems = [];
     public HashSet<uint> SkippedQuests = [];
+    public Dictionary<int,string> StageNotes = [];
+    public int LevelKills, LevelsGained;
+    public bool ContinueStages;
+    public int FirstStage=1;
     public int Completed, Initial;
     public long Seconds;
 
@@ -120,9 +127,10 @@ internal static class Objectives
 
     internal static Goal[] Goals(WorkOrder order,Character c) => order.Mode switch
     {
+        RunMode.Complete when order.ContinueStages=>[Goal.Stages,..c.Priority.Where(g=>g!=Goal.Stages)],
         RunMode.Complete=>[..c.Priority], RunMode.World=>[Goal.OpenWorld],
-        RunMode.Leveling=>[Goal.Level], RunMode.Totems=>[Goal.Totems],
-        RunMode.Quests=>[Goal.Prerequisites,Goal.JobQuests], RunMode.Stages=>[Goal.Stages],
+        RunMode.Leveling=>[Goal.Prerequisites,Goal.JobQuests,Goal.Level], RunMode.Totems=>[Goal.Totems],
+        RunMode.Quests=>[Goal.Prerequisites,Goal.JobQuests,Goal.Level], RunMode.Stages=>[Goal.Stages],
         RunMode.Weekly=>[Goal.Weekly], RunMode.Achievements=>[Goal.Achievements],
         _=>[Goal.RemainingSpells]
     };
@@ -130,11 +138,8 @@ internal static class Objectives
     internal static SpellSet Build(Progress p,Character c,LoadoutMode mode,int stage,PlannerContext? ctx=null)
     {
         var info=AzureStages.Find(stage);
-        if (stage==11 && mode==LoadoutMode.Carnivale && info!=null && c.PrepareStages && c.AutomateStage11)
-        {
-            var route=Bombs.Spells(p);
-            info=info with { Required=route.Required, Recommended=route.Recommended };
-        }
+        if (mode==LoadoutMode.Carnivale && info!=null && c.PrepareStages && c.AutomateStages)
+            info=Tactics.Plan(info,p);
         var rules=Restrictions.For(p,mode,stage);
         int[][] required=[..info?.Required??[],..Restrictions.Required(p,mode,stage),
             ..c.Include.GetValueOrDefault(stage,[]).Select(n=>new[]{n})];
@@ -169,6 +174,7 @@ internal static class Objectives
         else if (order.Mode==RunMode.Selected) spells=spells.Where(s=>order.Targets.Contains(s.Number));
         else if (goal==Goal.Level)
             spells=spells.Where(s=>p.Level<p.MaxLevel && s.Sources.Any(x=>x.World && x.Level>=p.Level-5 && x.Level<=p.Level+2));
+        PlannedSpell[] direct;
         if (goal is Goal.OpenWorld or Goal.Level or Goal.Totems or Goal.Instances)
         {
             bool Accept(AzureSource s) => goal switch
@@ -185,8 +191,11 @@ internal static class Objectives
                     .Select(s=>s with {Sources=s.Sources.Where(Accept).ToArray()});
             else
                 spells=spells.Where(s=>s.Sources.Any(Accept));
-            return Planner.Route(spells,context,c.Preferences,automatic).Where(x=>Accept(x.Pick.Source)).ToArray();
+            direct=Planner.Route(spells,context,c.Preferences,automatic).Where(x=>Accept(x.Pick.Source)).ToArray();
         }
-        return Planner.Route(spells,context,c.Preferences,automatic);
+        else direct=Planner.Route(spells,context,c.Preferences,automatic);
+        if (direct.Length!=0 || !automatic || !c.AutoEquip || goal is Goal.Level or Goal.Totems or Goal.Instances)
+            return direct;
+        return FieldPreparation.Plan(spells,context,c.Preferences);
     }
 }

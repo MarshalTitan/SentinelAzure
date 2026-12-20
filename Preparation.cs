@@ -4,22 +4,22 @@ namespace SentinelAzure;
 
 internal sealed partial class Feature
 {
-    private sealed record Challenge(LoadoutMode Mode,int Stage,uint ObjectiveId);
+    private sealed record Challenge(LoadoutMode Mode,int Stage,uint ObjectiveId,PlannedSpell? Hunt=null);
     private readonly ArenaRun arena=null!;
     private void OnArenaCompleted(Dalamud.Game.DutyState.IDutyStateEventArgs args) =>
         arena.Completed(args.TerritoryType.RowId,args.ContentFinderCondition.RowId);
 
     private bool AutomaticStage(int stage,LoadoutMode mode) =>
-        stage==11 && mode==LoadoutMode.Carnivale && character.PrepareStages && character.AutomateStage11;
+        stage is >=1 and <=32 && mode==LoadoutMode.Carnivale && character.PrepareStages && character.AutomateStages;
 
-    private void StartArena(long now)
+    private void StartArena(Challenge target,long now)
     {
         hunter.Stop();
-        stageFocus=11;
-        challenge=new(LoadoutMode.Carnivale,11,11);
+        stageFocus=target.Stage;
+        challenge=target;
         scanAt=equipSince=0;
-        arena.Begin(owner,now);
-        Record("Stage 11 · Checking the Celestium or active duty.");
+        arena.Begin(owner,target.Stage,progress.Cleared.Contains(target.Stage),now,target.Hunt);
+        Record($"Stage {target.Stage} · Checking the Celestium or active duty.");
     }
     private Challenge? challenge;
     private bool entered;
@@ -33,6 +33,7 @@ internal sealed partial class Feature
 
     private void StartGuide(PlannedSpell[] route,long now)
     {
+        if (TryDungeonGuide(route,now)) return;
         manualPlan=route[0];
         sameStop=route.Where(s=>s.Pick.Stop==manualPlan.Pick.Stop).Select(s=>s.Spell.Number).ToArray();
         guideAt=now;
@@ -48,6 +49,7 @@ internal sealed partial class Feature
         var learned=sameStop.Where(progress.Learned.Contains).ToArray();
         if (learned.Length>0)
         {
+            q.SkippedQuests.Clear();
             sameStop=sameStop.Except(learned).ToArray();
             character.Acquired+=learned.Length;
             q.Completed+=learned.Length;
@@ -58,6 +60,7 @@ internal sealed partial class Feature
         bool instance=s.DutyId!=0 || s.Kind=="Carnivale";
         if (now-guideAt>(instance?3600000:600000))
         { EndRun("Manual step timed out. Check progress and resume.",false); return; }
+        if (DungeonTick(q,now)) return;
         if (services.Condition.Any(InCombat,BoundByDuty,BoundByDuty56,BoundByDuty95,OccupiedInEvent,OccupiedInQuestEvent,
             WatchingCutscene,Occupied,Casting,TradeOpen)) return;
         if (guideDoneAt==0)
@@ -72,12 +75,13 @@ internal sealed partial class Feature
             if (!ready) return;
         }
         else if (now-guideDoneAt<3000) return;
+        StopDungeon();
         manualPlan=null;
         scanAt=0;
         nextDecision=now+1200;
     }
 
-    private bool ReadyToPrepare(Challenge c) => progress.UnlockedStages.Contains(c.Stage) &&
+    private bool ReadyToPrepare(Challenge c) => StageRoute.Eligible(progress,c.Stage) &&
         AzureStages.Find(c.Stage)!=null && StageSet(c.Mode,c.Stage).Set.Ready;
 
     private void StartChallenge(Challenge target,long now)
@@ -98,20 +102,26 @@ internal sealed partial class Feature
         var set=StageSet(target.Mode,target.Stage).Set;
         if (automatic && services.Gui.GetAddonByName("AOZContentBriefing").IsVisible)
         {
-            if (BombRules.Usable(progress.Equipped) && character.Include.GetValueOrDefault(11,[]).All(progress.Equipped.Contains)
-                && !character.Exclude.GetValueOrDefault(11,[]).Any(progress.Equipped.Contains))
-                StartArena(now);
-            else EndRun("Close the briefing and resume to equip the Stage 11 set.",false);
+            if (progress.Equipped.SetEquals(set.Numbers)) { StartArena(target,now); return; }
+            if (equipSince==0) equipSince=now;
+            if (now-equipSince>12000)
+                EndRun($"Close the briefing and resume to equip the Stage {target.Stage} set.",false);
+            else
+            {
+                status=CarnivaleEntry.CloseBriefing(services)?"Closing the briefing to change spells.":
+                    "Waiting for the idle Carnivale briefing before changing spells.";
+                nextDecision=now+1500;
+            }
             return;
         }
         if (!reader.TryEquip(set.Numbers,out var message))
         {
             if (equipSince==0) equipSince=now;
-            if (now-equipSince>45000) EndRun("Stage loadout timed out. "+message,false);
+            if (now-equipSince>150000) EndRun("Stage loadout timed out. "+message,false);
             else { status=message; nextDecision=now+1000; }
             return;
         }
-        if (automatic) { StartArena(now); return; }
+        if (automatic) { StartArena(target,now); return; }
         challenge=target;
         stageFocus=target.Stage;
         entered=false;
@@ -139,8 +149,30 @@ internal sealed partial class Feature
             if (r.State!=Activity.Learned || arena.Step!=ArenaStep.Complete)
             { EndRun(r.Message,false); return; }
             arena.Stop();
-            order.Completed++;
-            Record("Verified the Stage 11 clear. Checking the next objective.");
+            order.SkippedQuests.Clear();
+            order.StageNotes.Remove(target.Stage);
+            if (target.Hunt is {} hunt)
+            {
+                int n=hunt.Spell.Number;
+                if (progress.Learned.Contains(n))
+                {
+                    character.Acquired++;
+                    order.Completed++;
+                    Record($"Stage {target.Stage} cleared · #{n} {hunt.Spell.Name} verified.");
+                }
+                else
+                {
+                    string id=hunt.Pick.Source.Id;
+                    order.Count(id);
+                    if (order.Attempts[id]>=character.Preferences.MaxAttempts) order.Problems[id]="Attempt limit reached.";
+                    Record($"Stage {target.Stage} cleared · #{n} still missing. Rechecking sources.");
+                }
+            }
+            else
+            {
+                order.Completed++;
+                Record($"Verified Stage {target.Stage}. Checking the next objective.");
+            }
             challenge=null;
             nextDecision=now+2400;
             scanAt=0;

@@ -7,26 +7,33 @@ internal sealed partial class Feature
     private PlannedSpell? active;
     private long readinessAt,restoreUntil,clock,nextDecision,equipSince;
     private (LoadoutMode Mode,int Stage)? manualSet;
-    private string Current => active!=null ? $"#{active.Spell.Number} {active.Spell.Name} · {active.Pick.Source.Location}" :
+    private string Current => leveling ? $"Leveling · BLU {progress.Level}/{progress.MaxLevel}" :
+        active!=null ? $"#{active.Spell.Number} {active.Spell.Name} · {active.Pick.Source.Location}" :
         manualPlan!=null ? $"Guided · {manualPlan.Pick.Source.Location}" :
         bridge?.Active==true ? $"Job quest {bridge.QuestId}" :
         challenge is {} target ? $"{target.Mode} · Stage {target.Stage}" :
         character.Queue?.Mode.ToString()??"Idle";
     private PlannerContext Context => new(progress,character.Queue?.Attempts??[],
-        character.Queue?.Unavailable(DateTimeOffset.UtcNow.ToUnixTimeSeconds())??[],CanRun);
+        character.Queue?.Unavailable(DateTimeOffset.UtcNow.ToUnixTimeSeconds())??[],CanRun)
+        { CanPrepare = s=>CanRun(s,false) };
 
-    private bool CanRun(AzureSource source)
+    private bool CanRun(AzureSource source) => CanRun(source,true);
+    private bool CanRun(AzureSource source,bool checkPrepared)
     {
         if (!progress.Valid || !progress.OnBlue) return false;
         if (source.Kind=="Totem") return progress.TotemItems.ContainsValue(source.ItemId) && source.ItemId!=0;
+        if (source.Kind=="Carnivale")
+            return AutomaticStage(source.Stage,LoadoutMode.Carnivale) && StageRoute.Eligible(progress,source.Stage) &&
+                progress.PartySize<=1 && Objectives.Build(progress,character,LoadoutMode.Carnivale,source.Stage).Ready;
         if (hunter==null || !hunter.Supports(source) || progress.PartySize>1 || source.Level>progress.Level) return false;
         bool Local() => source.TerritoryId==progress.Territory;
         bool Enabled(string name) => providers.Any(p=>p.Name==name && p.Enabled);
-        if (!Local() && source.TerritoryId!=0 && (!character.Teleport || !Enabled("Lifestream") ||
-            !progress.TeleportGil.TryGetValue(source.TerritoryId,out int cost) || cost>character.FareLimit)) return false;
+        uint via=Hinterlands.Poroggo(source) ? Hinterlands.City : source.TerritoryId;
+        if (!Local() && via!=progress.Territory && via!=0 && (!character.Teleport || !Enabled("Lifestream") ||
+            !progress.TeleportGil.TryGetValue(via,out int cost) || cost>character.FareLimit)) return false;
         var available=character.AutoEquip ? progress.Learned : progress.Equipped;
-        if (!available.Contains(1) || (source.Id.StartsWith("5:") || source.Id.StartsWith("107:")) && !available.Contains(35)
-            || source.Id.StartsWith("57:") && !available.Contains(12)) return false;
+        if (progress.Level<8 && !available.Overlaps([31,35,20])) return false;
+        if (!available.Contains(1) || checkPrepared && !FieldPreparation.Ready(source,progress.Level,available)) return false;
         return Enabled("vnavmesh") || Local() && progress.MapPosition is {} here && source.X>0 &&
             System.Numerics.Vector2.Distance(here,new(source.X,source.Y))<.5f;
     }
@@ -36,18 +43,19 @@ internal sealed partial class Feature
         character.Record(message);
         Changed();
     }
-    private void Start(RunMode mode,int[] numbers)
+    private void Start(RunMode mode,int[] numbers,int firstStage=1)
     {
         if (running || claim!=0) { status="Finish the current request or pause the queue first."; return; }
         if (!fresh || owner==0) { status="Wait for character data."; return; }
         if (mode is RunMode.Selected or RunMode.Weekly or RunMode.Stages or RunMode.Achievements && numbers.Length==0)
         { status="Select at least one objective."; return; }
-        character.Queue=new() {Mode=mode,Targets=numbers.Distinct().ToArray()};
+        character.Queue=new() {Mode=mode,Targets=numbers.Distinct().ToArray(),FirstStage=firstStage};
         character.Queue.Initial=mode switch
         {
             RunMode.Selected=>numbers.Except(progress.Learned).Count(),
             RunMode.Stages or RunMode.Weekly or RunMode.Achievements=>numbers.Length,
             RunMode.Quests=>progress.Quests.Count(q=>q.Done==false),
+            RunMode.Leveling=>Math.Max(0,progress.MaxLevel-progress.Level),
             _=>progress.LiveSpells.Count(s=>!progress.Learned.Contains(s.Number) &&
                 (mode!=RunMode.World || s.Sources.Any(x=>x.World)) &&
                 (mode!=RunMode.Totems || s.Sources.Any(x=>x.Kind=="Totem")))
@@ -58,7 +66,7 @@ internal sealed partial class Feature
     {
         if (running || claim!=0 || character.Queue==null) return;
         if (!fresh || services==null) { status="Wait for a fresh character scan."; return; }
-        if (!progress.OnBlue && !(progress.Level==0 && character.Queue.Mode is RunMode.Complete or RunMode.Quests))
+        if (!progress.OnBlue && !Progression.IncludesJob(character.Queue.Mode))
         { Record("Switch to Blue Mage and resume."); return; }
         manualSet=null;
         scheduleAt=0;
@@ -74,6 +82,9 @@ internal sealed partial class Feature
         challenge=null;
         scheduleAt=0;
         claim=0;
+        leveling=false;
+        hunter?.StopLeveling();
+        StopDungeon();
         arena?.Stop();
         hunter?.Stop();
         bridge?.Stop();
@@ -137,6 +148,7 @@ internal sealed partial class Feature
             character.Seconds+=seconds;
             if (q.Seconds%15==0) Changed();
         }
+        if (leveling) { LevelTick(q,now); return; }
         if (manualPlan!=null)
         {
             GuideTick(q,now);
@@ -164,6 +176,7 @@ internal sealed partial class Feature
             active=null;
             if (r.State==Activity.Learned)
             {
+                q.SkippedQuests.Clear();
                 character.Acquired++;
                 if (site.World) character.Kills++;
                 q.Completed++;
@@ -187,17 +200,10 @@ internal sealed partial class Feature
         if (now<nextDecision) return;
         // A player may have entered the stage before starting or resuming.
         // Never swap action slots in the instance. ArenaRun verifies its ID first.
-        if (services.Client.TerritoryType==StageIdentity.Territory && ArenaFlow.Requested(q,character,progress))
-        {
-            if (!lease.TryAcquire()) { EndRun("Another Sentinel activity is running. Resume when ready.",false); return; }
-            StartArena(now);
-            return;
-        }
+        if (JoinDungeon(q,now) || JoinStage(q,now)) return;
         if (services.Objects.LocalPlayer is not {IsDead:false} || services.Client.IsPvP ||
             services.Condition.Any(InCombat,BoundByDuty,BoundByDuty56,BoundByDuty95))
         { EndRun("Resume after leaving combat or the duty and returning to safety.",false); return; }
-        if (!progress.OnBlue && progress.Level>0)
-        { EndRun("Switch to Blue Mage to continue.",false); return; }
         var wait=Readiness();
         if (wait!=null || !lease.TryAcquire())
         {
@@ -209,6 +215,7 @@ internal sealed partial class Feature
             return;
         }
         readinessAt=0;
+        if (!progress.OnBlue && progress.Level>0) { ActivateJob(q,now); return; }
         Decide(q,now);
     }
 
@@ -216,8 +223,8 @@ internal sealed partial class Feature
     {
         if (result.State==Activity.Running) { status=result.Message; return; }
         if (result.State==Activity.Paused) { EndRun(result.Message,false); return; }
-        if (result.State==Activity.Learned) { q.Completed++; character.CompletedQuests++; q.SkippedQuests.Clear(); }
-        else { q.SkippedQuests.Add(id); character.Deferrals++; }
+        if (result.State==Activity.Learned) { q.Completed++; character.CompletedQuests++; q.SkippedQuests.Clear(); q.Problems.Remove($"Quest {id}"); }
+        else { q.SkippedQuests.Add(id); q.Problems[$"Quest {id}"]=result.Message; character.Deferrals++; }
         Record(result.Message);
         nextDecision=now+1500;
         scanAt=0;
@@ -229,17 +236,46 @@ internal sealed partial class Feature
         var quest=progress.Quests.FirstOrDefault(x=>x.Done==false);
         int[] needs=Objectives.QuestNeeds(progress,quest);
         string? guided=null;
+        if (Progression.IncludesJob(q.Mode) && progress.Level==0)
+        {
+            if (!TryQuest(q,quest,needs,now))
+                EndRun(quest!=null && progress.QuestBlocks.TryGetValue(quest.Id,out string? reason) ? reason :
+                    "Unlock Blue Mage on an eligible combat job. Check Questionable and the job quest requirements.",false);
+            return;
+        }
+        if (q.Mode==RunMode.Leveling && progress.MaxLevel>0 && progress.Level>=progress.MaxLevel)
+        { EndRun("Level cap verified.",true); return; }
+        if (q.Mode==RunMode.Stages && (!progress.StagesAvailable || q.Targets.Any(n=>!progress.Stages.Any(x=>x.Id==n && x.Done.HasValue))))
+        { EndRun("Cannot verify all requested stages. Refresh the Carnivale data and resume.",false); return; }
         Challenge? prepared=null;
         foreach (var goal in Objectives.Goals(q,character))
         {
             IEnumerable<int>? needed=null;
-            if (goal==Goal.JobQuests || goal==Goal.Prerequisites && progress.Level==0)
+            if (goal==Goal.JobQuests)
             {
-                if (quest==null || !character.UseQuests || needs.Length>0 || q.SkippedQuests.Contains(quest.Id)) continue;
-                HandleQuest(q,quest.Id,bridge.Start(quest.Id),now);
-                return;
+                if (TryQuest(q,quest,needs,now)) return;
+                if (quest!=null) guided??=quest.Name+" · "+quest.Hint;
+                continue;
             }
-            if (goal==Goal.Prerequisites) { if (needs.Length==0) continue; needed=needs; }
+            if (goal==Goal.Prerequisites)
+            {
+                if (quest==null || !character.UseQuests || progress.QuestBlocks.ContainsKey(quest.Id) ||
+                    progress.QuestLevels.GetValueOrDefault(quest.Id)>progress.Level) continue;
+                if (quest.Id==68729 && TryQuest(q,quest,needs,now)) return;
+                if (needs.Length==0 && q.Mode is RunMode.Quests or RunMode.Leveling)
+                {
+                    if (TryGate(q,quest,now,out var gateSpells)) return;
+                    needed=gateSpells;
+                }
+                else needed=needs;
+                if (!needed.Any()) continue;
+            }
+            if (goal==Goal.Level)
+            {
+                if (!Progression.NeedsLevels(progress,quest,q.Mode)) continue;
+                // Recheck newly available job quests before committing to another XP pull.
+                if (q.Mode==RunMode.Complete && TryQuest(q,quest,needs,now)) return;
+            }
             if (goal==Goal.Log) continue;
             if (goal==Goal.Achievements)
             {
@@ -257,19 +293,47 @@ internal sealed partial class Feature
                 var list=goal==Goal.Weekly ? progress.Weekly : progress.Stages;
                 var stages=list.Where(o=>o.Done==false && o.Id!=0 &&
                     (q.Mode==RunMode.Complete || q.Targets.Contains((int)o.Id))).ToArray();
-                if (stages.Length==0) continue;
-                var mode=goal==Goal.Weekly ? LoadoutMode.Weekly : LoadoutMode.Carnivale;
-                guided??=$"Review stage {stages[0].Id} and its required spells on the {Objectives.Label(goal)} page.";
-                prepared??=stages.Select(o=>new Challenge(mode,(int)o.Id,o.Id)).FirstOrDefault(ReadyToPrepare);
-                if (prepared!=null && AutomaticStage(prepared.Stage,prepared.Mode))
+                if (stages.Length==0)
                 {
-                    StartChallenge(prepared,now);
-                    return;
+                    if (goal==Goal.Stages && progress.StagesAvailable)
+                    { q.StageNotes.Clear(); q.ContinueStages=false; }
+                    continue;
                 }
-                needed=stages.SelectMany(o=>StageSet(mode,(int)o.Id).Set.Missing).Distinct().ToArray();
+                var mode=goal==Goal.Weekly ? LoadoutMode.Weekly : LoadoutMode.Carnivale;
+                if (goal==Goal.Stages && character.PrepareStages && character.AutomateStages)
+                {
+                    var route=PlanStages(q,stages.Select(o=>(int)o.Id));
+                    if (route.Next!=0)
+                    {
+                        q.ContinueStages=true;
+                        StartChallenge(new(mode,route.Next,(uint)route.Next),now);
+                        return;
+                    }
+                    if (route.Notes.Count>0)
+                        guided=$"Stage {route.Notes.First().Key} · {route.Notes.First().Value}. See the queue for all deferred stages.";
+                    needed=route.Needs;
+                }
+                else
+                {
+                    guided??=$"Review stage {stages[0].Id} and its required spells on the {Objectives.Label(goal)} page.";
+                    prepared??=stages.Select(o=>new Challenge(mode,(int)o.Id,o.Id)).FirstOrDefault(ReadyToPrepare);
+                    needed=stages.SelectMany(o=>StageSet(mode,(int)o.Id).Set.Missing).Distinct().ToArray();
+                }
             }
             var plan=Objectives.Plan(ctx,character,q,goal,needed).FirstOrDefault();
-            if (plan==null) continue;
+            if (plan==null)
+            {
+                if (q.Mode==RunMode.Quests && goal==Goal.Prerequisites && TryQuestDungeon(q,needs,now)) return;
+                if (goal==Goal.Level) { StartLeveling(now); return; }
+                if (goal==Goal.Stages) q.ContinueStages=false;
+                continue;
+            }
+            if (plan.Pick.Source.Kind=="Carnivale")
+            {
+                int n=plan.Pick.Source.Stage;
+                StartChallenge(new(LoadoutMode.Carnivale,n,(uint)n,plan),now);
+                return;
+            }
             if (services.Condition[Mounted] && (character.AutoEquip || plan.Pick.Source.Kind=="Totem"))
             {
                 if (services.Condition[InFlight]) { EndRun("Land and resume before changing spell sets or using items.",false); return; }
@@ -296,6 +360,9 @@ internal sealed partial class Feature
             Record($"{Current} · {plan.Pick.Reason}");
             return;
         }
+        if (q.Mode==RunMode.Complete && character.UseQuests && quest!=null &&
+            !progress.QuestBlocks.ContainsKey(quest.Id) && progress.QuestLevels.GetValueOrDefault(quest.Id)<=progress.Level &&
+            TryQuestDungeon(q,needs,now)) return;
         if (prepared!=null && character.PrepareStages)
         {
             StartChallenge(prepared,now);
