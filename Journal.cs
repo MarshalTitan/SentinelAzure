@@ -24,6 +24,7 @@ public sealed class Character
     public Dictionary<int,int> Rank = [];
     public List<Goal> Priority = [..Enum.GetValues<Goal>()];
     public bool AutoEquip = true, Teleport = true, Tracker = true, UseQuests = true;
+    public bool PrepareStages = true, ReturnToCity, RespectScheduler = true;
     public int MaxGil = 1000, RepairAt = 10;
     public WorkOrder? Queue;
     public List<string> History = [];
@@ -123,12 +124,24 @@ internal static class Objectives
         _=>[Goal.RemainingSpells]
     };
 
-    internal static SpellSet Build(Progress p,Character c,LoadoutMode mode,int stage)
+    internal static SpellSet Build(Progress p,Character c,LoadoutMode mode,int stage,PlannerContext? ctx=null)
     {
         var info=AzureStages.Find(stage);
         var rules=Restrictions.For(p,mode,stage);
         int[][] required=[..info?.Required??[],..Restrictions.Required(p,mode,stage),
             ..c.Include.GetValueOrDefault(stage,[]).Select(n=>new[]{n})];
+        // If two spells solve the same mechanic, seek the easiest obtainable
+        // option, even when the first listed solution needs a group.
+        if (ctx!=null && required.Any(g=>g.Length>1 && !g.Any(p.Learned.Contains)))
+        {
+            var keys=required.SelectMany(g=>g).Except(p.Learned).ToHashSet();
+            var candidates=p.LiveSpells.Where(s=>keys.Contains(s.Number));
+            var ranks=Planner.Route(candidates,ctx,c.Preferences,true)
+                .Concat(Planner.Route(candidates,ctx,c.Preferences)).Select(x=>x.Spell.Number).Distinct()
+                .Select((n,i)=>(n,i)).ToDictionary(x=>x.n,x=>x.i);
+            required=required.Select(g=>g.Any(p.Learned.Contains)?g:
+                g.OrderBy(n=>ranks.GetValueOrDefault(n,int.MaxValue)).ToArray()).ToArray();
+        }
         return Loadouts.Build(p.LiveSpells,p,mode,required,info?.Recommended,
             p.Weaknesses.GetValueOrDefault(stage),p.Resistances.GetValueOrDefault(stage),
             [..rules.Excluded,..c.Exclude.GetValueOrDefault(stage,[])],

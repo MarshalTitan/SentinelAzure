@@ -1,0 +1,194 @@
+using static Dalamud.Game.ClientState.Conditions.ConditionFlag;
+
+namespace SentinelAzure;
+
+internal sealed partial class Feature
+{
+    private sealed record Challenge(LoadoutMode Mode,int Stage,uint ObjectiveId);
+    private Challenge? challenge;
+    private bool entered;
+    private long enteredAt,exitedAt,travelAt;
+    private int claim,delay=15;
+    private long scheduleAt,claimSince;
+    private DateTime scheduledWeek;
+    private PlannedSpell? manualPlan;
+    private int[] sameStop=[];
+    private long guideAt,guideDoneAt;
+
+    private void StartGuide(PlannedSpell[] route,long now)
+    {
+        manualPlan=route[0];
+        sameStop=route.Where(s=>s.Pick.Stop==manualPlan.Pick.Stop).Select(s=>s.Spell.Number).ToArray();
+        guideAt=now;
+        guideDoneAt=0;
+        lease.Release();
+        Record($"Manual step · {manualPlan.Pick.Source.Location}. Learn {SpellNames(sameStop)}. Azure rechecks your spellbook before continuing.");
+    }
+
+    private void GuideTick(WorkOrder q,long now)
+    {
+        if (!progress.OnBlue || services.Client.IsPvP || services.Objects.LocalPlayer is not {IsDead:false})
+        { EndRun("Manual step interrupted. Check your character and resume.",false); return; }
+        var learned=sameStop.Where(progress.Learned.Contains).ToArray();
+        if (learned.Length>0)
+        {
+            sameStop=sameStop.Except(learned).ToArray();
+            character.Acquired+=learned.Length;
+            q.Completed+=learned.Length;
+            Record($"Spellbook verified {SpellNames(learned)}.");
+            guideDoneAt=now;
+        }
+        var s=manualPlan!.Pick.Source;
+        bool instance=s.DutyId!=0 || s.Kind=="Carnivale";
+        if (now-guideAt>(instance?3600000:600000))
+        { EndRun("Manual step timed out. Check progress and resume.",false); return; }
+        if (services.Condition.Any(InCombat,BoundByDuty,BoundByDuty56,BoundByDuty95,OccupiedInEvent,OccupiedInQuestEvent,
+            WatchingCutscene,Occupied,Casting,TradeOpen)) return;
+        if (guideDoneAt==0 || now-guideDoneAt<3000) return;
+        manualPlan=null;
+        scanAt=0;
+        nextDecision=now+1200;
+    }
+
+    private bool ReadyToPrepare(Challenge c) => progress.UnlockedStages.Contains(c.Stage) &&
+        AzureStages.Find(c.Stage)!=null && StageSet(c.Mode,c.Stage).Set.Ready;
+
+    private void StartChallenge(Challenge target,long now)
+    {
+        if (services.Condition[Mounted])
+        {
+            EndRun("Dismount to prepare the next stage, then resume.",false);
+            return;
+        }
+        var set=StageSet(target.Mode,target.Stage).Set;
+        if (!reader.TryEquip(set.Numbers,out var message))
+        {
+            if (equipSince==0) equipSince=now;
+            if (now-equipSince>45000) EndRun("Stage loadout timed out. "+message,false);
+            else { status=message; nextDecision=now+1000; }
+            return;
+        }
+        challenge=target;
+        stageFocus=target.Stage;
+        entered=false;
+        equipSince=travelAt=exitedAt=0;
+        enteredAt=now;
+        scanAt=0;
+        Record($"Prepared {target.Mode} · stage {target.Stage}. Enter and fight manually.");
+    }
+
+    private void ChallengeTick(WorkOrder order,long now)
+    {
+        if (challenge is not {} target) return;
+        if (!progress.OnBlue || services.Client.IsPvP || services.Objects.LocalPlayer is not {IsDead:false})
+        { EndRun("Stage interrupted. Check your character before resuming.",false); return; }
+        if (services.Condition.Any(BoundByDuty,BoundByDuty56,BoundByDuty95))
+        {
+            if (!entered) { entered=true; enteredAt=now; }
+            status=$"Stage {target.Stage} · player controls the fight. Check the act guide.";
+            if (now-enteredAt>35*60000) EndRun("Duty time limit reached. Check the result and resume.",false);
+            return;
+        }
+        if (services.Condition[InCombat])
+        { EndRun("Unexpected combat while preparing the stage.",false); return; }
+
+        var items=target.Mode switch
+        {
+            LoadoutMode.Weekly=>progress.Weekly, LoadoutMode.Achievement=>progress.Achievements,
+            _=>progress.Stages
+        };
+        if (items.Any(x=>x.Id==target.ObjectiveId && x.Done==true))
+        {
+            order.Completed++;
+            Record($"Verified {target.Mode} objective for stage {target.Stage}.");
+            challenge=null;
+            nextDecision=now+2400;
+            scanAt=0;
+            return;
+        }
+        if (entered)
+        {
+            if (exitedAt==0) exitedAt=now;
+            status=target.Mode switch
+            {
+                LoadoutMode.Weekly=>"Reopen the weekly briefing to confirm reward credit.",
+                LoadoutMode.Achievement=>"Open Achievements to check the award.",
+                _=>"Waiting for the stage clear flag."
+            };
+            if (now-exitedAt>90000) EndRun("Clear unconfirmed. "+status+" Resume to retry.",false);
+            return;
+        }
+        if (now-enteredAt>600000) { EndRun("Stage entry timed out. Resume at the Celestium.",false); return; }
+        if (travelAt>0 && progress.Territory is not (130 or 131))
+        {
+            if (now-travelAt>90000) EndRun("Ul'dah arrival unconfirmed. Check travel before resuming.",false);
+            return;
+        }
+        if (travelAt==0 && character.ReturnToCity && character.Teleport && progress.Territory is not (130 or 131))
+        {
+            travelAt=-1;
+            try
+            {
+                var city=services.Aetherytes.FirstOrDefault(x=>x.TerritoryId==130 && x.SubIndex==0 &&
+                    !x.IsApartment && !x.IsSharedHouse && x.Ward==0 && x.Plot==0 && x.GilCost<=character.MaxGil);
+                if (city!=null && providers.Any(x=>x.Enabled && x.Name=="Lifestream") &&
+                    !services.Condition.Any(Occupied,Mounted,Casting,OccupiedInEvent,OccupiedInQuestEvent,WatchingCutscene) &&
+                    !services.Pi.GetIpcSubscriber<bool>("Lifestream.IsBusy").InvokeFunc() &&
+                    services.Pi.GetIpcSubscriber<uint,byte,bool>("Lifestream.Teleport").InvokeFunc(city.AetheryteId,0))
+                {
+                    travelAt=now;
+                    Record($"Returning to Ul'dah · {city.GilCost} gil.");
+                    return;
+                }
+            }
+            catch (Exception) { EndRun("Travel unavailable. Resume once you reach Ul'dah.",false); return; }
+        }
+        status=$"Enter stage {target.Stage} at the Celestium in Ul'dah, Steps of Thal. Fight manually.";
+    }
+
+    private int SchedulerWindow()
+    {
+        try
+        {
+            if (providers.Any(p=>p.Name=="Sentinel Scheduler" && p.Enabled))
+                return services.Pi.GetIpcSubscriber<int>("Sentinel.SentinelScheduler.Window.v1").InvokeFunc();
+        }
+        catch (Exception) { }
+        return -1;
+    }
+
+    // A timed request belongs to this character and session only. Never start
+    // a moving queue solely because the user has logged back in.
+    private void Scheduled(long now)
+    {
+        if (scheduleAt==0 || now<scheduleAt) return;
+        scheduleAt=0;
+        int window=SchedulerWindow();
+        var targets=progress.Weekly.Where(o=>o.Done==false).Select(o=>(int)o.Id).ToArray();
+        if (!WindowAvailable(window) || !progress.OnBlue || targets.Length==0 ||
+            scheduledWeek!=GameReader.Reset(DateTime.UtcNow) || character.Queue!=null || restoreUntil!=0 ||
+            services.Objects.LocalPlayer is not {IsDead:false} || services.Client.IsPvP ||
+            services.Condition.Any(InCombat,BoundByDuty,Occupied,OccupiedInEvent,Casting,Mounted,WatchingCutscene))
+        { Record("Scheduled preparation skipped. Check availability, Scheduler and weekly objectives."); return; }
+        Start(RunMode.Weekly,targets);
+    }
+
+    internal static bool WindowAvailable(int minutes)=>minutes==-1 || minutes>=15;
+
+    private void ClaimTick(long now)
+    {
+        if (now-claimSince>20000 || !lease.TryAcquire())
+        {
+            claim=0;
+            lease.Release();
+            Record("Totem request interrupted. Check your bag and the NPC before retrying.");
+            return;
+        }
+        var result=reader.Claim(claim);
+        if (result.State==Activity.Running) { status=result.Message; return; }
+        claim=0;
+        lease.Release();
+        Record(result.Message);
+        scanAt=0;
+    }
+}

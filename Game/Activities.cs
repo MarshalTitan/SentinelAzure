@@ -13,6 +13,7 @@ internal sealed unsafe partial class GameReader
     private List<Objective> weekly = [];
     private Dictionary<int,int[]> weeklyScores = [];
     private DateTime week;
+    private bool requireReopen;
     private long briefingAt;
     private Dictionary<uint,string>? bonus;
     private (Achievement Row,string Name,string Description)[]? achievements;
@@ -104,7 +105,7 @@ internal sealed unsafe partial class GameReader
         p.StagesAvailable=true;
     }
 
-    private void ClearWeekly() { weekly=[]; weeklyScores=[]; briefingAt=0; week=default; }
+    private void ClearWeekly() { weekly=[]; weeklyScores=[]; briefingAt=0; week=default; requireReopen=false; }
     internal static DateTime Reset(DateTime utc)
     {
         var candidate=utc.Date.AddHours(8);
@@ -115,12 +116,23 @@ internal sealed unsafe partial class GameReader
     private void ReadWeekly(Progress p)
     {
         DateTime start=Reset(DateTime.UtcNow);
-        if (start!=week) { ClearWeekly(); week=start; }
+        if (start!=week)
+        {
+            bool openAcrossReset=week!=default && briefingAt!=0;
+            ClearWeekly();
+            week=start;
+            requireReopen=openAcrossReset;
+        }
         var agent=AgentAozContentBriefing.Instance();
         // The briefing refreshes these fields asynchronously. Outside the
         // window, retain only a set already verified on this character/week.
         if (agent==null || !agent->IsAgentActive() || agent->AozContentData==null)
-            briefingAt=0;
+        { briefingAt=0; requireReopen=false; }
+        else if (requireReopen || DateTime.UtcNow<start.AddSeconds(30))
+        {
+            p.MissingData.Add("Weekly reset in progress. Close and reopen the briefing after the reset.");
+            return;
+        }
         else if (briefingAt==0) briefingAt=Environment.TickCount64;
         else if (Environment.TickCount64-briefingAt>=3000 && p.StagesAvailable && stages!=null)
         {

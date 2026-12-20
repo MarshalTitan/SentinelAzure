@@ -105,6 +105,20 @@ internal sealed partial class Feature
     private void HistoryPage(ObsidianCanvas c)
     {
         float y=Header(c,"History","Last 150 queue decisions, results and recovery messages");
+        if (providers.Any(p=>p.Name=="Sentinel Rewind" && p.Enabled))
+        {
+            if (c.Button("freeze","Capture in Sentinel Rewind",0,y,265,32,ObsidianIcon.History,Mint,
+                "Replace the current in-memory Rewind capture. Nothing is exported."))
+            {
+                try
+                {
+                    status=services.Pi.GetIpcSubscriber<bool>("Sentinel.SentinelRewind.Capture.v1").InvokeFunc()
+                        ? "Review the capture in Rewind." : "Rewind did not accept the request.";
+                }
+                catch (Exception) { status="Rewind capture unavailable. Check Plugins."; }
+            }
+            y+=40;
+        }
         var entries=character.History;
         if (c.Button("newer","Newer",0,y,110,30)) historyOffset-=15;
         if (c.Button("older","Older",118,y,110,30)) historyOffset+=15;
@@ -161,9 +175,12 @@ internal sealed partial class Feature
         y=Note(c,y,"Instance settings affect route planning. Entry, mechanics and fights in duties currently need a player. Time and learn estimates are planning estimates.");
         y=Section(c,y,"Travel and readiness");
         y=Switch(c,y,"Allow Lifestream teleports",ref character.Teleport);
+        y=Switch(c,y,"Return to Ul'dah for prepared stages",ref character.ReturnToCity);
         y=Number(c,y,"Gil limit per teleport",ref character.MaxGil,0,5000,100);
         y=Number(c,y,"Pause at equipment condition (%)",ref character.RepairAt,1,50,1);
         y=Switch(c,y,"Equip and restore field spell sets",ref character.AutoEquip);
+        y=Switch(c,y,"Equip stage sets and wait for manual clears",ref character.PrepareStages);
+        y=Switch(c,y,"Wait for Sentinel Scheduler reservations",ref character.RespectScheduler);
         y=Switch(c,y,"Delegate job quests to Questionable",ref character.UseQuests);
         y=Switch(c,y,"Show the floating tracker during runs",ref character.Tracker);
         End(c,y);

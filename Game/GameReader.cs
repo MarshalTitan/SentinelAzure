@@ -168,6 +168,7 @@ internal sealed unsafe partial class GameReader(Services services) : IDisposable
         });
         ReadSection("Job quests",()=>ReadQuests(p));
         ReadSection("Equipment and totems",()=>ReadInventory(p));
+        ReadSection("Free totem offers",()=>ScanClaims(p));
         ReadSection("Masked Carnivale",()=>ReadStages(p));
         ReadSection("Weekly challenges",()=>ReadWeekly(p));
         ReadSection("Achievements",()=>ReadAchievements(p));

@@ -199,11 +199,23 @@ internal sealed partial class Feature
         if (picks.Length==0) y=Note(c,y,"No missing field spells within the current level band.");
         foreach (var item in picks.Take(8)) y=Note(c,y,$"Lv. {item.Pick.Source.Level} · {item.Pick.Source.Enemy} · {item.Pick.Source.Location} · #{item.Spell.Number} {item.Spell.Name}");
         y=Section(c,y,"Whalaqee totems · Wayward Gaheel Ja");
+        y=Note(c,y,"Open Achievements first. Target Wayward Gaheel Ja and open his shop. A Claim button appears for each verified free reward in view. Confirm in game, close the shop, then use held totems.");
         var context=Context;
         foreach (var s in progress.LiveSpells.Where(s=>!progress.Learned.Contains(s.Number) && s.Sources.Any(x=>x.Kind=="Totem")))
         {
             var pick=Planner.Rank(s,context,character.Preferences).First(x=>x.Source.Kind=="Totem");
             y=Line(c,y,s.Name,pick.Reason,pick.Available?Mint:Silver);
+            if (stockHints.TryGetValue(pick.Source.ItemId,out var hint)) y=Note(c,y,hint,Muted);
+            if (!running && fresh && claim==0 && reader!=null && reader.CanClaim(s.Number))
+            {
+                if (c.Button("claim"+s.Number,"Claim "+s.Name,6,y,c.Width-12,32,ObsidianIcon.BagCheck,Mint))
+                {
+                    claim=s.Number;
+                    claimSince=Environment.TickCount64;
+                    scheduleAt=0;
+                }
+                y+=37;
+            }
         }
         y=Section(c,y,"Job quests · Questionable");
         foreach (var q in progress.Quests)

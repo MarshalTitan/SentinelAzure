@@ -43,7 +43,7 @@ internal sealed partial class Hunter
         Call<bool>("vnavmesh.Path.IsRunning") &&
         !HuntRules.Owns(endpoint,Call<List<Vector3>>("vnavmesh.Path.ListWaypoints")));
 
-    private unsafe HuntResult Dismount(long now)
+    internal unsafe HuntResult Dismount(long now)
     {
         if (dismountAt==0) dismountAt=now;
         if (now-dismountAt>12000) return Pause("Land and dismount before resuming.");

@@ -57,6 +57,8 @@ internal sealed partial class Feature : IDisposable
     private long tickAt,scanAt,saveAt,probesAt,invalidSince,saveRetry;
     private volatile string summary="Waiting for character data", snapshot="{}";
     private string status="Waiting for character data.";
+    private readonly Dictionary<uint,string> stockHints=[];
+    private long inventoryAt;
     private Action? unregister;
     internal Action? Reveal;
 
@@ -112,10 +114,18 @@ internal sealed partial class Feature : IDisposable
     private void Select(ulong id)
     {
         if (owner==id) return;
-        if (running || active!=null) EndRun("Character changed. Resume the saved queue when ready.",false);
+        if (running || active!=null || claim!=0) EndRun("Character changed. Resume the saved queue when ready.",false);
+        manualPlan=null;
         restoreUntil=0;
+        claim=0;
+        scheduleAt=0;
+        challenge=null;
+        bookDetail=routeDetail=stageFocus=tuningStage=0;
+        achievementFocus=0;
         manualSet=null;
         owner=id;
+        stockHints.Clear();
+        inventoryAt=0;
         character=new();
         fresh=false;
         progress=new() {LiveSpells=directory};
@@ -156,17 +166,15 @@ internal sealed partial class Feature : IDisposable
                     if (character.Observe(next)) Changed();
                     summary=$"BLU {next.Level} · {next.Learned.Count}/{next.LiveSpells.Length} spells · {next.Cleared.Count} stages";
                     if (running) summary+=" · "+Current;
-                    snapshot=JsonConvert.SerializeObject(new { Version=1,next.Level,next.MaxLevel,
-                        Spells=character.Known,Stages=character.Clears,Weekly=next.Weekly,
-                        Achievements=next.Achievements,Log=next.Log,Quests=next.Quests,
-                        Queue=character.Queue?.Mode.ToString(),Running=running,Status=status });
+                    if (summary.Length>160) summary=summary[..159]+"…";
+                    snapshot=Companion(owner,character,next);
                 }
                 else if (!running) status=next.MissingData.FirstOrDefault()??"Waiting for a verified character scan.";
             }
             if (!fresh)
             {
                 snapshot="{}";
-                if (!loading && active!=null) EndRun("Spellbook data unavailable. Check the character before resuming.",false);
+                if (!loading && (active!=null || claim!=0)) EndRun("Spellbook data unavailable. Check the character before resuming.",false);
                 if (invalidSince==0) invalidSince=now;
                 if (running && now-invalidSince>100000) EndRun("Character data timed out. Check the zone and resume.",false);
                 if (running && loading && (active!=null || bridge.Active)) Execute(now);
@@ -178,8 +186,15 @@ internal sealed partial class Feature : IDisposable
                 probesAt=now+15000;
                 providers=integrations.Check();
             }
+            if (settings.Page==7 && now>=inventoryAt)
+            {
+                inventoryAt=now+12000;
+                stockHints.Clear();
+                if (providers.Any(x=>x.Name=="Sentinel Inventory" && x.Enabled)) ReadStock();
+            }
             if (running) Execute(now);
-            else ProcessSet(now);
+            else if (claim>0) ClaimTick(now);
+            else { ProcessSet(now); Scheduled(now); }
         }
         catch (Exception ex)
         {
@@ -190,8 +205,38 @@ internal sealed partial class Feature : IDisposable
         finally { Flush(now); }
     }
 
+    // Remote counts are hints only. The game reader verifies the item
+    // in the player's bags before using it or acknowledging a claim.
+    private void ReadStock()
+    {
+        try
+        {
+            var stock=services.Pi.GetIpcSubscriber<uint,string>(Production.Stock);
+            foreach (var s in progress.LiveSpells.Where(x=>!progress.Learned.Contains(x.Number)))
+            {
+                uint id=s.Sources.FirstOrDefault(x=>x.Kind=="Totem")?.ItemId??0;
+                if (id==0 || progress.Totems.Contains(s.Number)) continue;
+                var observations=JsonConvert.DeserializeObject<Production.Observation[]>(stock.InvokeFunc(id));
+                var last=observations?.Where(x=>x.Count>0 && x.ObservedUnix>0).MaxBy(x=>x.ObservedUnix);
+                if (last!=null)
+                    stockHints[id]=$"Last seen in {last.Location} · {DateTimeOffset.FromUnixTimeSeconds(last.ObservedUnix).LocalDateTime:g}. Check storage.";
+            }
+        }
+        catch (Exception) { stockHints.Clear(); }
+    }
+
+    internal static string Companion(ulong id,Character journal,Progress scan)
+    {
+        if (id==0 || !scan.Valid) return "{}";
+        return JsonConvert.SerializeObject(new { Version=1,scan.Level,scan.MaxLevel,
+            ObservedUnix=DateTimeOffset.UtcNow.ToUnixTimeSeconds(), CharacterKey=Settings.Key(id),
+            Spells=journal.Known,Stages=journal.Clears,scan.Weekly,scan.Achievements,scan.Quests });
+    }
+
     private string? Readiness()
     {
+        if (character.RespectScheduler && SchedulerWindow()==-2)
+            return "Sentinel Scheduler has a reservation or another activity is busy.";
         Production.Readiness? hub=null;
         try
         {

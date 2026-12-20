@@ -38,18 +38,18 @@ internal sealed class Integrations(Services services)
             "Sentinel.SentinelHub.Production.v1"),
         new("SentinelProfiles", "Sentinel Profiles", "MarshalTitan/SentinelProfiles", "Profile diagnostics.",
             "Sentinel.SentinelProfiles.Health.v1"),
-        new("SentinelScheduler", "Sentinel Scheduler", "MarshalTitan/SentinelScheduler", "Scheduling status only.",
+        new("SentinelScheduler", "Sentinel Scheduler", "MarshalTitan/SentinelScheduler", "Reservations before hunts and scheduled preparation.",
             "Sentinel.SentinelScheduler.Window.v1"),
-        Peer("Goals", "Achievement tracker"),
-        Peer("Reset", "Weekly tracker"),
-        Peer("Inventory", "Inventory tracker"),
-        Peer("Rewind", "Failure diagnostics"),
-        Peer("Duo", "Party coordination")
+        Peer("Goals", "Blue Mage achievement browsing"),
+        Peer("Reset", "Optional weekly challenge tracking"),
+        Peer("Inventory", "Last known totem locations"),
+        Peer("Rewind", "Capture from History for local review"),
+        Peer("Duo", "Status only. Party coordination is manual")
     ];
 
     private static Entry Peer(string suffix, string purpose) =>
         new("Sentinel"+suffix, "Sentinel "+suffix, "MarshalTitan/Sentinel"+suffix,
-            purpose+". Summary check only.", $"Sentinel.Sentinel{suffix}.Summary.v1");
+            purpose+". Summary probe.", $"Sentinel.Sentinel{suffix}.Summary.v1");
 
     internal PluginStatus[] Check()
     {

@@ -39,6 +39,15 @@ internal static class GameTests
         Check(!GameReader.BlueAchievement(1,"Use Phantom Blue Mage") &&
             !GameReader.BlueAchievement(2,"Collect spells"),"unrelated achievements");
 
+        bool Offer(uint expected=23310,uint visible=23310,uint actual=23310,uint quantity=1,
+            bool owned=false,bool unavailable=false,bool verified=true,bool eligible=true,bool enabled=true) =>
+            GameReader.VerifiedOffer(expected,visible,actual,quantity,owned,unavailable,verified,eligible,enabled);
+        Check(Offer(),"visible free award matches the requested item and agent");
+        Check(!Offer(visible:23311) && !Offer(actual:23311) && !Offer(0,0,0),"stale, wrong or empty rows rejected");
+        Check(!Offer(quantity:2) && !Offer(owned:true) && !Offer(unavailable:true),"reject multiple, owned and locked rewards");
+        Check(!Offer(verified:false) && !Offer(eligible:false) && !Offer(enabled:false),
+            "reject unverified, ineligible or disabled rows");
+
         AzureSpell Spell(int n,string element,int rank=2,string type="Magic") =>
             new() {Number=n,Element=element,Type=type,Rank=rank};
         var p=new Progress { Valid=true, LiveSpells=[

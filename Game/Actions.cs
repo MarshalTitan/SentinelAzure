@@ -33,7 +33,12 @@ internal sealed unsafe partial class GameReader
         ClearWeekly();
     }
 
-    private void ClearPending() { pendingTotem=0; pendingUntil=nextSwap=0; }
+    private void ClearPending()
+    {
+        pendingTotem=pendingClaim=0;
+        pendingUntil=nextSwap=claimUntil=offersUntil=0;
+        offers=[];
+    }
     private bool CanAct => Ready && owner!=0 && owner==bound && owner==services.Player.ContentId &&
         services.Player.ClassJob.RowId==BlueMage && !services.Client.IsPvP &&
         services.Objects.LocalPlayer is { IsDead:false } && services.Framework.IsInFrameworkUpdateThread;
@@ -82,7 +87,8 @@ internal sealed unsafe partial class GameReader
         var inv=InventoryManager.Instance();
         if (inv==null || inv->GetInventoryItemCount(id,false,false,false)<1)
             return new(Activity.Unavailable,"Collect this totem from Wayward Gaheel Ja first.");
-        if (Busy) return new(Activity.Paused,"Leave duty, dismount and finish current interactions to use the totem.");
+        if (Busy || services.Gui.GetAddonByName("FreeShop").IsVisible)
+            return new(Activity.Paused,"Leave duty, dismount and finish current interactions to use the totem.");
         var am=ActionManager.Instance();
         if (am==null || am->AnimationLock>0 || am->GetActionStatus(ActionType.Item,id)!=0)
             return new(Activity.Paused,"The game cannot use this totem right now.");

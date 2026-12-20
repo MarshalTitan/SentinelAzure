@@ -75,7 +75,7 @@ internal sealed partial class Feature
         bool live=progress.StagesAvailable && progress.Valid;
         y=Line(c,y,"Stages cleared",live?$"{progress.Cleared.Count} / {ids.Length}":"Waiting for data",live?Mint:Gold);
         c.Meter(8,y+6,c.Width-16,live?(float)progress.Cleared.Count/Math.Max(1,ids.Length):0,Mint);
-        y=Note(c,y+20,"The queue looks for obtainable missing spells. Equip your set here, then speak to the Celestium attendant in Ul'dah, Steps of Thal (11.5, 13.2). Enter and fight manually.");
+        y=Note(c,y+20,"The queue hunts available prerequisites and can equip your set. Speak to the Celestium attendant in Ul'dah, Steps of Thal (11.5, 13.2). Enter and fight manually.");
         float w=(c.Width-32)/3;
         if (ChallengeButton(c,"all","Prep all uncleared",8,y,w,MayPrepare && missing.Length>0,Mint))
             Start(RunMode.Stages,missing);
@@ -230,6 +230,23 @@ internal sealed partial class Feature
         if (ChallengeButton(c,"weekly","Prepare all remaining challenges",8,y,c.Width-16,MayPrepare && pending.Length>0,Mint))
             Start(RunMode.Weekly,pending);
         y=Note(c,y+44,"Azure prepares the spell requirements. Check each bonus before you enter and perform the fight manually.");
+        if (scheduleAt>0)
+        {
+            if (c.Button("cancel-week","Cancel preparation in "+TimeLabel(Math.Max(0,(scheduleAt-Environment.TickCount64)/1000)),8,y,c.Width-16,32))
+                scheduleAt=0;
+            y+=40;
+        }
+        else if (pending.Length>0 && MayPrepare && character.Queue==null)
+        {
+            y=Number(c,y,"Start after this many minutes",ref delay,5,240,5);
+            if (c.Button("schedule-week","Schedule weekly preparation this session",8,y,c.Width-16,32,ObsidianIcon.Clock))
+            {
+                scheduledWeek=GameReader.Reset(DateTime.UtcNow);
+                scheduleAt=Environment.TickCount64+delay*60000;
+                Record($"Weekly preparation scheduled in {delay} minutes.");
+            }
+            y=Note(c,y+42,"Runs once on this character. Skips busy periods and Sentinel Scheduler reservations.");
+        }
         foreach (var item in progress.Weekly)
         {
             bool done=item.Done==true;

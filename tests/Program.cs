@@ -71,6 +71,15 @@ internal static class Program
         c.Preferences.MaxAttempts=1;
         Check(Objectives.Plan(Context(300),c,q,Goal.RemainingSpells).Length==0,"Attempt cap");
         Check(c.Observe(p) && !c.Observe(p),"Snapshot changed while idle");
+        var snapshot=Newtonsoft.Json.Linq.JObject.Parse(Feature.Companion(1,c,p));
+        Check((string?)snapshot["CharacterKey"]==Settings.Key(1) && Settings.Key(1)!=Settings.Key(2) &&
+            (int?)snapshot["Version"]==1 && (long?)snapshot["ObservedUnix"]>0 &&
+            (bool?)snapshot["Weekly"]?[1]?["Done"]==false && (uint?)snapshot["Achievements"]?[0]?["Id"]==2209 &&
+            snapshot["History"]==null && Feature.Companion(0,c,p)=="{}" &&
+            Feature.Companion(1,c,new Progress())=="{}","Companion data contract");
+        Check(!Feature.WindowAvailable(-2) && !Feature.WindowAvailable(10) &&
+            Feature.WindowAvailable(-1) && Feature.WindowAvailable(15),"Reserved window policy");
+        Console.WriteLine("PASS character-bound companion IPC and Scheduler reservations");
         Check(!c.Observe(new()) && c.Known.Length==p.Learned.Count,"Invalid scan erased data");
         var settings=new Settings();
         settings.Characters[Settings.Key(1)]=c;
@@ -89,6 +98,8 @@ internal static class Program
             var set=Objectives.Build(p,c,LoadoutMode.Carnivale,stage.Number);
             Check(set.Ready && set.Numbers.Length<=24 && stage.Required.All(g=>g.Any(set.Numbers.Contains)),"Stage "+stage.Number);
         }
+        foreach (int stage in new[]{10,20,25,30,31,32})
+            Check(Objectives.Build(p,c,LoadoutMode.Achievement,stage).Ready,"Achievement set "+stage);
         Console.WriteLine("PASS 32 stage strategies and bounded required spell sets");
         SurfaceTests.Run();
     }
