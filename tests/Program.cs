@@ -56,6 +56,17 @@ internal static class Program
         HinterlandsTests.Run();
         FieldPreparationTests.Run();
         DutyLessonTests.Run();
+        DungeonCombatTests.Run();
+        DungeonEntryTests.Run();
+        DungeonExitTests.Run();
+        DungeonPlannerTests.Run();
+        DungeonTeacherTests.Run();
+        DungeonRunTests.Run();
+        DutyNavigationTests.Run();
+        TeacherEncounterTests.Run();
+        FieldCombatTests.Run();
+        StageEngageTests.Run();
+        SoloSetTests.Run();
         ProgressionTests.Run();
         var p=Sample();
         var db=p.LiveSpells;

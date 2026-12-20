@@ -8,6 +8,7 @@ internal sealed partial class Feature
     private long readinessAt,restoreUntil,clock,nextDecision,equipSince;
     private (LoadoutMode Mode,int Stage)? manualSet;
     private string Current => leveling ? $"Leveling · BLU {progress.Level}/{progress.MaxLevel}" :
+        expedition is {} run ? $"#{run.Plan.Spell.Number} {run.Plan.Spell.Name} · {run.Plan.Pick.Source.Location}" :
         active!=null ? $"#{active.Spell.Number} {active.Spell.Name} · {active.Pick.Source.Location}" :
         manualPlan!=null ? $"Guided · {manualPlan.Pick.Source.Location}" :
         bridge?.Active==true ? $"Job quest {bridge.QuestId}" :
@@ -21,6 +22,7 @@ internal sealed partial class Feature
     private bool CanRun(AzureSource source,bool checkPrepared)
     {
         if (!progress.Valid || !progress.OnBlue) return false;
+        if (source.Kind=="Dungeon") return DungeonReason(source)==null;
         if (source.Kind=="Totem") return progress.TotemItems.ContainsValue(source.ItemId) && source.ItemId!=0;
         if (source.Kind=="Carnivale")
             return AutomaticStage(source.Stage,LoadoutMode.Carnivale) && StageRoute.Eligible(progress,source.Stage) &&
@@ -84,6 +86,12 @@ internal sealed partial class Feature
         claim=0;
         leveling=false;
         hunter?.StopLeveling();
+        if (expedition!=null)
+        {
+            if (!expedition.Stop()) message+=" Check AutoDuty. Its stop could not be confirmed.";
+            expedition=null;
+            entry.Restore(owner);
+        }
         StopDungeon();
         arena?.Stop();
         hunter?.Stop();
@@ -148,6 +156,7 @@ internal sealed partial class Feature
             character.Seconds+=seconds;
             if (q.Seconds%15==0) Changed();
         }
+        if (expedition!=null) { TickExpedition(q,now); return; }
         if (leveling) { LevelTick(q,now); return; }
         if (manualPlan!=null)
         {
@@ -327,6 +336,11 @@ internal sealed partial class Feature
                 if (goal==Goal.Level) { StartLeveling(now); return; }
                 if (goal==Goal.Stages) q.ContinueStages=false;
                 continue;
+            }
+            if (plan.Pick.Source.Kind=="Dungeon")
+            {
+                StartExpedition(plan,now);
+                return;
             }
             if (plan.Pick.Source.Kind=="Carnivale")
             {

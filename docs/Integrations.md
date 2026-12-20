@@ -1,6 +1,6 @@
 # Sentinel Azure integration guide
 
-**Supervise progression and combat.** In 0.1.0.3 Azure selects sources, prepares spell sets, hunts in the field and attempts ordinary clears of all 32 Masked Carnivale stages. Install vnavmesh for walking and arena positioning, Lifestream for automatic teleports and Questionable for supported job quest steps. Stop other movement and combat controllers before a run. No external rotation is required. See the [setup steps](../README.md#first-run) and [live checks](../TEST_MATRIX.md).
+**Supervise progression and combat.** In 0.1.0.4 Azure selects sources, prepares spell sets, hunts in the field and attempts ordinary clears of all 32 Masked Carnivale stages. Install vnavmesh for walking and arena positioning, Lifestream for automatic teleports and Questionable for supported job quest steps. Stop other movement and combat controllers before a run. No external rotation is required. See the [setup steps](../README.md#first-run) and [live checks](../TEST_MATRIX.md).
 
 ## Connection checks
 
@@ -14,7 +14,7 @@ The Plugins page checks Dalamud installation, loaded state, reported version and
 | [Rotation Solver Reborn](https://github.com/FFXIV-CombatReborn/RotationSolverReborn/blob/a78b5dbf40c55342eecb39626a81c1ba85243b36/RotationSolver/Integrations/IPC/IPCProvider.cs) | `RotationSolverReborn.AutorotationActive` | [BLU rotation](https://github.com/FFXIV-CombatReborn/RotationSolverReborn/blob/a78b5dbf40c55342eecb39626a81c1ba85243b36/RotationSolver/Rotations/Limited/BlueMage/BLU_Reborn.cs) includes heals, Flying Sardine and Diamondback. Its action choices can kill a learning target early. |
 | [Wrath Combo](https://github.com/PunishXIV/WrathCombo/blob/e34e8b848978e91851ecb1bead9d9c1928e883bd/docs/IPC.md) | `WrathCombo.GetAutoRotationState` | [BLU combo logic](https://github.com/PunishXIV/WrathCombo/blob/e34e8b848978e91851ecb1bead9d9c1928e883bd/WrathCombo/Combos/PvE/BLU/BLU.cs) and leased controls. Azure leaves its presets and rotation state untouched. |
 | [BossMod](https://github.com/awgil/ffxiv_bossmod/blob/f078ceb299fa9513e9fea13dd7e705fbdd81cbe6/BossMod/Services/IpcService.cs) and [BossMod Reborn](https://github.com/FFXIV-CombatReborn/BossmodReborn/blob/7ad6970e0e96f4c3f137933df72f69fabf62db96/BossMod/Integrations/IPCProvider.Presets.cs) | `BossMod.Presets.GetForceDisabled` | Reads a suspension flag only. A false value cannot establish that rotation or movement is idle. Encounter hints and [BLU rotation](https://github.com/awgil/ffxiv_bossmod/blob/f078ceb299fa9513e9fea13dd7e705fbdd81cbe6/BossMod.Autorotation/Standard/xan/BLU/Basic.cs) are separate systems. |
-| [AutoDuty](https://github.com/erdelf/AutoDuty/blob/a0b621c1dd5441efa25c3cc5ff4625d9d2dd2245/AutoDuty/IPC/IPCProvider.cs) | `AutoDuty.IsStopped` | `ContentHasPath` checks a territory. A path cannot establish a solo clear, enemy cast preservation or Log credit. Azure handles the Carnivale directly. Keep AutoDuty idle. |
+| [AutoDuty](https://github.com/erdelf/AutoDuty/blob/a0b621c1dd5441efa25c3cc5ff4625d9d2dd2245/AutoDuty/IPC/IPCProvider.cs) | `ContentHasPath`, `GetConfig`, `PushConfigOverrides`, `PopConfigOverrides`, `Run`, `Stop` and state checks | Start in Azure with AutoDuty idle. One supported solo route at a time. The Carnivale uses Azure directly. |
 | [Blue Mage Set Builder](https://github.com/joshua88wa/FFXIV-Dalamud-BlueMageSetBuilder/blob/45a05594864da7a2588d8892bc337e2e3261830b/BlueMageSetBuilder/SetApplier.cs) | Detection only | Separate set editor and [stage spell reference](https://github.com/joshua88wa/FFXIV-Dalamud-BlueMageSetBuilder/blob/45a05594864da7a2588d8892bc337e2e3261830b/BlueMageSetBuilder/Carnivale.json). No public IPC for applying its sets was identified in this revision. |
 | [Carnivale Mammet](https://github.com/RancourousIvory/CarnivaleMammet/blob/1d2a8ca00a793c2eac5af7f55f247bbe0b0f2617/README.md) | Detection only | [Weekly reader](https://github.com/RancourousIvory/CarnivaleMammet/blob/1d2a8ca00a793c2eac5af7f55f247bbe0b0f2617/CarnivaleMammet/Weekly.cs), guides and set suggestions. No public stage execution endpoint identified. |
 
@@ -28,7 +28,13 @@ Questionable paths can require manual work, including [Water Cannon](https://git
 
 [Progression](../Progression.cs) checks story and level gates, missing spells and required stage clears. With the quest setting on, a run can switch to a usable saved Blue Mage gearset. The starter path may open the job coffer, equip its gear and create a set. For **Level and learn**, [field camps](../Hunting/LevelRoutes.cs) provide search locations. Each pull checks the live enemy's level, health, ownership and combat state. Experience and level changes come from the game. Story access, equipment upgrades, unreachable camps and manual quest steps can interrupt a run.
 
-### Dungeon boss assistance
+### Automatic dungeon lessons
+
+[DungeonRun](../Hunting/DungeonRun.cs) registers one exact solo unrestricted duty through the game's Duty Finder. It verifies the pop and checks the live territory, duty, party and sync state before handing traversal to [AutoDuty](../Integrations/DutyNavigation.cs). Only approved path actions and temporary settings are supported. AutoDuty may manage its companion plugins during a path. Keep standard BossMod installed with movement AI, rotation and auto-targeting disabled. Never start a second route.
+
+Azure uses single-target combat while traveling. [DungeonTeachers](../Hunting/DungeonTeachers.cs) lists the reviewed sources and required enemy actions. The selected teacher is protected while the route runs. After handoff, the encounter controller verifies the actor and a fresh action result, then the defeat or spellbook unlock. A normal exit and a fresh spellbook check precede another registration. Unknown outcomes pause the run. Unsupported sources remain guided.
+
+### Guided fallback for two quest bosses
 
 [DungeonAssist](../DungeonAssist.cs) uses the selected spell or eligible quest prerequisite, the normal source preferences and the dungeon unlock. Enable **Allow Dungeon Farming** and equip Water Cannon before entering. The player registers solo and unrestricted with level sync off, travels through the dungeon, handles earlier enemies and keys and leaves manually. Within 22 yalms of the matching boss, [DutyLesson](../Hunting/DutyLesson.cs) checks the current duty, territory, boss identity and mode before engaging. Explorer Mode, parties and synced duties are excluded.
 
@@ -37,7 +43,7 @@ Questionable paths can require manual work, including [Water Cannon](https://git
 | #41 Mind Blast | Galvanth the Dominator in the Tam-Tara Deepcroft | Watch the adds. If Azure cannot safely weaken the boss, lower his HP gently when prompted. Allow the cast to finish. |
 | #10 Glower | Coincounter in the Aurum Vale | Reach the arena and move into casting range. Watch the line attack and give it time to resolve. |
 
-Azure checks for a new response from the teacher before finishing and verifies learning in the spellbook. A failed learn can require another entry. Other dungeon bosses, trials, raids and qualifying Blue Mage Log runs need manual execution.
+Azure checks for a new response from the teacher before finishing and verifies learning in the spellbook. A failed learn can require another entry. Trials, raids and qualifying Blue Mage Log runs need manual execution.
 
 ## Masked Carnivale coverage
 

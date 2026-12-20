@@ -1,4 +1,4 @@
-# Azure 0.1.0.3 functionality and acceptance
+# Azure 0.1.0.4 functionality and acceptance
 
 The Windows release workflow runs offline checks on the packaged commit. Live acceptance of this version is pending. A tester reached the Stage 11 results screen on an earlier build and reported that Azure stalled there. A simulated cast, a loaded sheet or a rendered window cannot establish that the game accepted an action. Record the build, conditions, completed acts and result for each supervised test before changing its status.
 
@@ -18,7 +18,7 @@ The Windows release workflow runs offline checks on the packaged commit. Live ac
 | Weekly and achievements | Read the native briefing and award flags. Restriction tests distinguish missing, incompatible and available sets. | Pending. Reopen briefing after a normal clear without the bonus and verify no credit. Check the reset boundary and missing achievement data. |
 | Job quests | Game quest order, external prerequisites, saved gearset selection, starter checks, level requirements, spell and stage gates, single-quest Questionable dispatch. | Pending. Test an unavailable path, another active quest, new unlock, missing gear, blocked story and a gate cleared during a run. Verify handoff and completion. |
 | Totems | Match 13 item unlocks and eligible free offers. Verify bag receipt and spell unlock separately. | Pending. Verify seller, actual shop type, sorting, disabled row, full bag, manual confirmation and owned item. No automatic NPC opening or confirmation. |
-| Dungeon spell assistance | #41 Mind Blast and #10 Glower only. Checks for exact duty, solo unrestricted mode, boss, adds, teaching action, safe weakening and hazard positions. | Pending. Follow the boss tests below. Dungeon registration, traversal and exit remain manual. |
+| Solo dungeon spells | Exact invitation, travel ownership, teacher protection, per-source retries and spellbook confirmation | Pending live checks below. |
 | Other duties and Blue Mage Log | Routes, prerequisites, party guidance and spellbook monitoring. | Manual. Form parties and fight other encounters yourself. Verify qualifying credit in the native Log. |
 | Leveling and Complete Blue Mage | Solo field camps, level and claim checks, experience changes, quest progress, consecutive stage runs and saved goal priority. | Pending. Check gained experience after each kill, a level change, empty camp, competing player, job quest and the cap. Verify goal order returns after stage work. |
 | Core, Hub and Profiles | Pinned Core binaries, Summary and OpenSettings, Profiles metadata and Hub readiness checks. | Pending. Check Hub launch, repair pause, recovery, profile change and reload. |
@@ -42,6 +42,18 @@ The Windows release workflow runs offline checks on the packaged commit. Live ac
 4. A wave transition must keep the stage active. Another Carnivale stage must never trigger combat or an exit. Defeat or early departure must never count as progress.
 5. Recheck the reported stall with **Exit** visible while the combat flag remains set. The original result showed 3:06 and 118,200 points. Other valid times and scores must work. Check that unrelated dialogs or an incomplete result block dispatch. After one exit, verify a fresh clear outside, one completed step and the next ready stage or restoration.
 6. If the verified Exit is unavailable, check that a timeout names the blocker and prompts for manual departure. A failed exit must never loop or dismiss an unrelated dialog.
+
+## Stage 12 and solo sets
+
+1. Start outside the arena. Confirm the set contains an available counter, stun and ranged attack. Enter Stage 12 facing away. Verify shield, movement to the Roselets, counter damage and Act 2 engagement. Repeat with a blocked target and check that movement persists until a clear shot or a specific pause.
+2. Check interrupt and hazard priority during an approach. Verify a confirmed clear, exit and next eligible stage. Compare outdoor and duty loadouts to learned spells, any stage overrides and the 24-slot limit.
+
+## Automatic dungeon route
+
+1. Enable AutoDuty, standard BossMod and vnavmesh with other AI and rotations off. Select one supported source outside a duty. Verify missing paths, unsupported commands, an existing queue, mismatched invitations, groups and synced content never start the route.
+2. Check pre-entry set, exact invitation, one traversal and ordinary enemy pulls. At the teacher, check AutoDuty stops before the first non-damaging pull. An interrupted cast and another actor using the same action must never authorize the finisher. Check adds, range, facing, movement and auto-attack suppression.
+3. Confirm normal departure after verified defeat and two fresh spellbook reads on return. Try a failed learn and then a successful learn. Verify the attempt cap, source pin and alternative setting, original Duty Finder options, and restoration of the original spells. Pause during registration and traversal, and verify no unrelated route is stopped.
+4. Test an unavailable AutoDuty route separately with the guided fallback below.
 
 ## Supervised dungeon assistance
 

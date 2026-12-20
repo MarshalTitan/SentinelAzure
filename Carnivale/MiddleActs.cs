@@ -13,7 +13,7 @@ internal static class MiddleActs
             guide with { Required=required, Recommended=recommended };
         return guide.Number switch
         {
-            12 => Use([[16,107,49],[23,19,69,83],[1,63]],1,23,16,69,58),
+            12 => Use(guide.Required,1,19,16,23,69,58,33,44,103,108,63),
             13 => Use([[24,28,69,19,23,83],[1,63]],24,33,92,63,58),
             14 => Use([[7,29],[1,63]],7,29,63,58,73),
             15 => Use([[24],[18],[1,63]],33,92,11,58),
@@ -111,13 +111,29 @@ internal static class MiddleActs
         var plant=Enemy(b,0x271A,0x271C);
         if (boss?.Cast==14753) return Stun(b,boss);
         if (Dodge(b) is {} dodge) return dodge;
-        if ((plant!=null || boss?.Cast==14752) && !b.Has(1720,3631,1724) &&
+        bool shield=b.Has(1720,3631,1724);
+        if ((plant!=null || boss?.Cast==14752) && !shield &&
             b.Since(16)>3000 && b.Since(107)>3000 && b.Since(49)>3000 &&
             b.Pick(16,107,49) is >0 and var counter)
             return Intent.Cast(counter,null,"Counter the Roselets' seed volleys.");
         if (Heal(b) is {} heal) return heal;
-        if (boss!=null) return Attack(b,boss,1,63);
-        return plant==null ? Waiting : Single(b,plant);
+        if (boss!=null)
+        {
+            if (!b.InCombat && b.Distance(boss)>14)
+                return Intent.Move(Safe(boss.Pos+Unit(b.Pos-boss.Pos)*10,17),"Approaching Hydnora for a water attack.");
+            return Attack(b,boss,1,63);
+        }
+        if (plant==null) return Waiting;
+        // Counter damage requires aggro. Step through the entrance rather
+        // than spending the whole shield duration testing a distant cast.
+        if (!b.InCombat && !shield && (b.Since(16)<2300 || b.Since(107)<2300 || b.Since(49)<1200))
+            return Intent.Wait("Waiting for the damage shield to take effect.");
+        if (b.Distance(plant)>5.3f && (!b.InCombat || shield))
+            return Intent.Move(Safe(plant.Pos+Unit(b.Pos-plant.Pos)*3.7f,19),"Moving into the Roselets to trigger counter damage.");
+        if (b.Distance(plant)<=5.4f && b.Can(33))
+            return Intent.Cast(33,null,"Hitting the nearby Roselets with The Ram's Voice.");
+        if (b.Can(44) && !b.InCombat) return Attack(b,plant,44);
+        return Single(b,plant);
     }
 
     private static Intent Carmilla(Battle b)

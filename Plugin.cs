@@ -82,6 +82,8 @@ internal sealed partial class Feature : IDisposable
         if (game==null) return;
         reader=new(game);
         hunter=new(game);
+        navigation=new(game);
+        entry=new(game);
         arena=new(game);
         bridge=new(game);
         integrations=new(game);
@@ -176,7 +178,8 @@ internal sealed partial class Feature : IDisposable
             if (!fresh)
             {
                 snapshot="{}";
-                if (dungeon?.Active==true) EndRun("Dungeon data unavailable. Check your character before resuming.",false);
+                if (dungeon?.Active==true || expedition!=null && !loading)
+                    EndRun("Dungeon data unavailable. Check your character before resuming.",false);
                 if (challenge!=null && !loading)
                     EndRun("Stage scan unavailable. Verify your spellbook and resume.",false);
                 if (!loading && (active!=null || leveling || claim!=0)) EndRun("Spellbook data unavailable. Check the character before resuming.",false);
@@ -186,10 +189,12 @@ internal sealed partial class Feature : IDisposable
                 return;
             }
             invalidSince=0;
+            if (expedition==null) entry.Restore(owner);
             if (now>=probesAt && (!running || providers.Length==0 || manualPlan!=null))
             {
                 probesAt=now+15000;
                 providers=integrations.Check();
+                navigation.Refresh(providers);
             }
             if (settings.Page==7 && now>=inventoryAt)
             {
@@ -268,6 +273,7 @@ internal sealed partial class Feature : IDisposable
             try { unregister?.Invoke(); }
             catch (Exception e) { services.Log.Debug(e,"Azure IPC already released."); }
             if (running) EndRun("Queue saved at unload.",false);
+            entry.Restore(owner);
             arena.Dispose();
             hunter.Dispose();
             reader.Dispose();

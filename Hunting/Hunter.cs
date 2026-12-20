@@ -37,6 +37,7 @@ internal sealed partial class Hunter(Services services) : IDisposable
         pullCount=shots=interruptions=autoStops=0;
         stance=Stance.Hold;
         positionAt=settleUntil=moves=0;
+        ResetAim();
         ResetWamoura();
         ResetHinterlands();
         matches.Clear();
@@ -58,7 +59,7 @@ internal sealed partial class Hunter(Services services) : IDisposable
 
     // The arena movement and travel controllers track their own destinations.
     // Probe competing combat and quest providers without cancelling our path.
-    internal string? ControllerConflict()
+    internal string? ControllerConflict(bool ownAutoDuty=false)
     {
         if (Loaded("BossMod") && Loaded("BossModReborn")) return "Load only one BossMod provider.";
         if (Loaded("BossMod") && (Call<bool>("BossMod.Rotation.IsAutorotationActive") ||
@@ -70,7 +71,7 @@ internal sealed partial class Hunter(Services services) : IDisposable
         if (Loaded("WrathCombo") && Call<bool>("WrathCombo.GetAutoRotationState"))
             return "Turn off Wrath Combo autorotation before resuming.";
         if (Loaded("Questionable") && Call<bool>("Questionable.IsRunning")) return "Pause Questionable first.";
-        if (Loaded("AutoDuty") && !Call<bool>("AutoDuty.IsStopped")) return "Stop AutoDuty first.";
+        if (!ownAutoDuty && Loaded("AutoDuty") && !Call<bool>("AutoDuty.IsStopped")) return "Stop AutoDuty first.";
         return null;
     }
 
@@ -264,6 +265,10 @@ internal sealed partial class Hunter(Services services) : IDisposable
             x.StatusFlags.HasFlag(StatusFlags.InCombat) && x.TargetObjectId==local.GameObjectId))
             return Pause("An additional enemy is attacking. Resolve combat before resuming.");
         var distance=Vector3.Distance(local.Position,mob.Position)-mob.HitboxRadius-local.HitboxRadius;
+        bool retryPull=!combat && !engaged && pullCount>adjustedPull && pullCount<3 && now>=pullAt &&
+            mob.CurrentHp==mob.MaxHp;
+        if (RecoverAim(local,mob,spell.Number,combat,targetingUs,now,retryPull) is {} correction)
+            return correction;
         if (stance==Stance.Hold && !combat && !engaged && (distance>20 || flags[InFlight] && Math.Abs(local.Position.Y-mob.Position.Y)>3f))
             return Navigate(local.Position,mob.Position,true,now);
         if (stance==Stance.Hold && (endpoint.HasValue || query!=null)) { Halt(); return Running("Stopping movement near the target."); }

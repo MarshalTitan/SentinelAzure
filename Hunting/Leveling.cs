@@ -186,9 +186,17 @@ internal sealed partial class Hunter
         if (engaged && !combat) return Unavailable("The enemy disengaged.");
         if (ours && combat && !engaged) { engaged=true; engagedAt=now; }
         if (!combat && issuedAttack)
-            return now-pullAt<6500 ? Running("Checking Water Cannon's result.") : Unavailable("The attack did not engage the target.");
+        {
+            if (now-pullAt<6500) return Running("Checking the opening attack.");
+            if (pullCount>=3 || !Eligible(mob,local,false) || mob.CurrentHp!=mob.MaxHp)
+                return Unavailable("The opening attack did not engage an unclaimed target.");
+            issuedAttack=false;
+        }
         if (!combat && now-targetAt>65000) return Unavailable("Could not reach the target in time.");
         float distance=Vector3.Distance(local.Position,mob.Position)-local.HitboxRadius-mob.HitboxRadius;
+        if (combat && ours && distance>24.5f) BlockedShot(now);
+        if (RecoverAim(local,mob,0,combat,ours,now,!combat && pullCount>adjustedPull) is {} correction)
+            return correction;
         if (!combat && (distance>20 || flags[InFlight] && Math.Abs(local.Position.Y-mob.Position.Y)>3f))
             return Navigate(local.Position,mob.Position,true,now);
         if (endpoint.HasValue || query!=null) { Halt(); return Running("Stopping in casting range."); }
@@ -231,7 +239,8 @@ internal sealed partial class Hunter
         if (engaged && now-engagedAt>120000) return Pause("Fight timed out. Check your equipment and resolve combat.");
         if (engaged && hp<=65)
         {
-            uint heal=Heal(hp,local.CurrentMp,Equipped(PomCure),Equipped(WhiteWind));
+            uint heal=FieldCombat.Restore(hp,local.CurrentMp,Equipped(PomCure),Equipped(WhiteWind),
+                Equipped(FieldCombat.Rehydration));
             if (heal!=0 && Cast(heal,local.GameObjectId,now)) return Running("Healing during leveling.");
             if (hp<32 && heal==0) return Pause("Critical HP without an available heal. Take control.");
             if (heal!=0) return Running("Waiting for the healing action.");
@@ -244,10 +253,12 @@ internal sealed partial class Hunter
             openingXp=s.Player.GetClassJobExperience(s.Player.ClassJob.Value);
             if (openingXp<0) return Pause("Blue Mage XP is unavailable.");
         }
-        if (!Cast(WaterCannon,mobId,now)) return Running("Waiting for Water Cannon. Checking range and line of sight.");
+        uint hit=FieldCombat.Damage(true,local.CurrentMp,mob.CurrentHp*100L>mob.MaxHp*30L,id=>Cast(id,mobId,now));
+        if (hit==0) return Running("Waiting for a clear single-target attack.");
+        if (!issuedAttack) pullCount++;
         issuedAttack=true;
         pullAt=now;
-        return Running($"BLU {openingLevel} · Water Cannon on Lv. {mob.Level} {mob.Name.TextValue}.");
+        return Running($"BLU {openingLevel} · {FieldCombat.Name(hit)} on Lv. {mob.Level} {mob.Name.TextValue}.");
     }
 
     private HuntResult CheckExperience(IPlayerCharacter local,bool combat,long now)

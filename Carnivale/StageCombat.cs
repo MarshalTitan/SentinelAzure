@@ -19,6 +19,7 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
     private readonly Dictionary<ulong,uint> health=[];
     private readonly Dictionary<int,long> lastUse=[];
     private readonly Dictionary<int,long> rejected=[];
+    private readonly StageEngage engage=new();
 
     public void Dispose()=>Stop();
     internal void Stop()
@@ -32,6 +33,7 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         health.Clear();
         lastUse.Clear();
         rejected.Clear();
+        engage.Reset();
         lessonWatch.Reset();
     }
 
@@ -59,6 +61,7 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         if (now-started>35*60000) return Pause("Stage time limit reached.");
         if (s.Condition.Any(BetweenAreas,BetweenAreas51,WatchingCutscene,WatchingCutscene78,OccupiedInCutSceneEvent))
         {
+            engage.Reset();
             Halt();
             return Running("Waiting for the arena to load.");
         }
@@ -81,6 +84,7 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
             phase=Act;
         if (phase==0 || !enemies.Any(e=>e.Targetable || e.Cast!=0 || e.CurrentHp>0 && e.BaseId!=0x233C))
         {
+            engage.Reset();
             Halt();
             if (gapAt==0) gapAt=now;
             return now-gapAt>55000 ? Pause("No verified encounter wave. Check the duty result.") :
@@ -89,6 +93,7 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         gapAt=0;
         if (phase!=Act)
         {
+            engage.Reset();
             Halt();
             Act=phase;
             actAt=damageAt=now;
@@ -131,9 +136,15 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         if (command.Kind==Play.Pause) return Pause(command.Reason);
         if (requestedNumber==29 && player.IsCasting && player.CastActionId==requested)
         {
+            engage.Reset();
             Halt();
             return Running("Holding still for Diamondback.");
         }
+        // Resolve engagement before the general halt-on-cast rule. Otherwise
+        // the next tick stops the route issued by a failed range check.
+        if (player.IsCasting || s.Condition[Casting] || am->ActionQueued) engage.Reset();
+        command=engage.Continue(battle,command,engage.Moving && route!=null && Nav ? Remaining() : null);
+        if (command.Kind==Play.Pause) return Pause(command.Reason);
         bool settling=route!=null;
         if (command.Kind!=Play.Move) Halt();
         if (Cancel(battle,command.Kind) || command.Kind==Play.Cast && command.Spell is 7 or 24 &&

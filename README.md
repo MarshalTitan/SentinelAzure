@@ -1,6 +1,6 @@
 # Sentinel Azure
 
-Sentinel Azure is a standalone Blue Mage progression plugin for Dalamud API 15. Install it from the [Sentinel repository](https://raw.githubusercontent.com/MarshalTitan/Sentinel/main/repo.json) and open `/sazure`. Version 0.1.0.3 adds ordinary clear attempts for all 32 Masked Carnivale stages, solo field leveling and help with two dungeon bosses. Supervise runs. The [testing matrix](TEST_MATRIX.md) lists the live checks still needed.
+Sentinel Azure is a standalone Blue Mage progression plugin for Dalamud API 15. Install it from the [Sentinel repository](https://raw.githubusercontent.com/MarshalTitan/Sentinel/main/repo.json) and open `/sazure`. Version 0.1.0.4 updates arena positioning and spell sets and adds optional AutoDuty traversal for supported solo dungeon lessons. Supervise runs. The [testing matrix](TEST_MATRIX.md) lists the live checks still needed.
 
 ## First run
 
@@ -54,7 +54,17 @@ For encounter details see [Auric's guide](https://astralflamesblog.wordpress.com
 
 - On **Leveling**, choose **Level and learn** for nearby spell hunts and repeat solo field battles. Equip Water Cannon, check your gear and unlock travel to suitable areas. Azure checks actual enemy levels and experience gains. Equipment upgrades and story unlocks may require your help.
 - Choose **Job quests** to run supported steps through Questionable. Azure checks required levels, spells and stage clears and can switch to a saved Blue Mage gearset. For **Blue Leading the Blue**, keep the Rainmaker available and leave one gearset slot and five inventory slots free. The starter path may open the job coffer, equip its gear and create a set. Check the tracker for manual steps.
-- For **#41 Mind Blast** from Galvanth the Dominator in the Tam-Tara Deepcroft or **#10 Glower** from Coincounter in the Aurum Vale, enable **Allow Dungeon Farming**. When Azure selects that source, equip Water Cannon and enter **solo, unrestricted, with level sync off**. Handle travel, earlier fights and keys yourself. Clear nearby enemies and approach within 22 yalms. Azure can assist with the teaching fight. Watch for a request to lower Galvanth's HP gently. Check the spellbook and leave manually. Other dungeon bosses, trials and raids require manual combat.
+
+## Solo dungeon spells
+
+1. Install AutoDuty, vnavmesh and standard BossMod. Keep AI, automatic targeting and other rotations off, including Wrath and Rotation Solver. Leave AutoDuty idle. Run **Plugins → Test connections** in Azure.
+2. Enable **Allow Dungeon Farming**, **Use AutoDuty for supported solo dungeon routes** and **Equip and restore field and dungeon spell sets**. Under **Sources**, check for an automatic route. Use **Prefer** to choose a specific dungeon over an easier field source.
+3. Start **Farm this spell** outside the dungeon on Blue Mage. Azure verifies your learned set and registers solo, unrestricted with level sync off. AutoDuty follows one installed route. Azure handles combat and stops AutoDuty at the matching teacher. It waits for the enemy's action to resolve before finishing it. Some teachers need setup, such as lowering Galvanth's HP.
+4. After a verified defeat Azure requests a normal exit and reads the spellbook again outside. A failed learn counts toward **Maximum Attempts Per Source** (five by default). The planner rechecks available sources on each pass. Stop or pause to end automation. Check any pending Duty Finder invitation yourself.
+
+The solo preset follows the supplied Blue Academy core plus White Wind and Mortal Flame when learned. Automatic sets prioritize mechanics, a safe opener and healing. For Tank Mimicry, apply Aetheric Mimicry to an appropriate tank before entry. Azure does not target other players to set it.
+
+A matching path alone cannot guarantee a clear. Unsupported mechanics, unreadable paths and missing plugins stay guided. Without automatic traversal, Azure can still assist on **#41 Mind Blast** or **#10 Glower** within 22 yalms of the boss in the correct solo unrestricted dungeon. Handle travel and exit yourself in this mode. Trials, raids and group duties remain manual.
 
 ## Guided objectives
 

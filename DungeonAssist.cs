@@ -24,7 +24,7 @@ internal sealed partial class Feature
             !character.Preferences.AllowDungeons) return null;
         var targets=needs.Where(n=>n is 10 or 41).Except(progress.Learned).ToArray();
         if (targets.Length==0) return null;
-        var context=Context with {CanAutomate=s=>DutyLesson.Supports(s) && (duty==0 || s.DutyId==duty)};
+        var context=Context with {GuidedDungeonLesson=true,CanAutomate=s=>DutyLesson.Supports(s) && (duty==0 || s.DutyId==duty)};
         return Objectives.Plan(context,character,q,Goal.Prerequisites,targets).FirstOrDefault();
     }
 
@@ -70,7 +70,7 @@ internal sealed partial class Feature
                 else { status=result.Message; nextDecision=now+700; }
                 return true;
             }
-            var loadout=Set(LoadoutMode.Farming,0);
+            var loadout=Loadouts.Dungeon(progress,plan.Spell.Number);
             if (!loadout.Ready) { EndRun(loadout.Reason,false); return true; }
             if (!reader.TryEquip(loadout.Numbers,out var message))
             {
@@ -140,6 +140,13 @@ internal sealed partial class Feature
         var result=dungeon.Tick(plan,progress,now);
         if (!dungeon.Active) lease.Release();
         if (result.State==Activity.Running) status=result.Message;
+        else if (result.State==Activity.Attempt)
+        {
+            q.Count(site.Id);
+            character.Kills++;
+            StopDungeon();
+            Record(result.Message+" Leave the dungeon to recheck the queue.");
+        }
         else if (result.State==Activity.Unavailable)
         {
             StopDungeon();

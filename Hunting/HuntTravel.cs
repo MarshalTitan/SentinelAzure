@@ -42,10 +42,14 @@ internal sealed partial class Hunter
             s.Pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop").InvokeAction();
     }
 
-    private bool OtherMovement() => Loaded("vnavmesh") &&
-        (Call<bool>("vnavmesh.SimpleMove.PathfindInProgress") ||
-        Call<bool>("vnavmesh.Path.IsRunning") &&
-        !HuntRules.Owns(endpoint,Call<List<Vector3>>("vnavmesh.Path.ListWaypoints")));
+    private bool OtherMovement()
+    {
+        if (!Loaded("vnavmesh")) return false;
+        if (Call<bool>("vnavmesh.SimpleMove.PathfindInProgress")) return true;
+        if (!Call<bool>("vnavmesh.Path.IsRunning")) return false;
+        var remaining=Call<List<Vector3>>("vnavmesh.Path.ListWaypoints");
+        return !HuntRules.Owns(endpoint,remaining) || !HuntPosition.Owned(positionRoute,remaining);
+    }
 
     internal unsafe HuntResult Dismount(long now)
     {

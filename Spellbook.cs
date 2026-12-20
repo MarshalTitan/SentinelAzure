@@ -273,6 +273,8 @@ internal sealed partial class Feature
         if (!learned)
         {
             y=Note(c,y,rank.Reason,rank.Available ? Silver : Gold);
+            if (s.Kind=="Dungeon" && DungeonTeachers.Find(s) is {} teacher)
+                y=Note(c,y,(DungeonReason(s)??"Solo AutoDuty route with Azure combat.")+" "+teacher.Setup);
             int used=character.Queue?.Attempts.GetValueOrDefault(s.Id)??0;
             string eta=rank.Available ? $"   ·   est. {rank.Minutes:0.#} min" : "";
             string mode=rank.Automated ? "Azure automation" : rank.Available ? "Manual steps" : "Unavailable";

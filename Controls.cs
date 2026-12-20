@@ -158,7 +158,8 @@ internal sealed partial class Feature
         float y=Header(c,"Plugins","Connection tests read the installed version, loaded state and available IPC channels.");
         if (c.Button("probe","Test connections",0,y,205,32,ObsidianIcon.Pulse)) probesAt=0;
         y+=41;
-        y=Note(c,y,"Azure controls field hunts and Carnivale combat. Turn off other rotations, AI and automatic targeting. Use vnavmesh for pathfinding and Lifestream for teleports. Questionable is optional for quests.");
+        y=Note(c,y,"Azure controls combat. Turn off other rotations, AI and automatic targeting. Use vnavmesh for movement and Lifestream for teleports. Questionable is optional for quests.");
+        if (navigation!=null) y=Note(c,y,navigation.Status);
         if (running && manualPlan==null) y=Note(c,y,"Provider tests refresh when the queue is paused.",Gold);
         foreach (var item in providers)
         {
@@ -186,6 +187,7 @@ internal sealed partial class Feature
         y=Switch(c,y,"Prefer Solo Content",ref p.PreferSolo);
         y=Switch(c,y,"Prefer Fastest Acquisition",ref p.PreferFastest);
         y=Switch(c,y,"Allow Dungeon Farming",ref p.AllowDungeons);
+        y=Switch(c,y,"Use AutoDuty for supported solo dungeon routes",ref p.UseAutoDuty);
         y=Switch(c,y,"Allow Trial Farming",ref p.AllowTrials);
         y=Switch(c,y,"Allow Raid Farming",ref p.AllowRaids);
         y=Switch(c,y,"Allow Group Content",ref p.AllowGroups);
@@ -197,7 +199,7 @@ internal sealed partial class Feature
         y=Switch(c,y,"Return to Ul'dah for guided stages",ref character.ReturnToCity);
         y=Number(c,y,"Gil limit per teleport",ref character.MaxGil,0,5000,100);
         y=Number(c,y,"Pause at equipment condition (%)",ref character.RepairAt,1,50,1);
-        y=Switch(c,y,"Equip and restore field spell sets",ref character.AutoEquip);
+        y=Switch(c,y,"Equip and restore field and dungeon spell sets",ref character.AutoEquip);
         bool before=character.PrepareStages && character.AutomateStages;
         y=Switch(c,y,"Prepare Masked Carnivale stages",ref character.PrepareStages);
         y=Switch(c,y,"Automate all 32 stages, including entry and combat",ref character.AutomateStages);

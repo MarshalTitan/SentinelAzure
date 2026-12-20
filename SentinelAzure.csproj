@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.0.3</Version>
+    <Version>0.1.0.4</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Azure</Name>
     <Punchline>Plan Blue Mage progression, learn field spells and prepare for the Carnivale.</Punchline>
-    <Description>Use /sazure to level Blue Mage, hunt spells and queue uncleared Masked Carnivale stages. Azure equips stage sets, controls combat and verifies clears across all 32 stages. Requires vnavmesh for routes. Optional Lifestream travel and Questionable quest support. Supervise runs. Dungeon travel, group play and special challenges need player input.</Description>
+    <Description>Use /sazure to level Blue Mage, hunt spells and queue uncleared Masked Carnivale stages. Azure prepares activity-specific sets and controls combat. Use vnavmesh for movement. Optional AutoDuty and standard BossMod support selected solo dungeon routes. Keep rotations and AI off. Supervise runs. Other duties and special challenges need player input.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelAzure</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelAzure/main/assets/icon.png</IconUrl>
     <Tags>sentinel;utility;blu;blue mage</Tags>

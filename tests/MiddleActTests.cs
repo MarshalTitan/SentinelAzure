@@ -29,6 +29,16 @@ internal static class MiddleActTests
         }
 
         Check(Do(Scene(12,1,Mob(0x271A))).Spell==16,"counter Roselets before pulling");
+        var entrance=Scene(12,1,Mob(0x271A,0,95,101)) with {Pos=new(100,122),InCombat=false};
+        Check(Do(entrance).Spell==16,"shield before leaving the entrance");
+        var protectedStart=entrance with {Status=new(){[1720]=9},Ready=[]};
+        Check(Do(protectedStart) is {Kind:Play.Move,Point:{} spot} &&
+            Vector2.Distance(spot,entrance.Targets[0].Pos)<5,"move even during global recast");
+        Check(Do(protectedStart with {Ready=[1,63]}).Kind==Play.Move,"avoid entrance retry when the spell becomes available");
+        Check(Do(protectedStart with {InCombat=true,Ready=[1]}).Kind==Play.Move,"approach even when the pack has noticed the player");
+        Check(Do(protectedStart with {Pos=new(96,102),Ready=[33,1]}).Spell==33,"engage pack without an enemy target");
+        Check(Do(entrance with {Ready=[1],LastUse=new(){[16]=29950}}).Kind==Play.Wait,"avoid clipping the initial shield");
+        Check(Do(Scene(12,2,Mob(0x271B)) with {Pos=new(100,122),InCombat=false}).Kind==Play.Move,"approach Hydnora");
         Check(Do(Scene(12,2,Mob(0x271B,14753))) is { Spell:23, Target:0, Point:not null },"aim Faze at Fumes");
         Check(Do(Scene(12,2,Mob(0x271B,14753,118))) is { Spell:19, Point:not null },"stun from range");
         foreach (int number in new[]{69,83})

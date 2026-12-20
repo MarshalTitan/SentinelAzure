@@ -28,7 +28,7 @@ internal sealed class Integrations(Services services)
             "BossMod.Presets.GetForceDisabled", "Rotation suspended", "Presets available"),
         new("BossModReborn", "BossMod Reborn", "FFXIV-CombatReborn/BossmodReborn", "Encounter hints for stages 1–32.",
             "BossMod.Presets.GetForceDisabled", "Rotation suspended", "Presets available"),
-        new("AutoDuty", "AutoDuty", "erdelf/AutoDuty", "Duty paths. Stop before an Azure hunt.",
+        new("AutoDuty", "AutoDuty", "erdelf/AutoDuty", "Optional solo dungeon paths. Start the run in Azure.",
             "AutoDuty.IsStopped", "Stopped", "Active"),
         new("BlueMageSetBuilder", "Blue Mage Set Builder", "joshua88wa/FFXIV-Dalamud-BlueMageSetBuilder",
             "Separate spell set editor."),

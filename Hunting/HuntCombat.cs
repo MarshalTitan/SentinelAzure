@@ -3,6 +3,7 @@ using Dalamud.Game.ClientState.Objects.Types;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using NativeActor=FFXIVClientStructs.FFXIV.Client.Game.Character.BattleChara;
+using NativeObject=FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 using ActionRow=Lumina.Excel.Sheets.Action;
 using static SentinelAzure.HuntRules;
 using static Dalamud.Game.ClientState.Conditions.ConditionFlag;
@@ -70,9 +71,38 @@ internal sealed partial class Hunter
         if (id==0 || now<actionAt || s.Condition[Casting] || id!=Addle && !Equipped(id)) return false;
         var am=ActionManager.Instance();
         if (am==null || am->ActionQueued || am->AnimationLock>0 ||
-            am->GetActionStatus(ActionType.Action,id,target)!=0) return false;
+            am->IsRecastTimerActive(ActionType.Action,id) ||
+            s.Objects.LocalPlayer is not {Address:not 0} local) return false;
+        bool enemy=target!=local.GameObjectId;
+        if (enemy)
+        {
+            if (s.Objects.SearchById(target) is not IBattleNpc mob || !Live(mob)) return false;
+            var adjusted=am->GetAdjustedActionId(id);
+            var actor=(NativeObject*)mob.Address;
+            if (!ActionManager.CanUseActionOnTarget(adjusted,actor)) return false;
+            var position=mob.Position;
+            am->AutoFaceTargetPosition(&position,target);
+            float gap=System.Numerics.Vector3.Distance(local.Position,position)-local.HitboxRadius-mob.HitboxRadius;
+            var line=ActionManager.GetActionInRangeOrLoS(adjusted,(NativeObject*)local.Address,actor);
+            if (!FieldCombat.CanAim(gap,(int)line))
+            {
+                if (target==mobId) BlockedShot(now);
+                return false;
+            }
+        }
+        var status=am->GetActionStatus(ActionType.Action,id,target);
+        if (status!=0)
+        {
+            if (enemy && target==mobId && FieldCombat.Obstructed(status)) BlockedShot(now);
+            return false;
+        }
         actionAt=now+1000;
-        if (!am->UseAction(ActionType.Action,id,target)) return false;
+        if (!am->UseAction(ActionType.Action,id,target))
+        {
+            if (enemy && target==mobId) BlockedShot(now);
+            return false;
+        }
+        if (enemy) blockedAt=blockedLast=0;
         actionAt=now+2550;
         return true;
     }
@@ -114,11 +144,11 @@ internal sealed partial class Hunter
             if (AtRange(spell.Number) && distance<8)
                 return Running("Waiting for a safe ranged approach.");
             var am=ActionManager.Instance();
-            bool addle=local.Level>=8 && am!=null && am->GetActionStatus(ActionType.Action,Addle,mobId)==0;
+            bool addle=local.Level>=8 && am!=null && !am->IsRecastTimerActive(ActionType.Action,Addle);
             uint id=Pull(busy,Equipped(StickyTongue),Equipped(Missile),relativeLevel,mob.CurrentHp,mob.MaxHp,spell.Number,addle);
             if (mob.CurrentHp>0 && mob.CurrentHp==mob.MaxHp && am!=null)
                 id=HuntPosition.Pull(id,Equipped(HuntPosition.OffGuard) &&
-                    am->GetActionStatus(ActionType.Action,HuntPosition.OffGuard,mobId)==0,spell.Number);
+                    !am->IsRecastTimerActive(ActionType.Action,HuntPosition.OffGuard),spell.Number);
             if (id==0 && local.Level>=8 && am!=null && am->IsRecastTimerActive(ActionType.Action,Addle))
             {
                 waitingAddle=true;
@@ -141,7 +171,8 @@ internal sealed partial class Hunter
         int hp=(int)(local.CurrentHp*100L/Math.Max(1u,local.MaxHp));
         if (hp<=65)
         {
-            var heal=Heal(hp,local.CurrentMp,Equipped(PomCure),Equipped(WhiteWind));
+            var heal=FieldCombat.Restore(hp,local.CurrentMp,Equipped(PomCure),Equipped(WhiteWind),
+                Equipped(FieldCombat.Rehydration));
             if (heal!=0 && Cast(heal,local.GameObjectId,now)) return Running("Healing before continuing the encounter.");
             if (hp<32 && heal==0) return Pause("Health is critical and no heal is available. Take control.");
             if (heal!=0) return Running("Waiting for the healing action.");
@@ -182,8 +213,10 @@ internal sealed partial class Hunter
         if (!MayFinish(observed,ours,!mob.IsDead && mob.CurrentHp>0 && mob.IsTargetable,
             now>=actionAt && !s.Condition[Casting],distance))
             return Running($"Confirmed {spell.Name}. Waiting for a clear shot.");
-        if (!Cast(WaterCannon,mobId,now)) return Running("Waiting for Water Cannon. Check line of sight.");
+        var hit=FieldCombat.Damage(observed && ours,local.CurrentMp,mob.CurrentHp*100L>mob.MaxHp*30L,
+            id=>Cast(id,mobId,now));
+        if (hit==0) return Running("Waiting for a clear single-target attack.");
         issuedAttack=true;
-        return Running($"Confirmed {spell.Name}. Finishing with Water Cannon.");
+        return Running($"Confirmed {spell.Name}. Finishing with {FieldCombat.Name(hit)}.");
     }
 }

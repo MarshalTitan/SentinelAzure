@@ -11,7 +11,7 @@ internal static class Loadouts
     private static int Cooldown(int n) => n switch
     {
         44 or 45 => 44, 46 or 47 => 46, 48 or 49 => 48, 20 or 43 => 20, 79 or 80 => 79,
-        102 or 104 => 102, 88 or 95 or 100 => 88, 67 or 92 => 67, 89 or 90 or 113 => 89,
+        102 or 104 => 102, 88 or 95 or 100 => 88, 60 or 120 => 60, 67 or 92 => 67, 89 or 90 or 113 => 89,
         123 or 124 => 123, _ => n
     };
 
@@ -31,13 +31,28 @@ internal static class Loadouts
         return Is(spell.Type,aspect) || Is(spell.Element,aspect);
     }
 
+    // Blue Academy solo layout, followed by two situational slots. Tank
+    // Mimicry requires a suitable player target before entering the duty.
+    private static readonly int[] SoloCore =
+        [12,30,33,42,44,47,75,78,77,80,89,91,92,95,103,104,105,108,109,111,112,123];
+
+    // A spell-learning route needs safe single-target attacks and a harmless
+    // opener. The regular solo profile fills the remaining slots. Matra Magic
+    // wins its shared recast over Dragon Force when available for this route.
+    internal static SpellSet Dungeon(Progress p,int number)
+    {
+        int[] weaken=number==41 ? [36,35] : [];
+        return Build(p.LiveSpells,p,LoadoutMode.SoloDungeon,required:[[1]],
+            recommended:[17,24,63,91,30,108,58,13,75,105,100,..weaken,20,77,12,33,92]);
+    }
+
     private static int[] Profile(LoadoutMode mode) => mode switch
     {
-        LoadoutMode.Farming => [1,31,35,40,12,13,58,108,17,20,30,29,77,73,32,24,59,95],
-        LoadoutMode.Leveling => [24,36,31,99,33,92,108,13,97,12,9,18,17,32,58,63,77,29],
+        LoadoutMode.Farming => [1,31,35,40,12,24,20,13,58,108,17,63,100,77,75,30,29,73,32,59,95],
+        LoadoutMode.Leveling => [1,17,63,100,108,58,13,24,36,31,99,33,92,97,12,9,18,32,77,29,75,20],
         LoadoutMode.Carnivale or LoadoutMode.Weekly or LoadoutMode.Achievement =>
-            [24,29,57,73,58,77,13,108,7,63,55,11,33,53,93,1,60,17,59,28,30,15,50,121],
-        LoadoutMode.SoloDungeon => [91,30,77,108,13,58,75,95,29,73,24,33,92,97,60,111,112,105,121,59,109,17],
+            [24,29,57,73,58,77,13,108,7,63,55,11,33,53,93,1,60,17,59,28,30,15,50,121,75,100],
+        LoadoutMode.SoloDungeon => [..SoloCore,13,121,1,17,24,63,58,20,100,29,73,97,60,55,90],
         LoadoutMode.Tank => [30,77,105,27,62,29,75,95,117,89,28,59,60,13,108,24,33,92,97,73,111,112],
         LoadoutMode.Healer => [77,58,85,73,59,88,72,13,70,29,24,60,76,20,63,33,92,97,17,12,9],
         LoadoutMode.Group => [77,24,72,73,29,33,92,97,13,63,20,76,60,12,109,121,104,47,78,90,100],
@@ -55,12 +70,13 @@ internal static class Loadouts
         var missing = new List<int>();
         var picked = new List<int>(24);
         var blocked = new HashSet<int>(excluded ?? []);
+        // Apply this before every path, including equipped and fallback slots.
+        if (mode!=LoadoutMode.SoloDungeon) blocked.Add(91);
         var groups = new List<int[]>(required ?? []);
         switch (mode)
         {
             case LoadoutMode.Farming:
             case LoadoutMode.Leveling: groups.Add([1]); break;
-            case LoadoutMode.SoloDungeon: groups.Add([91]); groups.Add([30]); break;
             case LoadoutMode.Tank: groups.Add([30]); break;
             case LoadoutMode.Healer: groups.Add([58,85]); break;
         }
