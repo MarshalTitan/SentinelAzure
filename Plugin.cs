@@ -12,6 +12,7 @@ public sealed class Plugin : IDalamudPlugin
 {
     private readonly SentinelHost host;
     private readonly Feature feature;
+    private readonly WorkflowPort workflow;
 
     public Plugin(IDalamudPluginInterface pi,ICommandManager commands,IFramework framework,
         IClientState client,IPlayerState player,IObjectTable objects,ICondition condition,IGameGui gui,
@@ -27,12 +28,14 @@ public sealed class Plugin : IDalamudPlugin
             host=new SentinelHost(pi,commands,"SentinelAzure", "Sentinel Azure", "/sazure",
                 settings,feature.Changed,feature.Pages,feature.Draw,feature.Extra,feature.Command,feature.Summary);
             feature.Reveal=host.Reveal;
+            workflow=new(pi,"SentinelAzure",feature.Workflow,feature.Control);
         }
         catch { feature.Dispose(); throw; }
     }
 
     public void Dispose()
     {
+        workflow.Dispose();
         host.Dispose();
         feature.Dispose();
     }
@@ -41,6 +44,8 @@ public sealed class Plugin : IDalamudPlugin
 internal sealed partial class Feature : IDisposable
 {
     private readonly Settings settings;
+    private readonly GameIcons? gameIcons;
+    private readonly SentinelSignals? signals;
     private readonly Services services;
     private readonly GameReader reader=null!;
     private readonly Hunter hunter=null!;
@@ -80,6 +85,8 @@ internal sealed partial class Feature : IDisposable
         services=game!;
         progress=preview??new Progress { LiveSpells=directory };
         if (game==null) return;
+        gameIcons=new(game.Textures,game.Data);
+        signals=new(game.Pi,SentinelCore.Diagnostics.SignalSource.Azure);
         reader=new(game);
         hunter=new(game);
         navigation=new(game);
@@ -127,6 +134,7 @@ internal sealed partial class Feature : IDisposable
         bookDetail=routeDetail=stageFocus=tuningStage=0;
         achievementFocus=0;
         manualSet=null;
+        workflowInterrupted=false;
         owner=id;
         stockHints.Clear();
         inventoryAt=0;
@@ -169,7 +177,7 @@ internal sealed partial class Feature : IDisposable
                     progress=next;
                     if (character.Observe(next)) Changed();
                     summary=$"BLU {next.Level} · {next.Learned.Count}/{next.LiveSpells.Length} spells · {next.Cleared.Count} stages";
-                    if (running) summary+=" · "+Current;
+                    if (running) summary+="\n"+Current+" · "+(character.Queue?.Attempts.Values.Sum(a=>(long)a)??0)+" failed attempts";
                     if (summary.Length>160) summary=summary[..159]+"…";
                     snapshot=Companion(owner,character,next);
                 }
@@ -279,6 +287,7 @@ internal sealed partial class Feature : IDisposable
             reader.Dispose();
             Flush(long.MaxValue);
         }
+        signals?.Dispose();
         lease.Dispose();
     }
 }

@@ -195,9 +195,13 @@ internal sealed partial class Feature
     private void BookIcon(ObsidianCanvas c,float x,float y,AzureSpell spell)
     {
         uint id=progress.Icons.GetValueOrDefault(spell.Number,spell.Icon);
-        if (services!=null && id>0 && services.Textures.TryGetFromGameIcon(new GameIconLookup(id),out var texture) &&
-            texture.TryGetWrap(out var wrap,out _))
-            c.Draw.AddImage(wrap.Handle,c.Point(x,y),c.Point(x+36,y+36));
+        if (gameIcons!=null && id>0)
+        {
+            var before=ImGui.GetCursorScreenPos();
+            c.Cursor(x,y);
+            gameIcons.Draw(GameIconKind.Raw,id,new System.Numerics.Vector2(36*c.Scale));
+            ImGui.SetCursorScreenPos(before);
+        }
         else c.Icon(ObsidianIcon.Book,x+18,y+18,36,Blue);
     }
 

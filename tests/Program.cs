@@ -77,6 +77,11 @@ internal static class Program
         {
             if (!ok) throw new Exception(message);
         }
+        using (var offline=new Feature(new Settings(),preview:p))
+        {
+            var idle=offline.Workflow();
+            Check(idle.Valid && !idle.CanStart && !idle.CanStop && !offline.Control("Start") && !offline.Control("Stop"),"Offline IPC cannot run a queue");
+        }
         Check(db.OrderBy(s=>s.Number).Select(s=>s.Number).SequenceEqual(Enumerable.Range(1,124)),"Index continuity");
         Check(db.All(s=>s.ActionId>0 && s.Icon>0 && s.Name.Length>0 && s.Rank is >=1 and <=5),"Metadata");
         Check(sites.All(s=>s.Id.Length>0 && s.Location.Length>0) && sites.DistinctBy(s=>s.Id).Count()==sites.Length,"Unique sites");

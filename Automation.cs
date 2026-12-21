@@ -1,3 +1,4 @@
+using SentinelCore.Diagnostics;
 using static Dalamud.Game.ClientState.Conditions.ConditionFlag;
 
 namespace SentinelAzure;
@@ -75,10 +76,15 @@ internal sealed partial class Feature
         restoreUntil=nextDecision=scanAt=readinessAt=equipSince=0;
         clock=Environment.TickCount64;
         running=true;
+        workflowInterrupted=false;
+        signals?.Emit(character.Queue.Seconds>0 ? SignalKind.Resumed : SignalKind.Started);
         Record($"Started · {character.Queue.Mode}. Checking readiness.");
     }
     private void EndRun(string message,bool clear)
     {
+        workflowInterrupted=running && !clear && message!="Paused." && !disposed;
+        if (running) signals?.Emit(workflowInterrupted ? SignalKind.UnexpectedStop :
+            !clear ? SignalKind.Paused : message=="Stopped." ? SignalKind.Cancelled : SignalKind.ActivityCompleted);
         running=false;
         manualPlan=null;
         challenge=null;
@@ -194,6 +200,7 @@ internal sealed partial class Feature
             {
                 character.Kills++;
                 q.Count(site.Id);
+                signals?.Emit(SignalKind.ActionFailed,Math.Min(100000,q.Attempts[site.Id]));
                 if (q.Attempts[site.Id]>=character.Preferences.MaxAttempts) q.Problems[site.Id]="Attempt limit reached.";
             }
             else

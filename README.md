@@ -85,3 +85,7 @@ Hub can launch Azure and report readiness. Goals can filter achievements. Reset 
 ## Build
 
 Use Windows, the .NET 10 SDK, Python 3 and Dalamud API 15 development libraries. Run `python .github/package.py prepare`, `dotnet restore tests/Tests.csproj --locked-mode`, `dotnet run --project tests/Tests.csproj -c Release --no-restore` and `python .github/package.py check`. CI verifies pinned Core packages, the Hub contract, native ImGui pages, test cases and installer contents before publication.
+
+### Hub controls
+
+Active Workflows can start Complete Blue Mage when Azure is idle, resume a saved queue, pause or stop. Stop cancels the queue as in Azure. Local readiness, equipment and lease checks still apply. The status includes verified progress, failed attempts and an estimate when enough steps have completed. Rewind can receive numeric start, failure, cancellation and completion events locally. No Hub or Rewind installation is required.
