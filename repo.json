@@ -3,7 +3,7 @@
     "Author": "MTitan",
     "Name": "Sentinel Azure",
     "InternalName": "SentinelAzure",
-    "AssemblyVersion": "0.1.0.6",
+    "AssemblyVersion": "0.1.0.7",
     "Description": "Use /sazure to level Blue Mage, hunt spells and queue uncleared Masked Carnivale stages. Azure retries defeats, prepares spell sets and coordinates casting with movement. Use vnavmesh for movement. AutoDuty and standard BossMod support selected solo dungeon routes with repeat learning attempts. Keep rotations and AI off. Supervise runs.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelAzure",
@@ -21,12 +21,12 @@
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelAzure/main/assets/icon.png",
     "Punchline": "Plan Blue Mage progression, learn field spells and prepare for the Carnivale.",
     "AcceptsFeedback": true,
-    "TestingAssemblyVersion": "0.1.0.6",
+    "TestingAssemblyVersion": "0.1.0.7",
     "TestingDalamudApiLevel": 15,
     "SupportsProfiles": true,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.6/SentinelAzure.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.6/SentinelAzure.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.6/SentinelAzure.zip",
-    "LastUpdate": 1797877531
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.7/SentinelAzure.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.7/SentinelAzure.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.1.0.7/SentinelAzure.zip",
+    "LastUpdate": 1797879510
   }
 ]
