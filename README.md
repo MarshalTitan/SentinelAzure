@@ -1,5 +1,11 @@
 # Sentinel Azure
 
+## Performance review · 0.2.0.0
+
+Use **Performance** or `/sazure review` for the latest 100 observed automated stage attempts. Personal bests compare time from first verified combat to last combat sample. Joining an existing stage does not count toward records. Movement, casting, intentional holds and idle are sampled, with long gaps excluded. Stage 11 uses a dedicated solver without tactical wait telemetry. Enemy casts are observed, not proof of a hit. Rejects count failed game action submissions. Rewind can supplement the review with observed actions and amounts when local recording is available. For optional Rewind readings, enable sharing of duty action rows and totals on its Recording page before combat. An unknown value means no reliable reading. Use **Report Issue** to preview a report locally.
+
+Choose a spell number for a prerequisite tree, source and estimated acquisition time. Use the Spellbook for alternate sources and the Queue for activity presets. Equipment suggestions flag below-average armour or accessories. Check actual stats, job suitability and sync. The learner keeps up to 300 recent results. Hub can request playable lesson and stage suggestions. Recommendations never change a queue.
+
 Sentinel Azure is a standalone Blue Mage progression plugin for Dalamud API 15. Install it from the [Sentinel repository](https://raw.githubusercontent.com/MarshalTitan/Sentinel/main/repo.json) and open `/sazure`. Version 0.1.0.5 retries Carnivale defeats and supported solo dungeon lessons, checks for movement before casting and updates Stage 12 combat. Supervise runs. The [testing matrix](TEST_MATRIX.md) lists the live checks still needed.
 
 ## First run

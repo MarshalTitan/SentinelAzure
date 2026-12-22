@@ -109,7 +109,7 @@ internal sealed unsafe partial class StageCombat
         bool accepted=row.TargetArea
             ? am->UseActionLocation(ActionType.Action,id,targetId,&location)
             : am->UseAction(ActionType.Action,id,targetId);
-        if (!accepted) return Denied("The game rejected the action request.");
+        if (!accepted) { Rejections++; return Denied("The game rejected the action request."); }
         engage.Reset();
         defense.Requested(hardcast,now);
         requested=id;

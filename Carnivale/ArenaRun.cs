@@ -123,6 +123,11 @@ internal sealed class ArenaRun(Services s) : IDisposable
     internal bool CanAwaitScan=>armed && (Step is ArenaStep.Register or ArenaStep.VerifyIdentity or
         ArenaStep.Recover or ArenaStep.Results or ArenaStep.VerifyClear || flow.Seen &&
         (wiped || cleared || Dead || s.Client.TerritoryType!=StageIdentity.Territory));
+    internal int Rejections=>stage==11?bombs.Rejections:combat.Rejections;
+    internal int Cancellations=>combat.Cancellations;
+    internal int Defenses=>combat.UrgentResponses;
+    internal bool Holding=>stage!=11 && combat.Holding;
+    internal string Response=>combat.LastDefense;
     internal int Act=>stage==11?bombs.ActNumber:combat.Act;
 
     internal int CurrentStage()
@@ -137,6 +142,7 @@ internal sealed class ArenaRun(Services s) : IDisposable
     {
         Stop();
         owner=id;
+        combat.ResetReview(); bombs.Rejections=0;
         stage=number;
         repeat=alreadyCleared;
         lesson=spell;

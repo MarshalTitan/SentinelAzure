@@ -142,6 +142,7 @@ internal sealed partial class Feature
         if (result.State==Activity.Running) status=result.Message;
         else if (result.State==Activity.Attempt)
         {
+            SaveLesson(plan,"Encounter · still missing");
             q.Count(site.Id);
             character.Kills++;
             StopDungeon();

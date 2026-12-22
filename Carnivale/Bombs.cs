@@ -15,6 +15,7 @@ internal sealed partial class Bombs(Services services) : IDisposable
     private readonly Services s=services;
     private readonly Dictionary<ulong,GasBomb> seen=[];
     private int act;
+    internal int Rejections;
     internal int ActNumber=>act;
     private long began,actAt,noBombs,damageAt,nextAction,channelAt,bristleAt;
     private bool centered,shifted,fired,usedFlurry;
@@ -193,6 +194,7 @@ internal sealed partial class Bombs(Services services) : IDisposable
             if (!sent)
             {
                 unavailable[shot.Number]=now+1000;
+                Rejections++;
                 return Action($"Game rejected spell #{shot.Number}. Checking alternatives.");
             }
             fired=true;

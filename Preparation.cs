@@ -18,6 +18,7 @@ internal sealed partial class Feature
         stageFocus=target.Stage;
         if (target.Hunt==null && services.Client.TerritoryType==StageIdentity.Territory && character.Queue is {} q)
             ArenaFlow.Adopt(q,target.Stage);
+        adopted=services.Client.TerritoryType==StageIdentity.Territory;
         challenge=target;
         scanAt=equipSince=0;
         arena.Begin(owner,target.Stage,progress.Cleared.Contains(target.Stage),now,target.Hunt);
@@ -139,6 +140,10 @@ internal sealed partial class Feature
             var prior=arena.Step;
             int previousAct=arena.Act;
             var r=arena.Tick(progress,character,hunter,now);
+            if (review==null && arena.Step==ArenaStep.Fight) reviewTick=now;
+            RecordFrame(target.Stage,now);
+            if (r.State==Activity.Attempt) FinishReview("Incomplete");
+            if (r.State==Activity.Learned && arena.Step==ArenaStep.Complete) FinishReview("Clear");
             if (r.State==Activity.Running)
             {
                 if (prior!=arena.Step || arena.Act!=previousAct) Record(r.Message);
@@ -152,6 +157,7 @@ internal sealed partial class Feature
                 // attempt, skip a stage, or manufacture a clear here.
                 arena.Stop();
                 challenge=null;
+                if (target.Hunt is {} retry) SaveLesson(retry,progress.Learned.Contains(retry.Spell.Number)?"Learned":"Stage incomplete");
                 if (target.Hunt is {} missing && progress.Learned.Contains(missing.Spell.Number))
                 {
                     order.SkippedQuests.Clear();
@@ -172,6 +178,7 @@ internal sealed partial class Feature
             if (target.Hunt is {} hunt)
             {
                 int n=hunt.Spell.Number;
+                SaveLesson(hunt,progress.Learned.Contains(n)?"Learned":"Stage cleared · still missing");
                 if (progress.Learned.Contains(n))
                 {
                     character.Acquired++;

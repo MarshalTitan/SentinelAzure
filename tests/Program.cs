@@ -35,6 +35,7 @@ internal static class Program
 
     private static void Main()
     {
+        ReviewTests.Run();
         PlannerTests.Run();
         HuntTests.Run();
         GameTests.Run();

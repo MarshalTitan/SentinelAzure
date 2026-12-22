@@ -34,6 +34,9 @@ public sealed class Character
     internal int FareLimit => AllowFares ? MaxGil : 0;
     public WorkOrder? Queue;
     public List<string> History = [];
+    public List<StageAttempt> Runs = [];
+    public Dictionary<int,long> BestStage = [];
+    public List<LessonResult> Lessons = [];
     public int Acquired, Kills, CompletedQuests, Deferrals;
     public long Seconds;
     public int[] Known = [], Clears = [];
@@ -42,6 +45,9 @@ public sealed class Character
 
     internal void Normalize()
     {
+        Runs=(Runs??[]).Where(r=>r is {Stage:>=1 and <=32,Start:>0 and <253402300799999,Equipped:not null,EnemyActions:not null,Mechanics:not null}).Take(100).ToList();
+        BestStage??=[];
+        Lessons=(Lessons??[]).Where(r=>r is {Unix:>0 and <253402300799}).Take(300).ToList();
         Priority = Priority.Concat(Enum.GetValues<Goal>()).Where(Enum.IsDefined).Distinct().ToList();
         Preferences.MaxAttempts = Math.Clamp(Preferences.MaxAttempts,1,1000);
         MaxGil = Math.Clamp(MaxGil,0,5000);

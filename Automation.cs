@@ -82,6 +82,7 @@ internal sealed partial class Feature
     }
     private void EndRun(string message,bool clear)
     {
+        FinishReview("Stopped");
         workflowInterrupted=running && !clear && message!="Paused." && !disposed;
         if (running) signals?.Emit(workflowInterrupted ? SignalKind.UnexpectedStop :
             !clear ? SignalKind.Paused : message=="Stopped." ? SignalKind.Cancelled : SignalKind.ActivityCompleted);
@@ -189,6 +190,7 @@ internal sealed partial class Feature
             if (r.State==Activity.Running) { status=r.Message; return; }
             if (r.State==Activity.Paused) { EndRun(r.Message,false); return; }
             active=null;
+            SaveLesson(plan,r.State==Activity.Learned?"Learned":r.State==Activity.Attempt?"Still missing":"Unavailable");
             if (r.State==Activity.Learned)
             {
                 q.SkippedQuests.Clear();

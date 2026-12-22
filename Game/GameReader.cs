@@ -11,6 +11,7 @@ namespace SentinelAzure;
 
 internal sealed partial class Progress
 {
+    public List<(string Label,uint Level)> UpgradeSlots = [];
     public AzureSpell[] LiveSpells = [];
     public List<string> MissingData = [];
     public List<Objective> Stages = [];
@@ -258,6 +259,8 @@ internal sealed unsafe partial class GameReader(Services services) : IDisposable
                 worst=Math.Min(worst,condition);
                 label+=$" · i{item.LevelItem.RowId} · {condition}%";
             }
+            if (i is >=2 and <=12 && i!=5 && item.LevelItem.RowId>0 && item.LevelItem.RowId<p.ItemLevel)
+                p.UpgradeSlots.Add((label,item.LevelItem.RowId));
             p.Equipment.Add(label);
         }
         if (gear->Items[0].ItemId!=0) p.Durability=worst;

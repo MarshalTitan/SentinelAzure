@@ -12,6 +12,11 @@ namespace SentinelAzure;
 internal sealed unsafe partial class StageCombat(Services s) : IDisposable
 {
     internal int Act {get;private set;}
+    internal int Rejections,Cancellations,UrgentResponses;
+    internal string LastDefense="";
+    internal bool Holding;
+    private bool defending;
+    internal void ResetReview() { Rejections=Cancellations=UrgentResponses=0; Holding=defending=false; LastDefense=""; }
     private int active;
     private long started,actAt,gapAt,damageAt,nextCommand,lastRequest,cancelAt;
     private uint requested;
@@ -46,6 +51,7 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
 
     internal HuntResult Tick(int stage,Progress p,long now,PlannedSpell? lesson=null)
     {
+        Holding=false;
         HuntResult result;
         try { result=Update(stage,p,now,lesson); }
         catch (Exception e)
@@ -94,6 +100,7 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
             motion.Reset();
             defense.Reset();
             Halt();
+            Holding=true;
             if (gapAt==0) gapAt=now;
             return now-gapAt>55000 ? Pause("No verified encounter wave. Check the duty result.") :
                 Running("Waiting for the next act or a verified clear.");
@@ -159,6 +166,13 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         command=defense.Resolve(battle,command);
         if (command.Kind==Play.Pause) return Pause(command.Reason);
         bool urgent=StageDefense.Urgent(battle,command,requested==0?0:requestedNumber);
+        Holding=command.Kind==Play.Wait;
+        if (urgent && !defending)
+        {
+            UrgentResponses++;
+            LastDefense=command.Reason;
+        }
+        defending=urgent;
         if (command.Kind!=Play.Move || committed && !urgent) Halt();
         if (committed && !urgent)
             return Running(requested==0?"Waiting for the current cast.":$"Finishing spell #{requestedNumber} before moving.");
@@ -189,6 +203,7 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
         if (requested==0 || requestedNumber==29 || now-lastRequest>12000 || now<cancelAt ||
             !player.IsCasting || player.CastActionId!=requested) return;
         ui->Hotbar.CancelCast();
+        Cancellations++;
         cancelAt=now+900;
         lastUse.Remove(requestedNumber);
         rejected[requestedNumber]=now+1250;

@@ -15,7 +15,7 @@ internal sealed partial class Feature
         new(6,"Blue Mage Log",ObsidianIcon.List),new(7,"Leveling",ObsidianIcon.Layers),
         new(8,"Automation Queue",ObsidianIcon.Rocket),new(9,"Statistics",ObsidianIcon.Pulse),
         new(10,"History",ObsidianIcon.History),new(11,"Plugins",ObsidianIcon.Plug,true),
-        new(12,"Settings",ObsidianIcon.Gear)
+        new(12,"Settings",ObsidianIcon.Gear),new(13,"Performance",ObsidianIcon.Pulse)
     ];
     private int profile;
     private bool equipment;
@@ -29,6 +29,7 @@ internal sealed partial class Feature
             case "book": settings.Page=1; break;
             case "farm": settings.Page=2; break;
             case "queue": settings.Page=8; break;
+            case "review": settings.Page=13; break;
             case "settings": settings.Page=12; break;
             default: settings.Page=0; break;
         }
@@ -54,6 +55,7 @@ internal sealed partial class Feature
                 case 10: HistoryPage(c); break;
                 case 11: PluginsPage(c); break;
                 case 12: PreferencesPage(c); break;
+                case 13: ReviewPage(c); break;
                 default: Dashboard(c); break;
             }
         }

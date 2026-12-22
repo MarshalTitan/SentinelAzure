@@ -13,6 +13,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SentinelHost host;
     private readonly Feature feature;
     private readonly WorkflowPort workflow;
+    private readonly PlanningPort plans;
 
     public Plugin(IDalamudPluginInterface pi,ICommandManager commands,IFramework framework,
         IClientState client,IPlayerState player,IObjectTable objects,ICondition condition,IGameGui gui,
@@ -29,12 +30,14 @@ public sealed class Plugin : IDalamudPlugin
                 settings,feature.Changed,feature.Pages,feature.Draw,feature.Extra,feature.Command,feature.Summary);
             feature.Reveal=host.Reveal;
             workflow=new(pi,"SentinelAzure",feature.Workflow,feature.Control);
+            plans=new(pi,"SentinelAzure",feature.Offers,snapshot:feature.ExportDisplay,restore:feature.RestoreDisplay);
         }
         catch { feature.Dispose(); throw; }
     }
 
     public void Dispose()
     {
+        plans.Dispose();
         workflow.Dispose();
         host.Dispose();
         feature.Dispose();
@@ -126,6 +129,7 @@ internal sealed partial class Feature : IDisposable
     {
         if (owner==id) return;
         if (running || active!=null || claim!=0) EndRun("Character changed. Resume the saved queue when ready.",false);
+        review=null; reviewIndex=0; reviewMessage=""; planScan=null; routePreview=[];
         manualPlan=null;
         restoreUntil=0;
         claim=0;
