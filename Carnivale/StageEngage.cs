@@ -38,7 +38,7 @@ internal sealed class StageEngage
         if (target!=0) refusal=(target,spell,now+950,reason);
     }
 
-    internal Intent Continue(Battle b,Intent command,List<Vector3>? remaining=null)
+    internal Intent Continue(Battle b,Intent command,IReadOnlyList<Vector3>? remaining=null)
     {
         if (pending is not {} goal)
         {
