@@ -338,18 +338,20 @@ internal sealed unsafe class DungeonEvasion(Services s)
     private static HuntResult Wait(string message)=>new(Activity.Running,message);
     private long moveAt,checkMoveAt;
     private Vector3? destination;
-    private bool Navigator=>s.Pi.InstalledPlugins.Any(p=>p.IsLoaded && p.InternalName=="vnavmesh");
-    private T Nav<T>(string endpoint)=>s.Pi.GetIpcSubscriber<T>("vnavmesh."+endpoint).InvokeFunc();
+    private bool Navigator=>s.Nav.Compatible;
     internal bool OwnsPath()=>destination is {} end && Navigator &&
-        Nav<List<Vector3>>("Path.ListWaypoints") is [var only] && end==only;
+        s.Nav.Owns && s.Nav.Waypoints is [var only] && end==only;
 
     internal void Halt()
     {
         var mine=destination;
         destination=null;
-        if (mine is {} end && Navigator && Nav<List<Vector3>>("Path.ListWaypoints") is [var only] && end==only)
-            s.Pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop").InvokeAction();
+        if (mine is {} end && Navigator && s.Nav.Owns && s.Nav.Waypoints is [var only] && end==only)
+            s.Nav.Stop();
     }
+
+    internal static bool OnFloor(Vector3 sample,Vector3? nearest)=>
+        nearest is {} hit && Vector3.DistanceSquared(hit,sample)<=.65f*.65f;
 
     internal HuntResult? Avoid(IBattleNpc[] actors,List<Vector3> exclude,Vector3 position,long now,
         Action? stopApproach=null)
@@ -389,26 +391,28 @@ internal sealed unsafe class DungeonEvasion(Services s)
         }
         if (attacks.Count==0 || !attacks.Any(h=>Danger(h,here))) return null;
         stopApproach?.Invoke();
-        if (!Navigator || !Nav<bool>("Nav.IsReady") ||
-            Nav<bool>("Path.IsRunning") || Nav<bool>("SimpleMove.PathfindInProgress")) return null;
+        if (!Navigator || !s.Nav.IsReady ||
+            s.Nav.Busy) return null;
         // A wall blocking the first direction should not strand us on the
         // telegraph. Probe short alternatives with a bounded number of calls.
         int probes=0;
-        var probe=s.Pi.GetIpcSubscriber<Vector3,float,bool,bool>("vnavmesh.Query.Mesh.IsPointOnMesh");
         bool Walkable(Vector2 point)
         {
             Vector3 end=new(point.X,position.Y,point.Y);
             int steps=(int)MathF.Ceiling(Vector3.Distance(end,position)*2);
             for (int i=1;i<=steps;i++)
-                if (++probes>64 || !probe.InvokeFunc(Vector3.Lerp(position,end,(float)i/steps),.65f,false)) return false;
+            {
+                var sample=Vector3.Lerp(position,end,(float)i/steps);
+                if (++probes>64 || !OnFloor(sample,s.Nav.Nearest(sample,.65f,.65f))) return false;
+            }
             return true;
         }
         var goal=Sidestep(here,attacks.ToArray(),exclude.Select(p=>new Vector2(p.X,p.Z)).ToArray(),Walkable);
         if (goal is not {} safe) return null;
         Vector3 to=new(safe.X,position.Y,safe.Y);
+        if (!s.Nav.Follow([to],false)) return Wait("MTR could not start movement. "+s.Nav.Status);
         destination=to;
         moveAt=now;
-        s.Pi.GetIpcSubscriber<List<Vector3>,bool,object>("vnavmesh.Path.MoveTo").InvokeAction([to],false);
         return Wait("Moving out of a visible dungeon attack.");
     }
 }

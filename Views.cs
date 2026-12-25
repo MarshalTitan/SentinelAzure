@@ -198,7 +198,7 @@ internal sealed partial class Feature
         if (c.Button("quests","Job quests",w+8,y,w,35,ObsidianIcon.List)) Start(RunMode.Quests,[]);
         if (c.Button("totem","Use held totems",2*w+16,y,w,35,ObsidianIcon.Book)) Start(RunMode.Totems,[]);
         y=Section(c,y+43,"Solo leveling · field camps");
-        y=Note(c,y,"Azure checks actual enemy levels and experience gains. Use vnavmesh for movement and Lifestream for travel. Equipment upgrades and story unlocks can still require your help.");
+        y=Note(c,y,"Azure checks actual enemy levels and experience gains. Use MappingTheRealm for movement and Lifestream for travel. Equipment upgrades and story unlocks can still require your help.");
         if (services!=null && progress.Valid && progress.OnBlue && progress.Level<progress.MaxLevel &&
             LevelRoutes.Choose(progress.Level,progress.Territory,progress.MapPosition,progress.TeleportGil,character.Teleport,character.FareLimit,_=>true) is {} camp)
         {

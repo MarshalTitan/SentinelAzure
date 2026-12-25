@@ -156,9 +156,15 @@ internal sealed partial class Feature
     private void PluginsPage(ObsidianCanvas c)
     {
         float y=Header(c,"Plugins","Connection tests read the installed version, loaded state and available IPC channels.");
-        if (c.Button("probe","Test connections",0,y,205,32,ObsidianIcon.Pulse)) probesAt=0;
+        if (c.Button("probe","Test connections",0,y,205,32,ObsidianIcon.Pulse)) { probesAt=0; services?.Nav.Refresh(); }
         y+=41;
-        y=Note(c,y,"Azure controls combat. Turn off other rotations, AI and automatic targeting. Use vnavmesh for movement and Lifestream for teleports. Questionable is optional for quests.");
+        y=Note(c,y,"Azure controls combat. Turn off other rotations, AI and automatic targeting. Use MappingTheRealm 2.0+ for movement and Lifestream for teleports. Questionable is optional for quests.");
+        if (services!=null)
+        {
+            var mtr=services.Nav;
+            y=Note(c,y,$"MTR {mtr.Version} · IPC {mtr.ApiVersion} · {mtr.Status} · mesh {mtr.Progress:P0}");
+            if (!string.IsNullOrWhiteSpace(mtr.Error)) y=Note(c,y,mtr.Error,Gold);
+        }
         if (navigation!=null) y=Note(c,y,navigation.Status);
         if (running && manualPlan==null) y=Note(c,y,"Provider tests refresh when the queue is paused.",Gold);
         foreach (var item in providers)
@@ -166,7 +172,7 @@ internal sealed partial class Feature
             float h=91;
             c.Fill(0,y,c.Width,h,Panel,9);
             c.Text(item.Name,12,y+19,16,c.Width-168,Ink,true);
-            if (c.Button("repo"+item.Name,"Copy link",c.Width-132,y+6,122,27,ObsidianIcon.Right,Mint,item.Url))
+            if (c.Button("repo"+item.Name,item.Name=="MappingTheRealm" ? "Copy repo" : "Copy link",c.Width-132,y+6,122,27,ObsidianIcon.Right,Mint,item.Url))
                 ImGui.SetClipboardText(item.Url);
             string state=item.Enabled?"Enabled":item.Installed?"Disabled":"Missing";
             c.Text($"{state} · {item.Version} · {item.Ipc}",12,y+45,14,c.Width-24,item.Enabled?Mint:Silver);

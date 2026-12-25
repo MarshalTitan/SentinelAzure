@@ -85,8 +85,7 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
     private static HuntResult Wait(string text)=>new(Activity.Running,text);
     private static HuntResult Pause(string text)=>new(Activity.Paused,text);
     private static HuntResult Manual(string text)=>new(Activity.Unavailable,text);
-    private bool Navigator=>s.Pi.InstalledPlugins.Any(p=>p.IsLoaded && p.InternalName=="vnavmesh");
-    private T Nav<T>(string name)=>s.Pi.GetIpcSubscriber<T>("vnavmesh."+name).InvokeFunc();
+    private bool Navigator=>s.Nav.Compatible;
 
     private void Halt()
     {
@@ -99,9 +98,9 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
         cancel?.Cancel();
         cancel?.Dispose();
         cancel=null;
-        if (mine.HasValue && Navigator && Nav<List<Vector3>>("Path.ListWaypoints") is {} remaining &&
+        if (mine.HasValue && Navigator && s.Nav.Waypoints.ToList() is {} remaining &&
             HuntRules.Owns(mine,remaining) && HuntPosition.Owned(sent,remaining))
-            s.Pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop").InvokeAction();
+            s.Nav.Stop();
     }
     internal void Stop()
     {
@@ -223,8 +222,8 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
         {
             nextProbe=now+600;
             if (controller.ControllerConflict() is {} conflict) return Pause(conflict);
-            if (Navigator && (Nav<bool>("SimpleMove.PathfindInProgress") ||
-                Nav<bool>("Path.IsRunning") && !OwnsPath()))
+            if (Navigator && (s.Nav.Busy && !s.Nav.Owns ||
+                s.Nav.Owns && !OwnsPath()))
                 return Pause("Another movement route is active.");
         }
         var ui=UIState.Instance();
@@ -361,7 +360,7 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
     private static Vector2 Flat(Vector3 point)=>new(point.X,point.Z);
     private bool OwnsPath()
     {
-        var remaining=Nav<List<Vector3>>("Path.ListWaypoints");
+        var remaining=s.Nav.Waypoints.ToList();
         return HuntRules.Owns(destination,remaining) && HuntPosition.Owned(waypoints,remaining);
     }
 
@@ -392,8 +391,8 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
             if (query!=null) Halt();
             return null;
         }
-        if (!Navigator || !Nav<bool>("Nav.IsReady")) return Wait("Move closer to the encounter or enable vnavmesh.");
-        if (Nav<bool>("SimpleMove.PathfindInProgress") || Nav<bool>("Path.IsRunning"))
+        if (!Navigator || !s.Nav.IsReady) return Wait("Move closer to the encounter or enable MappingTheRealm.");
+        if (s.Nav.Busy)
             return Pause("Another navigation route is running.");
         if (ApproachGoal(dutyId,here,target,range) is not {} aim)
             return Wait("Move closer to the middle of the arena.");
@@ -403,8 +402,7 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
             goal=aim;
             movingSince=now;
             cancel=new();
-            query=s.Pi.GetIpcSubscriber<Vector3,Vector3,bool,CancellationToken,Task<List<Vector3>>>("vnavmesh.Nav.PathfindCancelable")
-                .InvokeFunc(here,goal,false,cancel.Token);
+            query=s.Nav.Calculate(here,goal,false,cancel.Token);
             _=query.ContinueWith(t=>{ _=t.Exception; },CancellationToken.None,TaskContinuationOptions.OnlyOnFaulted,TaskScheduler.Default);
             return Wait("Checking the route into casting range.");
         }
@@ -426,7 +424,7 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
         waypoints=route.ToArray();
         approaching=approach;
         movingSince=now;
-        s.Pi.GetIpcSubscriber<List<Vector3>,bool,object>("vnavmesh.Path.MoveTo").InvokeAction(route,false);
+        if (!s.Nav.Follow(route,false)) return Pause("MTR could not start movement. "+s.Nav.Status);
         return Wait(approach ? "Moving into casting range." : "Moving clear of the boss attack.");
     }
 
@@ -470,13 +468,12 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
         {
             if (approaching && (danger || Danger(action,Flat(end)-boss,mob.Rotation)) ||
                 !approaching && action==0 || Vector3.Distance(pos,end)<.55f ||
-                now-movingSince>(approaching?6000:3200) || !Navigator || !Nav<bool>("Path.IsRunning"))
+                now-movingSince>(approaching?6000:3200) || !Navigator || !s.Nav.Owns)
                 Halt();
             else return Wait(approaching ? "Moving into casting range." : "Moving clear of the boss attack.");
         }
         if (!danger) return null;
-        if (Navigator && Nav<bool>("Nav.IsReady") && !Nav<bool>("Path.IsRunning") &&
-            !Nav<bool>("SimpleMove.PathfindInProgress") &&
+        if (Navigator && s.Nav.IsReady && !s.Nav.Busy &&
             Sidestep(action,here,boss,mob.Rotation,mob.TotalCastTime-mob.CurrentCastTime) is {} safe)
         {
             return Move([new(safe.X,pos.Y,safe.Y)],false,now);

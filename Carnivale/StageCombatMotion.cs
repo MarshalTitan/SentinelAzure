@@ -36,7 +36,7 @@ internal sealed class StageMotion
 }
 
 // Keep the same escape point until clear. Re-solving a relative displacement
-// on each frame can stop and restart vnavmesh before it takes its first step.
+// on each frame can stop and restart MappingTheRealm before it takes its first step.
 internal sealed class StageDefense
 {
     private (int Stage,int Act,ulong Actor,uint Cast,Vector2 Goal)? dodge;

@@ -180,11 +180,10 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
     private int approaches;
     private bool continuing;
     private bool Moving=>query!=null || sent!=null;
-    private bool Navigator=>s.Pi.InstalledPlugins.Any(x=>x.IsLoaded && x.InternalName=="vnavmesh");
-    private T Nav<T>(string name)=>s.Pi.GetIpcSubscriber<T>("vnavmesh."+name).InvokeFunc();
-    private bool ForeignRoute()=>Nav<bool>("SimpleMove.PathfindInProgress") ||
-        Nav<bool>("Path.IsRunning") && !evasion.OwnsPath() &&
-        !TeacherApproach.Owns(sent,Nav<List<Vector3>>("Path.ListWaypoints"));
+    private bool Navigator=>s.Nav.Compatible;
+    private bool ForeignRoute()=>s.Nav.Busy && !s.Nav.Owns ||
+        s.Nav.Owns && !evasion.OwnsPath() &&
+        !TeacherApproach.Owns(sent,s.Nav.Waypoints.ToList());
 
     private void Halt()
     {
@@ -194,9 +193,9 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         cancel?.Cancel();
         cancel?.Dispose();
         cancel=null;
-        if (mine!=null && Navigator && Nav<bool>("Path.IsRunning") &&
-            TeacherApproach.Owns(mine,Nav<List<Vector3>>("Path.ListWaypoints")))
-            s.Pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop").InvokeAction();
+        if (mine!=null && Navigator && s.Nav.Owns &&
+            TeacherApproach.Owns(mine,s.Nav.Waypoints.ToList()))
+            s.Nav.Stop();
     }
 
     private HuntResult? Approach(Vector3 here,float radii,float range,bool clear,IBattleNpc boss,
@@ -206,7 +205,7 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
             return Moving ? Wait("Stopping in range of the teacher.") : null;
         if (mobs.Any(x=>x.IsCasting && Vector3.Distance(x.Position,here)<32))
             return Wait("Holding the approach while the enemy casts.");
-        if (!Navigator || !Nav<bool>("Nav.IsReady")) return Pause("A ready vnavmesh is needed to approach the teacher.");
+        if (!Navigator || !s.Nav.IsReady) return Pause("A ready MappingTheRealm is needed to approach the teacher.");
         if (ForeignRoute()) return Pause("Another route took over during the teacher approach.");
         if (Moving && now-movingAt>8500) return Pause("The short approach to the teacher timed out.");
         if (Moving && Vector3.Distance(boss.Position,anchor)>2) return Wait("Rechecking the moving teacher.");
@@ -215,8 +214,8 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
             .Select(x=>(x.Position,x.HitboxRadius));
         if (sent!=null)
         {
-            if (!Nav<bool>("Path.IsRunning")) return Wait("Checking range after the teacher approach.");
-            var path=Nav<List<Vector3>>("Path.ListWaypoints");
+            if (!s.Nav.Owns) return Wait("Checking range after the teacher approach.");
+            var path=s.Nav.Waypoints.ToList();
             if (!TeacherApproach.Owns(sent,path)) return Pause("The approach path changed ownership.");
             if (!TeacherApproach.Safe(here,goal,path,others)) return Wait("An enemy crossed the approach.");
             continuing=true;
@@ -232,8 +231,7 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
             goal=aim;
             anchor=boss.Position;
             cancel=new();
-            query=s.Pi.GetIpcSubscriber<Vector3,Vector3,bool,CancellationToken,Task<List<Vector3>>>(
-                "vnavmesh.Nav.PathfindCancelable").InvokeFunc(here,goal,false,cancel.Token);
+            query=s.Nav.Calculate(here,goal,false,cancel.Token);
             _=query.ContinueWith(t=>{ _=t.Exception; },CancellationToken.None,
                 TaskContinuationOptions.OnlyOnFaulted,TaskScheduler.Default);
         }
@@ -251,7 +249,7 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         cancel=null;
         sent=route.ToArray();
         continuing=true;
-        s.Pi.GetIpcSubscriber<List<Vector3>,bool,object>("vnavmesh.Path.MoveTo").InvokeAction(route,false);
+        if (!s.Nav.Follow(route,false)) return Pause("MTR could not start movement. "+s.Nav.Status);
         return Wait(clear?"Approaching the selected teacher.":"Moving into line of sight.");
     }
 

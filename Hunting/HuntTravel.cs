@@ -24,8 +24,8 @@ internal sealed partial class Hunter
     private bool Loaded(string name) =>
         s.Pi.InstalledPlugins.Any(p=>p.IsLoaded && p.InternalName.Equals(name,StringComparison.OrdinalIgnoreCase));
 
-    // The route list belongs to vnavmesh. Cancel our own query and stop only
-    // a route whose destination still matches the one passed to MoveTo.
+    // The Core route is caller-owned. Cancel our query and stop only
+    // a route whose destination still matches the one passed to Follow.
     private void Halt()
     {
         var mine=endpoint;
@@ -36,18 +36,18 @@ internal sealed partial class Hunter
         routeCancel?.Cancel();
         routeCancel?.Dispose();
         routeCancel=null;
-        if (mine.HasValue && Loaded("vnavmesh") && Call<bool>("vnavmesh.Path.IsRunning") &&
-            Call<List<Vector3>>("vnavmesh.Path.ListWaypoints") is {} remaining &&
+        if (mine.HasValue && s.Nav.Compatible && s.Nav.Owns &&
+            s.Nav.Waypoints is {} remaining &&
             HuntRules.Owns(mine,remaining) && HuntPosition.Owned(sent,remaining))
-            s.Pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop").InvokeAction();
+            s.Nav.Stop();
     }
 
     private bool OtherMovement()
     {
-        if (!Loaded("vnavmesh")) return false;
-        if (Call<bool>("vnavmesh.SimpleMove.PathfindInProgress")) return true;
-        if (!Call<bool>("vnavmesh.Path.IsRunning")) return false;
-        var remaining=Call<List<Vector3>>("vnavmesh.Path.ListWaypoints");
+        if (!s.Nav.Compatible) return false;
+        if (s.Nav.Busy && !s.Nav.Owns) return true;
+        if (!s.Nav.Owns) return false;
+        var remaining=s.Nav.Waypoints;
         return !HuntRules.Owns(endpoint,remaining) || !HuntPosition.Owned(positionRoute,remaining);
     }
 
@@ -79,7 +79,7 @@ internal sealed partial class Hunter
                 Running("Waiting for arrival in "+destinationName+".");
         if (!allowTeleport) return Blocked($"Travel to {destinationName} or enable paid teleports.");
         if (!Loaded("Lifestream")) return Blocked("Load Lifestream for cross-zone travel.");
-        if (!Loaded("vnavmesh")) return Blocked("Load vnavmesh before traveling to a hunting location.");
+        if (!s.Nav.Compatible) return Blocked("Load MappingTheRealm before traveling to a hunting location.");
         if (s.Condition[InCombat]) return Pause("Resolve combat before teleporting.");
         if (s.Condition[Mounted]) return Dismount(now);
         if (s.Condition[Casting] || s.Condition[InFlight]) return Running("Waiting for travel readiness.");
@@ -114,20 +114,21 @@ internal sealed partial class Hunter
 
     private unsafe HuntResult Navigate(Vector3 here,Vector3 goal,bool precise,long now,bool positioning=false,bool crossing=false)
     {
-        if (!Loaded("vnavmesh")) return Blocked("Move within casting range or load vnavmesh.");
+        if (!s.Nav.Compatible) return Blocked("Move within casting range or load MappingTheRealm.");
         if (now<nextRoute) return Running("Waiting for movement.");
         nextRoute=now+200;
-        if (!Call<bool>("vnavmesh.Nav.IsReady"))
+        if (!s.Nav.IsReady)
         {
             if (waitingMesh==0) waitingMesh=now;
             if (now-waitingMesh>45000) return Unavailable("Navigation mesh did not load.");
             return Running("Waiting for the navigation mesh.");
         }
         waitingMesh=0;
-        if (OtherMovement()) return Pause("Another controller is using vnavmesh.");
+        if (OtherMovement()) return Pause("Another controller is using MappingTheRealm.");
+        if (!s.Nav.Reserve("Field learning")) return Pause("Navigation control unavailable. "+s.Nav.Status);
         if (endpoint is { } end)
         {
-            if (Call<bool>("vnavmesh.Path.IsRunning"))
+            if (s.Nav.Owns)
             {
                 if (Vector3.DistanceSquared(lastPosition,here)>=4f)
                 { movedAt=now; lastPosition=here; }
@@ -160,7 +161,7 @@ internal sealed partial class Hunter
             lastPosition=here;
             endpoint=task.Result[^1];
             positionRoute=positioning || crossing ? task.Result.ToArray() : null;
-            s.Pi.GetIpcSubscriber<List<Vector3>,bool,object>("vnavmesh.Path.MoveTo").InvokeAction(task.Result,byAir);
+            if (!s.Nav.Follow(task.Result,byAir)) return Pause("MTR could not start movement. "+s.Nav.Status);
             nextRoute=now+400;
             return Running(byAir?"Starting flight.":"Approaching on foot.");
         }
@@ -176,19 +177,17 @@ internal sealed partial class Hunter
                 return Running("Mounting for the hunting route.");
             }
         }
-        var floor=s.Pi.GetIpcSubscriber<Vector3,bool,float,Vector3?>("vnavmesh.Query.Mesh.PointOnFloor")
-            .InvokeFunc(goal with {Y=goal.Y+3},false,precise?4f:24f);
+        var floor=s.Nav.Floor(goal with {Y=goal.Y+3},false,precise?4f:24f);
         if (floor==null || !float.IsFinite(floor.Value.Y) || Horizontal(floor.Value,goal)>(precise?5:32))
             return Unavailable("No reachable ground at the indicated location.");
         var state=PlayerState.Instance();
-        byAir=!positioning && !crossing && (s.Condition[InFlight] || distance>40 && s.Condition[Mounted] && state!=null && state->CanFly);
+        byAir=!positioning && !crossing && (s.Condition[InFlight] || distance>40 && s.Condition[Mounted] && state!=null && state->CanFly && s.Nav.CanFly && s.Nav.Landable(floor.Value)!=false);
         routeStart=here;
         destination=floor.Value;
         queryAt=now;
         routeCancel=new CancellationTokenSource();
-        query=s.Pi.GetIpcSubscriber<Vector3,Vector3,bool,CancellationToken,Task<List<Vector3>>>("vnavmesh.Nav.PathfindCancelable")
-            .InvokeFunc(here,destination,byAir,routeCancel.Token);
+        query=s.Nav.Calculate(here,destination,byAir,routeCancel.Token);
         _=query.ContinueWith(t=>{ _=t.Exception; },CancellationToken.None,TaskContinuationOptions.OnlyOnFaulted,TaskScheduler.Default);
-        return Running("Requesting a route from vnavmesh.");
+        return Running("Requesting a route from MappingTheRealm.");
     }
 }

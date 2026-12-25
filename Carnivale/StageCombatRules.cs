@@ -88,7 +88,7 @@ internal static class StageCombatRules
     internal static bool InRange(Vector2 player,Vector2 point,float range,float radius=0) =>
         range>0 && float.IsFinite(range) && Vector2.Distance(player,point)<=range+Math.Max(radius,0);
 
-    internal static bool Owns(List<Vector3>? path,List<Vector3> remaining) =>
+    internal static bool Owns(List<Vector3>? path,IReadOnlyList<Vector3> remaining) =>
         path!=null && remaining.Count>0 && remaining.Count<=path.Count &&
         remaining.SequenceEqual(path.TakeLast(remaining.Count));
 }

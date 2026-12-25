@@ -89,7 +89,7 @@ internal sealed partial class Hunter
         if (!moving)
         {
             if (query!=null || endpoint!=null) return null;
-            if (aimMoves>=2 || !Loaded("vnavmesh"))
+            if (aimMoves>=2 || !s.Nav.Compatible)
                 return Unavailable("Cannot reach this enemy with a clear shot. Check terrain or choose another source.");
             if (OtherMovement()) return Pause("Another controller is moving the character.");
             aimEnemy=enemy.Position;
@@ -109,8 +109,8 @@ internal sealed partial class Hunter
         }
         if (endpoint.HasValue)
         {
-            if (!Loaded("vnavmesh")) return Pause("Navigation became unavailable.");
-            var path=Call<List<Vector3>>("vnavmesh.Path.ListWaypoints");
+            if (!s.Nav.Compatible) return Pause("Navigation became unavailable.");
+            var path=s.Nav.Waypoints;
             if (!HuntRules.Owns(endpoint,path) || !HuntPosition.Owned(positionRoute,path) ||
                 !PathClear(player.Position,path))
             {

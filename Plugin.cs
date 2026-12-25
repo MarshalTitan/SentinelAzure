@@ -88,6 +88,7 @@ internal sealed partial class Feature : IDisposable
         services=game!;
         progress=preview??new Progress { LiveSpells=directory };
         if (game==null) return;
+        game.Nav.OnControl=NavigationControl;
         gameIcons=new(game.Textures,game.Data);
         signals=new(game.Pi,SentinelCore.Diagnostics.SignalSource.Azure);
         reader=new(game);
@@ -164,6 +165,12 @@ internal sealed partial class Feature : IDisposable
         tickAt=now+110;
         try
         {
+            services.Nav.Tick();
+            if (running && lease.IsHeld && services.Nav.Blocked)
+            {
+                if (services.Nav.Owns && !services.Nav.Paused) return; // await caller-specific stop
+                EndRun("Navigation interrupted. "+services.Nav.Status,false);
+            }
             if (!services.Client.IsLoggedIn || services.Condition[LoggingOut]) { Select(0); return; }
             bool loading=services.Condition[BetweenAreas] || services.Condition[BetweenAreas51] ||
                 !services.Player.IsLoaded || services.Player.ContentId==0 || services.Objects.LocalPlayer==null;
@@ -286,6 +293,7 @@ internal sealed partial class Feature : IDisposable
             catch (Exception e) { services.Log.Debug(e,"Azure IPC already released."); }
             if (running) EndRun("Queue saved at unload.",false);
             entry.Restore(owner);
+            services.Nav.Dispose();
             arena.Dispose();
             hunter.Dispose();
             reader.Dispose();

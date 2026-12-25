@@ -38,9 +38,12 @@ internal sealed class DutyNavigation(Services s)
 
     private T Read<T>(string suffix)=>s.Pi.GetIpcSubscriber<T>(Prefix+suffix).InvokeFunc();
     internal bool Idle()=>Read<bool>("IsStopped") && !Read<bool>("IsNavigating") && !Read<bool>("IsLooping");
-    private T Nav<T>(string suffix)=>s.Pi.GetIpcSubscriber<T>("vnavmesh."+suffix).InvokeFunc();
-    internal bool Moving()=>Nav<bool>("Path.IsRunning") || Nav<bool>("SimpleMove.PathfindInProgress");
-    internal bool Mesh()=>Nav<bool>("Nav.IsReady");
+    // Read-only checks for the separate provider required by AutoDuty 0.0.0.409.
+    // Azure never writes to its movement channels.
+    private bool AutoDutyState(string key)=>s.Pi.GetIpcSubscriber<bool>("vnavmesh."+key).InvokeFunc();
+    private bool Traversing()=>AutoDutyState("Path.IsRunning") || AutoDutyState("SimpleMove.PathfindInProgress");
+    internal bool Moving()=>Traversing() || s.Nav.Busy;
+    internal bool Mesh()=>s.Nav.IsReady && AutoDutyState("Nav.IsReady");
     private string Value(string name)=>s.Pi.GetIpcSubscriber<string,string>(Prefix+"GetConfig").InvokeFunc(name);
     internal static bool Matches(Func<string,string> read)=>
         Options().All(p=>p.Value.Equals(read(p.Key),StringComparison.OrdinalIgnoreCase));
@@ -138,8 +141,8 @@ internal sealed class DutyNavigation(Services s)
         paths.Clear();
         bool Has(string name)=>providers.Any(p=>p.Name==name && p.Enabled);
         if (!Has("AutoDuty")) { Status="Install AutoDuty to automate dungeon paths."; return; }
-        if (!Has("vnavmesh") || !Has("BossMod") || Has("BossMod Reborn"))
-        { Status="Use vnavmesh and standard BossMod only. Turn off AI, rotations and auto-targeting."; return; }
+        if (!s.Nav.Compatible || !Has("vnavmesh") || !Has("BossMod") || Has("BossMod Reborn"))
+        { Status="Use MTR for Azure and vnavmesh with standard BossMod for AutoDuty. Turn off AI, rotations and auto-targeting."; return; }
         try
         {
             if (Handler()==null ||
@@ -167,7 +170,8 @@ internal sealed class DutyNavigation(Services s)
         if (Handler()==null) return "Check AutoDuty's command registration.";
         // AutoDuty unconditionally enables movement on Run. Respect a user's
         // existing movement block instead of releasing it on their behalf.
-        if (!Nav<bool>("Path.GetMovementAllowed")) return "Movement is disabled in vnavmesh.";
+        if (s.Nav.Blocked || !s.Nav.Compatible) return s.Nav.Status;
+        if (!AutoDutyState("Path.GetMovementAllowed")) return "Movement is disabled in vnavmesh.";
         return CheckPath(territory);
     }
 
@@ -176,6 +180,7 @@ internal sealed class DutyNavigation(Services s)
         if (s.Client.TerritoryType!=territory || !s.Duty.IsDutyStarted || !Mesh())
             return "The selected duty or navigation mesh is unavailable.";
         if (Preflight(territory) is {} error) return error;
+        if (!s.Nav.Reserve("AutoDuty traversal")) return "Navigation is busy. Check the active route.";
         handler=Handler();
         if (!s.Pi.GetIpcSubscriber<object,bool>(Prefix+"PushConfigOverrides").InvokeFunc(Options()))
         {
@@ -211,7 +216,8 @@ internal sealed class DutyNavigation(Services s)
     private CancellationTokenSource? cancel;
     private Task<List<Vector3>>? query;
     private Vector3[]? sent;
-    internal bool Approaching=>approachId!=0;
+    private long releaseDeadline;
+    internal bool Approaching=>approachId!=0 || releaseDeadline!=0;
     private bool combatPaused;
 
     // Pause only the AutoDuty instance that Azure started. AutoDuty suspends
@@ -278,8 +284,8 @@ internal sealed class DutyNavigation(Services s)
         cancel?.Dispose();
         cancel=null;
         query=null;
-        if (sent!=null && Nav<bool>("Path.IsRunning") && OwnPath(sent,Nav<List<Vector3>>("Path.ListWaypoints")))
-            s.Pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop").InvokeAction();
+        if (sent!=null && s.Nav.Owns && OwnPath(sent,s.Nav.Waypoints.ToList()))
+            s.Nav.Stop();
         sent=null;
         approachId=0;
     }
@@ -290,8 +296,18 @@ internal sealed class DutyNavigation(Services s)
         HuntResult Wait(string message)=>new(Activity.Running,message);
         HuntResult Finish()
         {
-            bool resume=Approaching;
-            HaltApproach();
+            if (approachId!=0)
+            {
+                HaltApproach();
+                releaseDeadline=now+3500;
+            }
+            // Native StopAsync can outlive this tick. Do not restart the
+            // delegated controller until both movement providers are idle.
+            if (releaseDeadline!=0 && Moving())
+                return now<releaseDeadline ? Wait("Waiting for the short approach to stop.") :
+                    Pause("Navigation is still active. Check the paused AutoDuty route.");
+            bool resume=releaseDeadline!=0;
+            releaseDeadline=0;
             if (resume && (!StillOwned() || !s.Commands.ProcessCommand("/autoduty resume") || !StillOwned()))
                 return Pause("AutoDuty could not resume the dungeon route.");
             return new(Activity.Unavailable,"Rechecking the selected dungeon target.");
@@ -299,11 +315,11 @@ internal sealed class DutyNavigation(Services s)
         try
         {
             if (combatPaused || !StillOwned() || s.Client.TerritoryType!=duty || !s.Duty.IsDutyStarted ||
-                !s.Framework.IsInFrameworkUpdateThread || !Mesh() || !Nav<bool>("Path.GetMovementAllowed") ||
+                !s.Framework.IsInFrameworkUpdateThread || !Mesh() || !AutoDutyState("Path.GetMovementAllowed") ||
                 s.Objects.LocalPlayer is not {IsDead:false,Address:not 0} player ||
                 s.Condition.Any(BetweenAreas,BetweenAreas51,LoggingOut,Occupied,WatchingCutscene,WatchingCutscene78))
                 return Pause("The supervised dungeon route is no longer available.");
-            if (!Read<bool>("IsNavigating")) return Finish();
+            if (releaseDeadline!=0 || !Read<bool>("IsNavigating")) return Finish();
             if (Approaching) id=approachId;
             if (id is 0 or 0xE0000000 || s.Condition[InCombat] || player.IsCasting ||
                 s.Targets.Target is not IBattleNpc { IsTargetable:true,IsDead:false,Address:not 0,CurrentHp:>0 } mob ||
@@ -320,22 +336,21 @@ internal sealed class DutyNavigation(Services s)
                 if (Moving()) return Wait("AutoDuty is approaching the selected target.");
                 if (id!=lastId || now-approachAt>30000) attempts=0;
                 if (++attempts>3) return Pause("Could not reach the selected enemy. Check the dungeon route.");
-                if (!s.Commands.ProcessCommand("/autoduty pause") || !StillOwned())
+                if (!s.Commands.ProcessCommand("/autoduty pause") || !StillOwned() || Traversing())
                     return Pause("AutoDuty did not accept a short pause for the approach.");
                 lastId=approachId=id;
                 approachAt=now;
                 anchor=mob.Position;
                 origin=here;
                 cancel=new();
-                query=s.Pi.GetIpcSubscriber<Vector3,Vector3,bool,CancellationToken,Task<List<Vector3>>>(
-                    "vnavmesh.Nav.PathfindCancelable").InvokeFunc(origin,anchor,false,cancel.Token);
+                query=s.Nav.Calculate(origin,anchor,false,cancel.Token);
                 _=query.ContinueWith(t=>{ _=t.Exception; },CancellationToken.None,
                     TaskContinuationOptions.OnlyOnFaulted,TaskScheduler.Default);
             }
             if (now-approachAt>6000) return Pause("The short dungeon approach timed out.");
             if (Vector3.DistanceSquared(anchor,mob.Position)>9) return Finish();
-            if (Nav<bool>("SimpleMove.PathfindInProgress") ||
-                Nav<bool>("Path.IsRunning") && !OwnPath(sent,Nav<List<Vector3>>("Path.ListWaypoints")))
+            if (Traversing() || s.Nav.Busy && !s.Nav.Owns ||
+                s.Nav.Owns && !OwnPath(sent,s.Nav.Waypoints.ToList()))
                 return Pause("Another route started during the dungeon approach.");
             if (sent!=null) return Moving()?Wait("Closing to casting range."):Finish();
             if (query is { IsCompleted:false }) return Wait("Checking the path into casting range.");
@@ -345,13 +360,13 @@ internal sealed class DutyNavigation(Services s)
                 protectedMob(x)).Select(x=>x.Position).ToArray();
             sent=ShortPath(here,anchor,mob.HitboxRadius,query.Result,teachers);
             if (sent==null) return Pause("No short path into range that avoids the spell teacher.");
-            s.Pi.GetIpcSubscriber<List<Vector3>,bool,object>("vnavmesh.Path.MoveTo").InvokeAction(sent.ToList(),false);
+            if (!s.Nav.Follow(sent,false)) return Pause("MTR could not start movement. "+s.Nav.Status);
             return Wait("Stepping into casting range.");
         }
         catch (Exception e)
         {
             s.Log.Warning(e,"Unable to verify a short approach on the AutoDuty route.");
-            return Pause("Check AutoDuty and vnavmesh before resuming.");
+            return Pause("Check MappingTheRealm and the AutoDuty traversal dependencies before resuming.");
         }
     }
 
@@ -360,6 +375,7 @@ internal sealed class DutyNavigation(Services s)
         try
         {
             HaltApproach();
+            releaseDeadline=0;
             lastId=0;
             attempts=0;
             if (!managed && !overrides) return true;

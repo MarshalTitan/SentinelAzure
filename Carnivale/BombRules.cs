@@ -209,6 +209,6 @@ internal static class BombRules
         return [];
     }
 
-    internal static bool OwnsPath(List<Vector3>? route,List<Vector3> live) =>
+    internal static bool OwnsPath(List<Vector3>? route,IReadOnlyList<Vector3> live) =>
         route!=null && live.Count>0 && live.Count<=route.Count && live.SequenceEqual(route.TakeLast(live.Count));
 }

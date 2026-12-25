@@ -9,10 +9,8 @@ internal sealed partial class Bombs
     private List<Vector3>? route;
     private long walkingAt;
 
-    private bool Navigator => s.Pi.InstalledPlugins.Any(p=>p.IsLoaded &&
-        p.InternalName.Equals("vnavmesh",StringComparison.OrdinalIgnoreCase));
-    private T Ask<T>(string name)=>s.Pi.GetIpcSubscriber<T>("vnavmesh."+name).InvokeFunc();
-    private List<Vector3> Waypoints()=>Ask<List<Vector3>>("Path.ListWaypoints");
+    private bool Navigator=>s.Nav.Compatible;
+    private IReadOnlyList<Vector3> Waypoints()=>s.Nav.Waypoints;
 
     private void StopWalking()
     {
@@ -20,10 +18,10 @@ internal sealed partial class Bombs
         route=null;
         walkingAt=0;
         if (current!=null && Navigator && OwnsPath(current,Waypoints()))
-            s.Pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop").InvokeAction();
+            s.Nav.Stop();
     }
 
-    // Routes stay entirely on the level arena floor. vnavmesh follows at
+    // Routes stay entirely on the level arena floor. MappingTheRealm follows at
     // most two checked segments, never a blind path through the Act 2 pillars.
     private HuntResult? Position(IPlayerCharacter player,Vector2 here,GasBomb[] bombs,
         ISet<int> equipped,ISet<int> ready,long now)
@@ -33,7 +31,7 @@ internal sealed partial class Bombs
         if (nav)
         {
             var live=Waypoints();
-            if (Ask<bool>("SimpleMove.PathfindInProgress") || live.Count>0 && !OwnsPath(route,live))
+            if (s.Nav.Busy && !s.Nav.Owns || live.Count>0 && !OwnsPath(route,live))
                 return Pause("Another controller is moving the character. Stop it before resuming.");
             if (route!=null)
             {
@@ -47,7 +45,7 @@ internal sealed partial class Bombs
                 return Action("Moving into casting position.");
             }
         }
-        else if (route!=null) return Pause("vnavmesh stopped during arena movement.");
+        else if (route!=null) return Pause("MappingTheRealm stopped during arena movement.");
 
         if (Vector2.Distance(here,Center)<.65f) centered=true;
         int range=equipped.Overlaps([1,31,63])?25:15;
@@ -59,7 +57,7 @@ internal sealed partial class Bombs
                 var movement=Walk(player.Position,Center,now,"Moving to the arena center.");
                 if (movement!=null) return movement;
             }
-            if (outOfRange && !urgent) return Action("Move to the arena center or enable vnavmesh.");
+            if (outOfRange && !urgent) return Action("Move to the arena center or enable MappingTheRealm.");
         }
         // A short step away from the cluster puts every bomb in front of the
         // caster for a wind line or a cone. Never step during a channel.
@@ -83,7 +81,7 @@ internal sealed partial class Bombs
         if (points.Count==0) return null;
         route=points;
         walkingAt=now;
-        s.Pi.GetIpcSubscriber<List<Vector3>,bool,object>("vnavmesh.Path.MoveTo").InvokeAction(points,false);
+        if (!s.Nav.Follow(points,false)) return Pause("MTR could not start movement. "+s.Nav.Status);
         return Action(status);
     }
 }

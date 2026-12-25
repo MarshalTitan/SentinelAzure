@@ -15,6 +15,7 @@ internal sealed partial class Feature
     private void StartArena(Challenge target,long now)
     {
         hunter.Stop();
+        if (!services.Nav.Reserve("Masked Carnivale")) { EndRun("Unable to reserve stage navigation.",false); return; }
         stageFocus=target.Stage;
         if (target.Hunt==null && services.Client.TerritoryType==StageIdentity.Territory && character.Queue is {} q)
             ArenaFlow.Adopt(q,target.Stage);
@@ -41,7 +42,7 @@ internal sealed partial class Feature
         sameStop=route.Where(s=>s.Pick.Stop==manualPlan.Pick.Stop).Select(s=>s.Spell.Number).ToArray();
         guideAt=now;
         guideDoneAt=0;
-        lease.Release();
+        YieldTravel();
         Record($"Manual step · {manualPlan.Pick.Source.Location}. Learn {SpellNames(sameStop)}. Azure rechecks your spellbook before continuing.");
     }
 

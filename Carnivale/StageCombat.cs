@@ -182,7 +182,7 @@ internal sealed unsafe partial class StageCombat(Services s) : IDisposable
             if (s.Targets.Target is {} t && enemies.Any(e=>e.Id==t.GameObjectId)) s.Targets.Target=null;
         }
         if (command.Kind==Play.Wait) return Running(command.Reason);
-        if (ExternalRoute()) return Pause("Another controller has an active vnavmesh route.");
+        if (ExternalRoute()) return Pause("Another controller has an active MappingTheRealm route.");
         if (command.Kind==Play.Face)
         {
             if (command.Point is not {} aim || !Face(am,player,aim)) return Pause("Missing or invalid gaze direction.");

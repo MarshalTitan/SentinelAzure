@@ -12,7 +12,7 @@ internal sealed partial class Hunter
     private long positionAt,settleUntil;
     private int moves;
 
-    private bool PathClear(Vector3 here,List<Vector3> path)
+    private bool PathClear(Vector3 here,IReadOnlyList<Vector3> path)
     {
         if (!HuntPosition.ShortPath(here,anchor,path)) return false;
         foreach (var npc in s.Objects.OfType<IBattleNpc>())
@@ -60,8 +60,8 @@ internal sealed partial class Hunter
         }
         if (endpoint.HasValue)
         {
-            if (!Loaded("vnavmesh")) return Pause("Navigation became unavailable.");
-            var path=Call<List<Vector3>>("vnavmesh.Path.ListWaypoints");
+            if (!s.Nav.Compatible) return Pause("Navigation became unavailable.");
+            var path=s.Nav.Waypoints;
             if (path.Count==0 || !HuntRules.Owns(endpoint,path) ||
                 !HuntPosition.Owned(positionRoute,path) || !PathClear(local.Position,path))
             {

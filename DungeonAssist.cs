@@ -92,7 +92,7 @@ internal sealed partial class Feature
         sameStop=route.Where(x=>x.Pick.Stop==plan.Pick.Stop).Select(x=>x.Spell.Number).ToArray();
         guideAt=now;
         guideDoneAt=equipSince=scanAt=0;
-        lease.Release();
+        YieldTravel();
         var site=plan.Pick.Source;
         string equip=!character.AutoEquip && !progress.Equipped.Contains(1) ? "Equip Water Cannon first. " : "";
         Record($"{equip}Enter {site.Location} solo, unrestricted with level sync off. Clear the route to {site.Enemy}. Azure assists within 22 yalms for #{plan.Spell.Number}.");
@@ -107,7 +107,7 @@ internal sealed partial class Feature
         if (progress.Learned.Contains(plan.Spell.Number))
         {
             StopDungeon();
-            lease.Release();
+            YieldTravel();
             status=$"{plan.Spell.Name} verified. Leave the dungeon to continue.";
             return false;
         }
@@ -118,7 +118,7 @@ internal sealed partial class Feature
             if (!dungeonEntered) return true;
             bool attempted=dungeon.Active;
             StopDungeon();
-            lease.Release();
+            YieldTravel();
             if (attempted)
             {
                 q.Reject(site.Id,"Left the encounter before the spell was verified.",DateTimeOffset.UtcNow.ToUnixTimeSeconds(),true);
@@ -131,14 +131,14 @@ internal sealed partial class Feature
             return true;
         }
         dungeonEntered=true;
-        if (!lease.TryAcquire())
+        if (!AcquireTravel())
         {
             if (dungeon.Active) EndRun("Another Sentinel activity took control. Check the encounter and resume.",false);
             else status="Waiting for other Sentinel activity to finish.";
             return true;
         }
         var result=dungeon.Tick(plan,progress,now);
-        if (!dungeon.Active) lease.Release();
+        if (!dungeon.Active) YieldTravel();
         if (result.State==Activity.Running) status=result.Message;
         else if (result.State==Activity.Attempt)
         {

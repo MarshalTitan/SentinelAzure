@@ -13,6 +13,11 @@ internal static class DungeonCombatTests
             if (!ok) throw new InvalidDataException("Dungeon combat · "+text);
             checks++;
         }
+        Check(DungeonEvasion.OnFloor(Vector3.Zero,new Vector3(.4f,0,.4f)),"within the local navigation probe");
+        Check(!DungeonEvasion.OnFloor(Vector3.Zero,new Vector3(.6f,0,.6f)),"reject diagonal outside probe sphere");
+        Check(!DungeonEvasion.OnFloor(Vector3.Zero,new Vector3(0,.66f,0)),"reject a different floor");
+        Check(!DungeonEvasion.OnFloor(Vector3.Zero,null) && !DungeonEvasion.OnFloor(Vector3.Zero,new Vector3(float.NaN)),
+            "missing or invalid MTR projection");
         Candidate idle=new(1,15,200,false,false,false,false);
         Candidate teacher=new(2,1,100,true,true,true,true);
         Candidate add=new(3,10,300,false,true,true,false);

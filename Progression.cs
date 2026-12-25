@@ -144,7 +144,7 @@ internal sealed partial class Feature
         { EndRun("This duty does not match an uncleared stage in this queue.",false); return true; }
         if (!StageRoute.Compatible(progress,character,stage))
         { EndRun($"Stage {stage} needs a different spell set. Leave the duty and resume for automatic setup.",false); return true; }
-        if (!lease.TryAcquire()) { EndRun("Another Sentinel activity is running. Resume when ready.",false); return true; }
+        if (!AcquireTravel()) { EndRun("Another Sentinel activity is running. Resume when ready.",false); return true; }
         StartArena(new(LoadoutMode.Carnivale,stage,(uint)stage),now);
         return true;
     }

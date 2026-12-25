@@ -35,7 +35,7 @@ internal static class HuntPosition
         return Vector3.DistanceSquared(obstacle,a+t*edge)>radius*radius;
     }
 
-    internal static bool ShortPath(Vector3 here,Vector3 goal,List<Vector3> path)
+    internal static bool ShortPath(Vector3 here,Vector3 goal,IReadOnlyList<Vector3> path)
     {
         if (path.Count is 0 or >48 || !(Vector3.Distance(path[^1],goal)<=1.5f)) return false;
         float length=0;
@@ -49,7 +49,7 @@ internal static class HuntPosition
         return length<=Math.Min(27,Vector3.Distance(here,goal)+4);
     }
 
-    internal static bool Owned(Vector3[]? sent,List<Vector3> remaining) =>
+    internal static bool Owned(Vector3[]? sent,IReadOnlyList<Vector3> remaining) =>
         sent==null || remaining.Count>0 && remaining.Count<=sent.Length &&
         remaining.SequenceEqual(sent.TakeLast(remaining.Count));
 

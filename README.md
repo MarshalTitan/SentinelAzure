@@ -1,5 +1,13 @@
 # Sentinel Azure
 
+## Navigation in 0.2.1.0
+
+Azure uses [MappingTheRealm](https://github.com/PunishXIV/MappingTheRealm) (MTR) 2.0+ for its own movement. In **Plugins**, copy the Puni.sh repository `https://love.puni.sh/ment.json`, add it to Dalamud and install MTR. Test connections and check mesh status before starting. Azure uses native IPC, with no compatibility bridge required.
+
+- Field and Celestium approaches use cancellable path queries, floor checks and live endpoint verification. Flight uses the local mesh and the character’s unlocks. Lifestream retains fare-capped teleports and the selected Aethernet connection.
+- Combat follows checked arena corners and short repositioning paths. Azure keeps teacher protection, casting safeguards and encounter-specific avoidance. Hub controls apply to the supervised workflow. Resuming rechecks conditions and the saved queue.
+- Keep **vnavmesh** enabled separately for [AutoDuty 0.0.0.409](https://github.com/erdelf/AutoDuty/blob/0.0.0.409/AutoDuty/IPC/IPCSubscriber.cs), which checks that plugin by name. Azure verifies AutoDuty is idle or has paused traversal before moving. [Questionable v16.1.0.0](https://github.com/PunishXIV/Questionable/blob/v16.1.0.0/Questionable/Questionable.json) uses MTR and TextAdvance. Earlier releases can require vnavmesh and Lifestream.
+
 ## Performance review · 0.2.0.0
 
 Use **Performance** or `/sazure review` for the latest 100 observed automated stage attempts. Personal bests compare time from first verified combat to last combat sample. Joining an existing stage does not count toward records. Movement, casting, intentional holds and idle are sampled, with long gaps excluded. Stage 11 uses a dedicated solver without tactical wait telemetry. Enemy casts are observed, not proof of a hit. Rejects count failed game action submissions. Rewind can supplement the review with observed actions and amounts when local recording is available. For optional Rewind readings, enable sharing of duty action rows and totals on its Recording page before combat. An unknown value means no reliable reading. Use **Report Issue** to preview a report locally.
@@ -10,7 +18,7 @@ Sentinel Azure is a standalone Blue Mage progression plugin for Dalamud API 15. 
 
 ## First run
 
-1. Open **Plugins** and test connections. Install **vnavmesh** for automatic movement in the field and arena. Add **Lifestream** for teleports and **Questionable** for supported job quests. The spellbook and guides work independently.
+1. Open **Plugins** and test connections. Install **MappingTheRealm 2.0+** for automatic movement in the field and arena. Add **Lifestream** for teleports and **Questionable** for supported job quests. The spellbook and guides work independently.
 2. Start outside duties and parties. Dismiss your companion, stop navigation and turn off auto-targeting and other combat rotations. Unload BossMod Reborn for field learning if exclusive control cannot be confirmed.
 3. Check **Dashboard**. Turn on Lifestream travel and approve the gil limit **per trip** if you want paid teleports. Both start off. To feed Goals and Reset, enable local progress sharing. **Settings** lets you change the limit and retry allowance. The defaults are 1,000 gil per approved trip, five attempts per source except repeating solo dungeons, and no group content. The Queue page controls goal priority and spell-set recovery.
 4. In **Spellbook**, search by spell, number, zone, enemy or ability. Open **Sources** for the recommended method, alternatives, requirements and estimated time. **Prefer** pins a source for this character. A pinned manual source takes precedence over an automatic route. Unpin it to restore normal ranking.

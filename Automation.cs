@@ -37,7 +37,7 @@ internal sealed partial class Feature
         var available=character.AutoEquip ? progress.Learned : progress.Equipped;
         if (progress.Level<8 && !available.Overlaps([31,35,20])) return false;
         if (!available.Contains(1) || checkPrepared && !FieldPreparation.Ready(source,progress.Level,available)) return false;
-        return Enabled("vnavmesh") || Local() && progress.MapPosition is {} here && source.X>0 &&
+        return services.Nav.Compatible || Local() && progress.MapPosition is {} here && source.X>0 &&
             System.Numerics.Vector2.Distance(here,new(source.X,source.Y))<.5f;
     }
     private void Record(string message)
@@ -75,10 +75,39 @@ internal sealed partial class Feature
         scheduleAt=0;
         restoreUntil=nextDecision=scanAt=readinessAt=equipSince=0;
         clock=Environment.TickCount64;
+        services.Nav.Reset();
+        navigationPaused=false;
         running=true;
         workflowInterrupted=false;
         signals?.Emit(character.Queue.Seconds>0 ? SignalKind.Resumed : SignalKind.Started);
         Record($"Started · {character.Queue.Mode}. Checking readiness.");
+    }
+    private bool navigationPaused;
+    private void NavigationControl(string command)
+    {
+        if (disposed) return;
+        if (running && command is "pause" or "stop" or "cancel" or "failed")
+        {
+            EndRun(command=="pause" && services.Nav.Error.Length==0 ? "Paused." :
+                "Navigation stopped. "+services.Nav.Status+" "+services.Nav.Error,false);
+            navigationPaused=command=="pause";
+        }
+        else if (navigationPaused && command is "resume" or "retry") Resume();
+    }
+    // Hold the same navigation reservation across a delegated teleport,
+    // quest or AutoDuty leg and its local approach. Guides yield both leases.
+    private bool AcquireTravel()
+    {
+        if (!lease.TryAcquire()) return false;
+        if (services.Nav.Reserve("Blue Mage")) return true;
+        lease.Release();
+        return false;
+    }
+    private void YieldTravel()
+    {
+        services.Nav.Stop();
+        services.Nav.Release();
+        lease.Release();
     }
     private void EndRun(string message,bool clear)
     {
@@ -105,7 +134,7 @@ internal sealed partial class Feature
         bridge?.Stop();
         active=null;
         manualSet=null;
-        lease.Release();
+        YieldTravel();
         restoreUntil=character.Backup.Pending ? Environment.TickCount64+45000 : 0;
         if (clear) character.Queue=null;
         Record(message);
@@ -223,11 +252,11 @@ internal sealed partial class Feature
             services.Condition.Any(InCombat,BoundByDuty,BoundByDuty56,BoundByDuty95))
         { EndRun("Resume after leaving combat or the duty and returning to safety.",false); return; }
         var wait=Readiness();
-        if (wait!=null || !lease.TryAcquire())
+        if (wait!=null || !AcquireTravel())
         {
-            lease.Release();
+            YieldTravel();
             if (readinessAt==0) readinessAt=now;
-            status=wait??"Waiting for "+SentinelCore.SentinelActivityLease.CurrentOwner;
+            status=wait??(services.Nav.Blocked ? services.Nav.Status : "Waiting for "+SentinelCore.SentinelActivityLease.CurrentOwner);
             bool waitingQueue=character.PrepareStages && character.AutomateStages &&
                 (q.Mode==RunMode.Stages || q.ContinueStages) ||
                 character.Preferences.RepeatDungeonsUntilLearned && character.Preferences.UseAutoDuty &&

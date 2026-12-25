@@ -71,7 +71,7 @@ internal sealed class Approach(Services services) : IDisposable
     private bool Loaded(string plugin)=>s.Pi.InstalledPlugins.Any(p=>p.IsLoaded &&
         p.InternalName.Equals(plugin,StringComparison.OrdinalIgnoreCase));
     private T Call<T>(string name)=>s.Pi.GetIpcSubscriber<T>(name).InvokeFunc();
-    private bool Mine()=>HuntRules.Owns(endpoint,Call<List<Vector3>>("vnavmesh.Path.ListWaypoints"));
+    private bool Mine()=>HuntRules.Owns(endpoint,s.Nav.Waypoints);
 
     // Never call Lifestream.Abort. Its global task queue has no ownership token.
     private void Halt()
@@ -82,8 +82,8 @@ internal sealed class Approach(Services services) : IDisposable
             cancel?.Cancel();
             cancel?.Dispose();
             cancel=null;
-            if (endpoint.HasValue && Loaded("vnavmesh") && Call<bool>("vnavmesh.Path.IsRunning") && Mine())
-                s.Pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop").InvokeAction();
+            if (endpoint.HasValue && s.Nav.Compatible && s.Nav.Owns && Mine())
+                s.Nav.Stop();
         }
         finally { endpoint=null; }
     }
@@ -107,7 +107,7 @@ internal sealed class Approach(Services services) : IDisposable
         catch (Exception ex)
         {
             s.Log.Warning(ex,"Azure stopped Celestium travel.");
-            result=Pause("Celestium route interrupted. Check Lifestream and vnavmesh.");
+            result=Pause("Celestium route interrupted. Check Lifestream and MappingTheRealm.");
         }
         if (result.State!=Activity.Running) Stop();
         return result;
@@ -136,10 +136,10 @@ internal sealed class Approach(Services services) : IDisposable
 
         bool life=Loaded("Lifestream");
         bool busy=life && Call<bool>("Lifestream.IsBusy");
-        bool nav=Loaded("vnavmesh");
+        bool nav=s.Nav.Compatible;
         // ArenaRun also checks combat, quest and duty controllers before this call.
-        if (nav && (Call<bool>("vnavmesh.SimpleMove.PathfindInProgress") ||
-                Call<bool>("vnavmesh.Path.IsRunning") && !Mine()))
+        if (nav && (s.Nav.Busy && !s.Nav.Owns ||
+                s.Nav.Owns && !Mine()))
             return Pause("Another controller is moving the character. Pause it and resume.");
         if (busy && leg is not (Leg.Teleport or Leg.Shard)) return Pause("Another Lifestream trip is active.");
         if (leg==Leg.Teleport && (zone!=Nald || busy))
@@ -170,7 +170,7 @@ internal sealed class Approach(Services services) : IDisposable
             if (leg!=Leg.Final)
             {
                 Halt();
-                // Let vnavmesh retire the Nald mesh before asking for a floor
+                // Let MappingTheRealm retire the Nald mesh before asking for a floor
                 // in Thal. A player already beside the NPC needs no path.
                 walkAt=origin==Thal ? 0 : now+1200;
                 leg=Leg.Final;
@@ -192,9 +192,9 @@ internal sealed class Approach(Services services) : IDisposable
                 return now-nearAt>10000 ? Pause("No targetable Celestium attendant. Verify The Real Folk Blues.") :
                     Wait("Waiting for the Celestium attendant to appear.");
             }
-            return nav ? Walk(here,npc?.Position??Attendant,now) : Pause("Enable vnavmesh or approach the Celestium attendant in the Steps of Thal.");
+            return nav ? Walk(here,npc?.Position??Attendant,now) : Pause("Enable MappingTheRealm or approach the Celestium attendant in the Steps of Thal.");
         }
-        if (!nav) return Pause("Enable vnavmesh to walk to the Celestium.");
+        if (!nav) return Pause("Enable MappingTheRealm to walk to the Celestium.");
         if (zone!=Nald)
         {
             if (!allowTeleport || !life) return Pause("Enable Lifestream teleports or travel to Ul'dah manually.");
@@ -264,11 +264,11 @@ internal sealed class Approach(Services services) : IDisposable
         }
         if (now<walkAt) return Wait("Approaching "+label+".");
         walkAt=now+200;
-        if (!Call<bool>("vnavmesh.Nav.IsReady"))
+        if (!s.Nav.IsReady)
             return now-legAt>45000 ? Pause("The Ul'dah navigation mesh did not load.") : Wait("Loading the Ul'dah navigation mesh.");
         if (endpoint.HasValue)
         {
-            if (Call<bool>("vnavmesh.Path.IsRunning"))
+            if (s.Nav.Owns)
             {
                 if (Vector3.DistanceSquared(here,previous)>1) { previous=here; lastMove=now; }
                 return now-lastMove>12000 ? Pause("Walking stalled. Check the route to "+label+".") : Wait("Walking to "+label+".");
@@ -288,20 +288,18 @@ internal sealed class Approach(Services services) : IDisposable
             endpoint=path.Result[^1];
             previous=here;
             lastMove=now;
-            s.Pi.GetIpcSubscriber<List<Vector3>,bool,object>("vnavmesh.Path.MoveTo").InvokeAction(path.Result,false);
+            if (!s.Nav.Follow(path.Result,false)) return Pause("MTR could not start movement. "+s.Nav.Status);
             walkAt=now+450;
             return Wait("Walking to "+label+".");
         }
-        var point=s.Pi.GetIpcSubscriber<Vector3,bool,float,Vector3?>("vnavmesh.Query.Mesh.PointOnFloor")
-            .InvokeFunc(goal with {Y=goal.Y+3},false,4f);
+        var point=s.Nav.Floor(goal with {Y=goal.Y+3},false,4f);
         if (point is not {} ground || !(Vector3.DistanceSquared(goal,ground)<=25) || Hunter.Horizontal(goal,ground)>2)
             return Unreachable();
         floor=ground;
         from=here;
         queryAt=now;
         cancel=new CancellationTokenSource();
-        query=s.Pi.GetIpcSubscriber<Vector3,Vector3,bool,CancellationToken,Task<List<Vector3>>>("vnavmesh.Nav.PathfindCancelable")
-            .InvokeFunc(here,floor,false,cancel.Token);
+        query=s.Nav.Calculate(here,floor,false,cancel.Token);
         _=query.ContinueWith(t=>{ _=t.Exception; },CancellationToken.None,TaskContinuationOptions.OnlyOnFaulted,TaskScheduler.Default);
         return Wait("Calculating the route to "+label+".");
     }

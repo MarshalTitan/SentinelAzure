@@ -118,6 +118,8 @@ internal sealed unsafe class QuestBridge(Services services)
                 return new(Activity.Unavailable,"Quest data unavailable.");
             if (services.Unlock.IsQuestCompleted(row)) return new(Activity.Learned,"Quest already complete.");
             if (!Available) return new(Activity.Unavailable,"Load a compatible Questionable build for quest automation.");
+            if (services.Nav.Busy || services.Nav.Blocked || !services.Nav.Reserve("Questionable quest"))
+                return new(Activity.Blocked,"Another route is active. Check navigation before starting a quest.");
             if (Read<bool>("IsRunning")) return new(Activity.Blocked,"Questionable is already running.");
             string target = shortId.ToString(CultureInfo.InvariantCulture);
             bool accepted=Request("IsQuestAccepted",target);

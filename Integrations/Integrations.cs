@@ -12,11 +12,11 @@ internal sealed class Integrations(Services services)
 
     private static readonly Entry[] Providers =
     [
-        new("vnavmesh", "vnavmesh", "awgil/ffxiv_navmesh", "Required for automated pathfinding.",
-            "vnavmesh.Nav.IsReady", "Mesh ready", "Waiting for mesh", true),
+        new("MappingTheRealm","MappingTheRealm","PunishXIV/MappingTheRealm","Puni.sh · MTR 2.0+ for Azure movement.",Required:true),
+        new("vnavmesh","vnavmesh","awgil/ffxiv_navmesh","AutoDuty traversal only. Keep this dependency for AutoDuty."),
         new("Lifestream", "Lifestream", "NightmareXIV/Lifestream", "Cross-zone teleportation.",
             "Lifestream.IsBusy", "Traveling", "Idle"),
-        new("Questionable", "Questionable", "PunishXIV/Questionable", "Single job quest handoff.",
+        new("Questionable", "Questionable", "PunishXIV/Questionable", "Single quest. Questionable 16.1 uses MTR and TextAdvance. Check older builds separately.",
             "Questionable.IsRunning", "Quest in progress", "Idle"),
         new("RotationSolver", "Rotation Solver Reborn", "FFXIV-CombatReborn/RotationSolverReborn",
             "BLU rotation. Disable automation during spell learning.",
@@ -61,12 +61,12 @@ internal sealed class Integrations(Services services)
             var matches = plugins.Where(p => p.InternalName.Equals(entry.Id, StringComparison.OrdinalIgnoreCase) ||
                 entry.Id=="RotationSolver" && p.InternalName=="RotationSolverReborn").ToArray();
             var plugin = matches.OrderByDescending(p=>p.IsLoaded).FirstOrDefault();
-            var state = plugin == null ? "Missing" :
+            var state = entry.Id=="MappingTheRealm" ? services.Nav.Status : plugin == null ? "Missing" :
                 plugin.IsOutdated ? "API outdated" : !plugin.IsLoaded ? "Disabled" :
                 matches.Count(p=>p.IsLoaded)>1 || both && entry.Id is "BossMod" or "BossModReborn"
                     ? "Conflicting providers" : Probe(entry);
             return new PluginStatus(entry.Name, plugin?.Version.ToString() ?? "—", plugin != null,
-                plugin?.IsLoaded == true, state, entry.Purpose, "https://github.com/"+entry.Repository, entry.Required);
+                plugin?.IsLoaded == true, state, entry.Purpose, entry.Id=="MappingTheRealm" ? SentinelCore.Navigation.MtrNavigation.Repository : "https://github.com/"+entry.Repository, entry.Required);
         }).ToArray();
     }
 

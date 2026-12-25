@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.2.0.1</Version>
+    <Version>0.2.1.0</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Azure</Name>
     <Punchline>Plan Blue Mage progression, learn field spells and prepare for the Carnivale.</Punchline>
-    <Description>Use /sazure to level Blue Mage, hunt spells and queue uncleared Masked Carnivale stages. Azure retries defeats, prepares spell sets and coordinates casting with movement. Use vnavmesh for movement. AutoDuty and standard BossMod support selected solo dungeon routes with repeat learning attempts. Keep rotations and AI off. Use /sazure review to compare stage attempts and inspect spell dependencies. Hub can supervise, pause or stop the queue. Keep runs supervised.</Description>
+    <Description>Use /sazure for Blue Mage progression, field spells and the Masked Carnivale. MappingTheRealm 2.0+ handles movement and checked combat paths. Lifestream handles approved teleports. Optional AutoDuty traversal still needs vnavmesh and standard BossMod. Disable other rotations and AI, supervise runs and use /sazure review for stage performance.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelAzure</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelAzure/main/assets/icon.png</IconUrl>
     <Tags>sentinel;utility;blu;blue mage</Tags>
@@ -21,7 +21,7 @@
     <EmbeddedResource Include="Data/Spells.json" LogicalName="SentinelAzure.Spells.json" />
     <InternalsVisibleTo Include="Tests" />
     <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.9.2]" />
-    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.9.2]" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.10.0]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.10.0]" />
   </ItemGroup>
 </Project>

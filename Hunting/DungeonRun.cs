@@ -195,7 +195,7 @@ internal sealed unsafe class DungeonRun(Services s,Hunter hunter,DutyNavigation 
             return Pause("Disable auto-attack to protect the spell teacher.");
         if (phase==Phase.Arrive)
         {
-            if (now-since>150000) return Pause("Dungeon start timed out. Check AutoDuty and vnavmesh.");
+            if (now-since>150000) return Pause("Dungeon start timed out. Check MTR and AutoDuty’s vnavmesh dependency.");
             if (!s.Duty.IsDutyStarted || s.Condition.Any(WatchingCutscene,WatchingCutscene78,OccupiedInCutSceneEvent) ||
                 !nav.Mesh()) return Wait("Waiting for the duty start and navigation mesh.");
             if (player.StatusList.Any(x=>x.StatusId is 1720 or 1724 or 3631))

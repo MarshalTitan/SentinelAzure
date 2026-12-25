@@ -20,7 +20,7 @@ internal static class HuntRules
         target != 0 && actor == target && Later(sequence,previous) &&
         (actionId != 0 && matches(actionId) || alternate != 0 && matches(alternate));
 
-    internal static bool Owns(Vector3? endpoint, List<Vector3>? path) =>
+    internal static bool Owns(Vector3? endpoint, IReadOnlyList<Vector3>? path) =>
         endpoint is { } end && path is {Count:>0} && path[^1] == end;
 
     internal static bool ValidRoute(Vector3 from, Vector3 to, List<Vector3>? route)

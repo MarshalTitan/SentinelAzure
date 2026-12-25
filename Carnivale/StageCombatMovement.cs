@@ -8,12 +8,10 @@ internal sealed unsafe partial class StageCombat
     private List<Vector3>? route;
     private long movedAt;
     private Vector3 lastPosition;
-    private bool Nav=>s.Pi.InstalledPlugins.Any(p=>p.IsLoaded &&
-        p.InternalName.Equals("vnavmesh",StringComparison.OrdinalIgnoreCase));
-    private T NavRead<T>(string name)=>s.Pi.GetIpcSubscriber<T>("vnavmesh."+name).InvokeFunc();
-    private List<Vector3> Remaining()=>NavRead<List<Vector3>>("Path.ListWaypoints");
-    private bool ExternalRoute()=>Nav && (NavRead<bool>("SimpleMove.PathfindInProgress") ||
-        NavRead<bool>("Path.IsRunning") && !Owns(route,Remaining()));
+    private bool Nav=>s.Nav.Compatible;
+    private IReadOnlyList<Vector3> Remaining()=>s.Nav.Waypoints;
+    private bool ExternalRoute()=>Nav && (s.Nav.Busy && !s.Nav.Owns ||
+        s.Nav.Owns && !Owns(route,Remaining()));
 
     private void Halt()
     {
@@ -21,7 +19,7 @@ internal sealed unsafe partial class StageCombat
         route=null;
         movedAt=0;
         if (previous!=null && Nav && Owns(previous,Remaining()))
-            s.Pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop").InvokeAction();
+            s.Nav.Stop();
     }
 
     private HuntResult Walk(Vector3 here,Vector2 point,string why,long now)
@@ -35,9 +33,13 @@ internal sealed unsafe partial class StageCombat
             Halt();
             return Running(why);
         }
-        if (!Nav) return Pause("Stage positioning needs vnavmesh. "+why);
-        if (route!=null && Vector3.DistanceSquared(goal,route[^1])>.64f) Halt();
-        if (route!=null && NavRead<bool>("Path.IsRunning"))
+        if (!Nav) return Pause("Stage positioning needs MappingTheRealm. "+why);
+        if (route!=null && Vector3.DistanceSquared(goal,route[^1])>.64f)
+        {
+            Halt();
+            return Running("Rechecking arena position.");
+        }
+        if (route!=null && s.Nav.Owns)
         {
             if (Vector3.DistanceSquared(lastPosition,here)>.16f) { lastPosition=here; movedAt=now; }
             if (now-movedAt>3800) return Pause("Arena movement stalled. Check obstacles and navigation.");
@@ -49,14 +51,14 @@ internal sealed unsafe partial class StageCombat
         route=path;
         lastPosition=here;
         movedAt=now;
-        s.Pi.GetIpcSubscriber<List<Vector3>,bool,object>("vnavmesh.Path.MoveTo").InvokeAction(path,false);
+        if (!s.Nav.Follow(path,false)) return Pause("MTR could not start movement. "+s.Nav.Status);
         return Running(why);
     }
 }
 
 // The same map has different temporary walls depending on the act. Test
 // visibility on the level floor using the encounter's actual layout, then
-// provide vnavmesh with a short list of corners around any obstruction.
+// provide MappingTheRealm with a short list of corners around any obstruction.
 internal static class StageFloor
 {
     private enum Walls { Open, Diamond, Pillars, Corners }
