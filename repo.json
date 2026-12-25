@@ -4,7 +4,7 @@
     "Name": "Sentinel Azure",
     "InternalName": "SentinelAzure",
     "AssemblyVersion": "0.2.1.0",
-    "Description": "Use /sazure to level Blue Mage, hunt spells and queue uncleared Masked Carnivale stages. Azure retries defeats, prepares spell sets and coordinates casting with movement. Use vnavmesh for movement. AutoDuty and standard BossMod support selected solo dungeon routes with repeat learning attempts. Keep rotations and AI off. Supervise runs.",
+    "Description": "Use /sazure for Blue Mage progression, field spells and the Masked Carnivale. MappingTheRealm 2.0+ handles movement and checked combat paths. Lifestream handles approved teleports. Optional AutoDuty traversal still needs vnavmesh and standard BossMod. Disable other rotations and AI, supervise runs and use /sazure review for stage performance.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelAzure",
     "Tags": [
