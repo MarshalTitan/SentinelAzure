@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using SentinelCore.UI;
+using SentinelCore.Navigation;
 using static SentinelCore.UI.Obsidian;
 
 namespace SentinelAzure;
@@ -153,26 +154,57 @@ internal sealed partial class Feature
         End(c,y);
     }
 
+    internal MtrDependency NavigationInstall { get; set; }
+
+    private float NavigationCard(ObsidianCanvas c,float y)
+    {
+        // Connection probes can pause with the queue. Installation actions must still update.
+        if(services!=null) NavigationInstall=MtrDependency.Inspect(services.Pi);
+        var state=NavigationInstall;
+        var mtr=services?.Nav;
+        bool live=state.Current && mtr is { Enabled:true } && mtr.Version==state.Version?.ToString();
+        string status=live ? mtr!.Status : state.Status;
+        if(state.Version!=null) status+=" · "+state.Version;
+        string? action=state.ActionLabel;
+        const string name="MappingTheRealm";
+        float w=action==null?0:Math.Min(c.Width-24,c.Measure(action,15)+26);
+        bool stacked=action!=null && c.Measure(name,16,true)+w+40>c.Width;
+        float h=stacked?122:89;
+        c.Fill(0,y,c.Width,h,Panel,9);
+        c.Text(name,12,y+19,16,c.Width-24-(stacked?0:w),Ink,true);
+        if(action!=null && c.Button(state.ShowRepository?"mtr-copy":"mtr-settings",action,stacked?12:c.Width-w-12,y+(stacked?85:6),
+            w,27,ObsidianIcon.None,Mint,action))
+        {
+            if(state.ShowRepository) MtrDependency.CopyRepository(services?.Pi);
+            else MtrDependency.OpenSettings(services?.Pi);
+        }
+        c.Text(status,12,y+45,14,c.Width-24,state.Current?Mint:Silver);
+        c.Text("Movement in the field and arena.",12,y+69,14,c.Width-24,Silver);
+        y=Note(c,y+h+8,state.Guidance,Gold);
+        if(live && mtr!=null)
+        {
+            y=Note(c,y,$"IPC {mtr.ApiVersion} · mesh {mtr.Progress:P0}");
+            y=Note(c,y,mtr.Error,Gold);
+        }
+        return y;
+    }
+
     private void PluginsPage(ObsidianCanvas c)
     {
         float y=Header(c,"Plugins","Connection tests read the installed version, loaded state and available IPC channels.");
         if (c.Button("probe","Test connections",0,y,205,32,ObsidianIcon.Pulse)) { probesAt=0; services?.Nav.Refresh(); }
         y+=41;
-        y=Note(c,y,"Azure controls combat. Turn off other rotations, AI and automatic targeting. Use MappingTheRealm 2.0+ for movement and Lifestream for teleports. Questionable is optional for quests.");
-        if (services!=null)
-        {
-            var mtr=services.Nav;
-            y=Note(c,y,$"MTR {mtr.Version} · IPC {mtr.ApiVersion} · {mtr.Status} · mesh {mtr.Progress:P0}");
-            if (!string.IsNullOrWhiteSpace(mtr.Error)) y=Note(c,y,mtr.Error,Gold);
-        }
+        y=Note(c,y,"Azure controls combat. Turn off other rotations, AI and automatic targeting. Use Lifestream for teleports. Questionable is optional for quests.");
         if (navigation!=null) y=Note(c,y,navigation.Status);
         if (running && manualPlan==null) y=Note(c,y,"Provider tests refresh when the queue is paused.",Gold);
+        y=NavigationCard(c,y);
         foreach (var item in providers)
         {
+            if (item.Name=="MappingTheRealm") continue;
             float h=91;
             c.Fill(0,y,c.Width,h,Panel,9);
             c.Text(item.Name,12,y+19,16,c.Width-168,Ink,true);
-            if (c.Button("repo"+item.Name,item.Name=="MappingTheRealm" ? "Copy repo" : "Copy link",c.Width-132,y+6,122,27,ObsidianIcon.Right,Mint,item.Url))
+            if (c.Button("repo"+item.Name,"Copy link",c.Width-132,y+6,122,27,ObsidianIcon.Right,Mint,item.Url))
                 ImGui.SetClipboardText(item.Url);
             string state=item.Enabled?"Enabled":item.Installed?"Disabled":"Missing";
             c.Text($"{state} · {item.Version} · {item.Ipc}",12,y+45,14,c.Width-24,item.Enabled?Mint:Silver);

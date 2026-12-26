@@ -12,7 +12,7 @@ internal sealed class Integrations(Services services)
 
     private static readonly Entry[] Providers =
     [
-        new("MappingTheRealm","MappingTheRealm","PunishXIV/MappingTheRealm","Puni.sh · MTR 2.0+ for Azure movement.",Required:true),
+        new("MappingTheRealm","MappingTheRealm","PunishXIV/MappingTheRealm","Movement in the field and arena.",Required:true),
         new("vnavmesh","vnavmesh","awgil/ffxiv_navmesh","AutoDuty traversal only. Keep this dependency for AutoDuty."),
         new("Lifestream", "Lifestream", "NightmareXIV/Lifestream", "Cross-zone teleportation.",
             "Lifestream.IsBusy", "Traveling", "Idle"),
@@ -66,7 +66,7 @@ internal sealed class Integrations(Services services)
                 matches.Count(p=>p.IsLoaded)>1 || both && entry.Id is "BossMod" or "BossModReborn"
                     ? "Conflicting providers" : Probe(entry);
             return new PluginStatus(entry.Name, plugin?.Version.ToString() ?? "—", plugin != null,
-                plugin?.IsLoaded == true, state, entry.Purpose, entry.Id=="MappingTheRealm" ? SentinelCore.Navigation.MtrNavigation.Repository : "https://github.com/"+entry.Repository, entry.Required);
+                plugin?.IsLoaded == true, state, entry.Purpose, entry.Id=="MappingTheRealm" ? "" : "https://github.com/"+entry.Repository, entry.Required);
         }).ToArray();
     }
 

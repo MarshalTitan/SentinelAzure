@@ -92,10 +92,11 @@ def publish(info):
         raise ValueError("Distribution is restricted to the owning repository")
     path = Path(os.environ["RUNNER_TEMP"]) / (name + ".zip")
     path.write_bytes(installer.read_bytes())
+    notes = Path("docs/releases") / (version + ".md")
     # No edit or clobber path. A version collision fails closed.
     subprocess.run(["gh", "release", "create", tag, str(path), "--repo", repo,
                     "--target", os.environ["GITHUB_SHA"], "--title", info["Name"] + " " + version,
-                    "--notes", info["Description"]], check=True)
+                    "--notes", notes.read_text(encoding="utf-8") if notes.is_file() else info["Description"]], check=True)
     url = f"https://github.com/{repo}/releases/download/{tag}/{name}.zip"
     if fetch(url) != installer.read_bytes():
         raise ValueError("Public asset changed")

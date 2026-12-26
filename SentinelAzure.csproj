@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.2.1.0</Version>
+    <Version>0.2.1.1</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Azure</Name>
     <Punchline>Plan Blue Mage progression, learn field spells and prepare for the Carnivale.</Punchline>
@@ -21,7 +21,7 @@
     <EmbeddedResource Include="Data/Spells.json" LogicalName="SentinelAzure.Spells.json" />
     <InternalsVisibleTo Include="Tests" />
     <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.10.0]" />
-    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.10.0]" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.10.0.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.10.0.1]" />
   </ItemGroup>
 </Project>

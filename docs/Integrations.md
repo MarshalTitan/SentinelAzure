@@ -1,6 +1,6 @@
 # Sentinel Azure integration guide
 
-**Supervise progression and combat.** In 0.2.1.0 Azure selects sources, prepares spell sets, hunts in the field and attempts ordinary clears of all 32 Masked Carnivale stages. Install MappingTheRealm 2.0+ for walking and arena positioning, Lifestream for automatic teleports and Questionable for supported job quest steps. Stop other movement and combat controllers before a run. No external rotation is required. See the [setup steps](../README.md#first-run) and [live checks](../TEST_MATRIX.md).
+**Supervise progression and combat.** In 0.2.1.1 Azure selects sources, prepares spell sets, hunts in the field and attempts ordinary clears of all 32 Masked Carnivale stages. Install MappingTheRealm 2.0+ for walking and arena positioning, Lifestream for automatic teleports and Questionable for supported job quest steps. Stop other movement and combat controllers before a run. No external rotation is required. See the [setup steps](../README.md#first-run) and [live checks](../TEST_MATRIX.md).
 
 ## Connection checks
 

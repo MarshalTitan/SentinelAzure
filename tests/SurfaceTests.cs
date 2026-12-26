@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using SentinelCore.UI;
+using SentinelCore.Navigation;
 
 namespace SentinelAzure;
 
@@ -51,6 +52,50 @@ internal static class SurfaceTests
                             count++;
                         }
                     }
+
+            // Change inventory without reopening Plugins. The queue's provider list is
+            // deliberately empty: it is never authoritative for an installation action.
+            const string copy="Copy Puni.sh repository", open="Open Settings";
+            var absent=MtrDependency.Evaluate(true,false,false,null);
+            (MtrDependency Install,string? Action,string Advice)[] transitions=
+            [
+                (absent,copy,"Install"),
+                (MtrDependency.Evaluate(true,true,false,new Version(2,0)),open,"Enable"),
+                (MtrDependency.Evaluate(true,true,true,new Version(1,0)),open,"Update"),
+                (MtrDependency.Evaluate(true,true,true,new Version(2,0)),open,""),
+                (MtrDependency.Evaluate(true,true,true,null),open,""),
+                (default,null,""),
+                (absent,copy,"Install")
+            ];
+            int cards=0;
+            io.DisplaySize=new Vector2(1920,1080);
+            io.FontGlobalScale=1f;
+            foreach(var theme in ThemeSpec.BuiltIns)
+            foreach(var width in new[]{720,1506})
+            {
+                using var active=Appearance.Preview(theme);
+                var prefs=new Settings { Page=11,Theme=Appearance.Resolve(2),Width=width,Height=780 };
+                using var view=new Feature(prefs,null,Program.Sample());
+                using var plugins=new SentinelPanel(prefs,"Sentinel Azure",view.Pages,()=>{},view.Draw) { Open=true };
+                foreach(var (install,action,advice) in transitions)
+                {
+                    view.NavigationInstall=install;
+                    for(int pass=0;pass<3;pass++)
+                    {
+                        ImGui.NewFrame();
+                        var before=(ctx.StyleVarStack.Size,ctx.ColorStack.Size,ctx.FontStack.Size,ctx.CurrentWindowStack.Size);
+                        plugins.Draw();
+                        if(before!=(ctx.StyleVarStack.Size,ctx.ColorStack.Size,ctx.FontStack.Size,ctx.CurrentWindowStack.Size))
+                            throw new Exception("Unbalanced MTR card");
+                        ImGui.Render();
+                    }
+                    if(prefs.Page!=11 || ImGui.GetDrawData().TotalVtxCount<10 || view.NavigationInstall.ActionLabel!=action ||
+                        (advice.Length==0 ? install.Guidance.Length!=0 : !install.Guidance.Contains(advice)))
+                        throw new Exception($"MTR transition {theme.Name} {width} {install.Status}");
+                    cards++;
+                }
+            }
+            Console.WriteLine($"PASS {cards} MappingTheRealm Plugins transitions in {ThemeSpec.BuiltIns.Count} themes.");
 
             // Exercise each first-uncleared detail card with the complete grid in view.
             // Vary spell availability to render both ready and deferred routes.

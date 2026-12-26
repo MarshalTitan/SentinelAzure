@@ -1,8 +1,8 @@
 # Sentinel Azure
 
-## Navigation in 0.2.1.0
+## Navigation in 0.2.1.1
 
-Azure uses [MappingTheRealm](https://github.com/PunishXIV/MappingTheRealm) (MTR) 2.0+ for its own movement. In **Plugins**, copy the Puni.sh repository `https://love.puni.sh/ment.json`, add it to Dalamud and install MTR. Test connections and check mesh status before starting. Azure uses native IPC, with no compatibility bridge required.
+Azure uses [MappingTheRealm](https://github.com/PunishXIV/MappingTheRealm) (MTR) 2.0+ for its own movement. If MTR is missing, open **Plugins**, choose **Copy Puni.sh repository**, add `https://love.puni.sh/ment.json` to Dalamud and install MTR. Installed copies show **Open Settings** instead. Follow any enable or update guidance in Dalamud. Test connections and check mesh status before starting. Azure uses native IPC, with no compatibility bridge required.
 
 - Field and Celestium approaches use cancellable path queries, floor checks and live endpoint verification. Flight uses the local mesh and the character’s unlocks. Lifestream retains fare-capped teleports and the selected Aethernet connection.
 - Combat follows checked arena corners and short repositioning paths. Azure keeps teacher protection, casting safeguards and encounter-specific avoidance. Hub controls apply to the supervised workflow. Resuming rechecks conditions and the saved queue.
