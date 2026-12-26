@@ -3,7 +3,7 @@
     "Author": "MTitan",
     "Name": "Sentinel Azure",
     "InternalName": "SentinelAzure",
-    "AssemblyVersion": "0.2.1.0",
+    "AssemblyVersion": "0.2.1.1",
     "Description": "Use /sazure for Blue Mage progression, field spells and the Masked Carnivale. MappingTheRealm 2.0+ handles movement and checked combat paths. Lifestream handles approved teleports. Optional AutoDuty traversal still needs vnavmesh and standard BossMod. Disable other rotations and AI, supervise runs and use /sazure review for stage performance.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelAzure",
@@ -21,12 +21,12 @@
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelAzure/main/assets/icon.png",
     "Punchline": "Plan Blue Mage progression, learn field spells and prepare for the Carnivale.",
     "AcceptsFeedback": true,
-    "TestingAssemblyVersion": "0.2.1.0",
+    "TestingAssemblyVersion": "0.2.1.1",
     "TestingDalamudApiLevel": 15,
     "SupportsProfiles": true,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.2.1.0/SentinelAzure.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.2.1.0/SentinelAzure.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.2.1.0/SentinelAzure.zip",
-    "LastUpdate": 1798241744
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.2.1.1/SentinelAzure.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.2.1.1/SentinelAzure.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelAzure/releases/download/v0.2.1.1/SentinelAzure.zip",
+    "LastUpdate": 1798250954
   }
 ]
