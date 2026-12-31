@@ -102,6 +102,17 @@ internal static class TeacherEncounterTests
         Check(!fight.Defeated,"wrong completion event");
         fight.Completion(siren,17,160);
         Check(fight.Defeated,"matching final boss cutscene");
+        Check(TeacherWatch.ReadyToFinish(true,null,0) && TeacherWatch.ReadyToFinish(true,true,-1) &&
+            !TeacherWatch.ReadyToFinish(true,false,0) && !TeacherWatch.ReadyToFinish(false,true,0) &&
+            !TeacherWatch.ReadyToFinish(true,null,500),"wait for every requested effect and delayed impact");
+        Check(TeacherWatch.ChipVangob(5500,10000,true,false,true) &&
+            !TeacherWatch.ChipVangob(4500,10000,true,false,true) &&
+            !TeacherWatch.ChipVangob(1000,1200,true,false,true) &&
+            !TeacherWatch.ChipVangob(5500,10000,true,true,true) &&
+            !TeacherWatch.ChipVangob(5500,10000,true,false,false),"safe bounded HP reduction");
+        var ifrit=new TeacherWatch(id,45){Engaged=true};
+        Check(ifrit.Priority(2,1186,0xD0,false,false,true)==0 &&
+            ifrit.Priority(2,1186,0xD1,false,false,true)<0,"infernal nail only");
         var bubble=new TeacherWatch(id,43){Engaged=true};
         Check(bubble.Priority(2,1383,0x428,false,false,true)==0,"break Queer Bubble");
         var mistress=new TeacherWatch(id,28){Engaged=true};
@@ -115,6 +126,13 @@ internal static class TeacherEncounterTests
         Check(TeacherWatch.Shot(slots,900,false)==17 &&
             TeacherWatch.Shot(new HashSet<int>{1,2,33,97},900,false)==1,"Blood Drain and no-cleave fallback");
         Vector3 here=new(0,0,23),teacher=Vector3.Zero;
+        var remote=new Vector3(0,0,67);
+        Check(TeacherApproach.Prefix(here,remote,[remote]) is {Count:1} limited &&
+            Math.Abs(Vector3.Distance(here,limited[0])-15)<.01f,"bounded MTR opening approach");
+        Check(TeacherApproach.Prefix(here,remote,[teacher])==null &&
+            TeacherApproach.Prefix(here,remote,[new Vector3(0,8,30),remote])==null &&
+            TeacherApproach.Prefix(here,remote,[new Vector3(float.NaN),remote])==null,
+            "no partial, unsafe or invalid path");
         var melee=TeacherApproach.Goal(here,teacher,3,2,true,1);
         Check(melee is {} near && near.Z is >3 and <5 && near.X==0,"melee approach outside the hitbox");
         var range=TeacherApproach.Goal(here,teacher,3,12,true,1);

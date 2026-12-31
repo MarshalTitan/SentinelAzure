@@ -277,12 +277,13 @@ internal sealed partial class Feature
         if (!learned)
         {
             y=Note(c,y,rank.Reason,rank.Available ? Silver : Gold);
-            if (s.Kind=="Dungeon" && DungeonTeachers.Find(s) is {} teacher)
-                y=Note(c,y,(DungeonReason(s)??"Solo AutoDuty route with Azure combat.")+" "+teacher.Setup);
+            if (s.Kind is "Dungeon" or "Trial" or "Raid" && DungeonTeachers.Find(s) is {} teacher)
+                y=Note(c,y,(DungeonReason(s)??(DungeonTeachers.Arena(s)?"Direct solo MTR approach with Azure combat.":"Solo AutoDuty route with Azure combat."))+" "+teacher.Setup);
             int used=character.Queue?.Attempts.GetValueOrDefault(s.Id)??0;
             string eta=rank.Available ? $"   ·   est. {rank.Minutes:0.#} min" : "";
             string mode=rank.Automated ? "Azure automation" : rank.Available ? "Manual steps" : "Unavailable";
-            string attempts=rank.Automated && s.Kind=="Dungeon" && character.Preferences.RepeatDungeonsUntilLearned
+            string attempts=rank.Automated && character.Preferences.RepeatUntilLearned && (s.World || s.Kind=="Carnivale" ||
+                character.Preferences.RepeatDungeonsUntilLearned && s.Kind is "Dungeon" or "Trial" or "Raid")
                 ? $"{used} attempts · repeat until learned" : $"{used}/{character.Preferences.MaxAttempts} attempts";
             y=Note(c,y,$"{mode}{eta}   ·   {attempts}");
             if (character.Queue?.Problems.TryGetValue(s.Id,out var problem)==true) y=Note(c,y,problem,Gold);

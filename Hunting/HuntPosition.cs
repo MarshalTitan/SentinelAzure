@@ -16,7 +16,7 @@ internal static class HuntPosition
             return engaged && !HuntRules.SelfSacrifice(number) && gap>(prior==Stance.Finish?20:24.5f)
                 ? Stance.Finish : Stance.Hold;
         if (HuntRules.AtRange(number) && gap<(prior==Stance.Retreat?12:8)) return Stance.Retreat;
-        if (engaged && number is 32 or 62 && gap>(prior==Stance.Melee?2.4f:3)) return Stance.Melee;
+        if (engaged && number is 32 or 57 or 62 && gap>(prior==Stance.Melee?2.4f:3)) return Stance.Melee;
         return Stance.Hold;
     }
 

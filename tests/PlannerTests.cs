@@ -41,7 +41,8 @@ internal static class PlannerTests
         var raid = dungeon with {Id="r",Kind="Raid",DutyId=12,Unrestricted=false};
         var savage = raid with {Id="h",Location="Encounter (Savage)"};
         settings.AllowGroups=true;
-        var all = Rank(savage,raid,synced,trial,dungeon,carnival,fate,special,field,totem);
+        var soloRaid=raid with {Id="normal",Unrestricted=true};
+        var all = Rank(savage,soloRaid,synced,trial,dungeon,carnival,fate,special,field,totem);
         Check(all.All(x=>x.Available && x.Reason.Length>0 && x.Minutes>0) &&
             all.Select(x=>x.Tier).Order().SequenceEqual(Enumerable.Range(1,10)),"all ten acquisition classes");
         Check(all[0].Source==totem && Rank(dungeon,field)[0].Source==field,"reachable totem then regular enemy");

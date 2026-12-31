@@ -53,7 +53,43 @@ internal static class DungeonTeacherTests
         Check(Auto(33,12).Teaches(44237) && !Auto(33,12).Teaches(44238)
             && Auto(34,12).Teaches(44238) && !Auto(34,12).Teaches(44237),"same Chimera, different voices");
         Check(Auto(16,6).Matches(426,0x111) && !Auto(16,6).Matches(427,0x112),"Jester, not Steward");
-        Check(all.Where(t=>t.Number is 5 or 29 or 40 or 61 or 75 or 91).All(t=>!t.Automatic),"manual mechanics");
+        Check(all.Where(t=>t.Number is 29 or 61 or 75 or 91).All(t=>!t.Automatic),"manual mechanics");
+        Check(Auto(5,20).Teaches(1940) && !Auto(5,20).Teaches(1939),"Vangob teaching action, not Cermet Drill");
+        Check(Auto(40,28).Teaches(3060) && !Auto(40,28).Teaches(3059),"Tail Screw, not Aqua Ball");
+        Check(all.Where(x=>x.Automatic).Select(x=>x.Number).Distinct().Count()==23,"dungeon lesson coverage");
+        var sites=Feature.Directory().SelectMany(x=>x.Sources).ToDictionary(x=>x.Id);
+        var p=Program.Sample();
+        p.Learned=[1,30,58,91];
+        var prefs=new AzurePreferences {UseAutoDuty=false};
+        foreach (var t in DungeonTeachers.Arenas)
+        {
+            var site=sites[t.SourceId];
+            Check(Feature.DutyEnabled(site,prefs) && site.Players==DungeonRun.Capacity(site),"MTR-only preflight");
+            Check(DungeonTeachers.Find(site)==t && DungeonExit.Approved(site),site.Id);
+            Check(DungeonTeachers.Find(site with {Kind="Dungeon"})==null &&
+                DungeonTeachers.Find(site with {Kind=site.Kind=="Trial"?"Raid":"Trial"})==null &&
+                DungeonTeachers.Find(site with {EnemyId=t.NameId+1})==null &&
+                DungeonTeachers.Find(site with {TerritoryId=t.TerritoryId+1})==null &&
+                !DungeonExit.Approved(site with {Unrestricted=false}),"exact duty, teacher and mode");
+            p.DutyLevels[t.DutyId]=site.Level;
+            p.Rules[t.DutyId]=new(true,false,false,site.Players);
+            bool Eligible()=>DungeonRun.Eligibility(p,site,t,true)==null;
+            Check(Eligible() && !DungeonRun.SyncSupported(site),"solo overlevelled eligibility");
+            p.PartySize=2;
+            Check(!Eligible(),"no party registration");
+            p.PartySize=1;
+            p.Rules[t.DutyId]=new(true,false,true,24);
+            Check(!Eligible(),"no alliance registration");
+            p.Rules[t.DutyId]=new(true,true,false,site.Players);
+            Check(!Eligible(),"no high-end registration");
+            p.Rules[t.DutyId]=new(true,false,false,site.Players);
+            p.Level=site.Level+19;
+            Check(!Eligible(),"require the solo safety margin");
+            p.Level=80;
+        }
+        Check(!Feature.DutyEnabled(sites["45:d56:ifrit"],new() {AllowTrials=false}) &&
+            !Feature.DutyEnabled(sites["6:d93:ads"],new() {AllowRaids=false}) &&
+            !Feature.DutyEnabled(sites["54:d112:faust"],new() {AutomaticEntry=false}),"respect duty opt outs");
         Check(DungeonTeachers.Find(routes["17:d4:blackbat"].source)==null,"unverified teacher");
         Console.WriteLine($"PASS {checks} dungeon teacher checks, {all.Count(t=>t.Automatic)} automatic sources");
     }

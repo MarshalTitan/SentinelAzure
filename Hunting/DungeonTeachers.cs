@@ -73,13 +73,13 @@ internal static class DungeonTeachers
         new(97,"97:d279:kelpie",279,1172,6907,0x1FAB,[9809],9,true,
             "Wait for Kelpie's Hydro Pull. Avoid the arena edges."),
 
-        // Identified teachers that require additional setup or special
-        // defenses. Keep them available for guidance and out of auto pulls.
+        // Teachers with additional mechanics stay guided unless explicitly
+        // supported by the corresponding combat and set checks.
         new(11,"11:d14:megalithmarionette",14,167,1693,0x5D4,[1087],9,false,
             "Keep the Psycheflayer alive until it activates the Megalith Marionette."),
         new(11,"11:d18:gogmagolem",18,349,2285,0x94D,[1682],9,false,
             "Use the bombs to progress the Gogmagolem fight and wait for Plaincracker."),
-        new(5,"5:d20:magitekvangobgiii",20,362,2549,0xAE9,[1940],9,false,
+        new(5,"5:d20:magitekvangobgiii",20,362,2549,0xAE9,[1940],3,true,
             "Lower the Vangob to half HP and wait for Drill Cannons."),
         new(75,"75:d22:decayinggourmand",22,363,2556,0xA80,[1846],9,false,
             "Bring help to free the trapped player after Devour."),
@@ -89,7 +89,7 @@ internal static class DungeonTeachers
             "Use the arena cannons and hold fire during Diamondback."),
         new(70,"70:d26:sabotenderguardia",26,367,3074,0xD13,[3112],9,false,
             "Keep the second boss alive until the Guardia appears and uses Cactguard."),
-        new(40,"40:d28:karlabos",28,387,3014,0xCBA,[3060],9,false,
+        new(40,"40:d28:karlabos",28,387,3014,0xCBA,[3060],9,true,
             "Clear Slime before Tail Screw and heal immediately afterward.","Karlabos"),
         new(61,"61:d41:queenhawk",41,511,4656,0x1432,[5233],9,false,
             "Allow Avail and then defeat the tethered Knight Hawks quickly.","Queen Hawk"),
@@ -115,10 +115,34 @@ internal static class DungeonTeachers
             "Wait for Peat Pelt and move clear of the mud.","Mudman")
     ];
 
+    // Single arena or opening encounter within a bounded MTR approach.
+    // These are deliberately separate from the AutoDuty path list.
+    // BNpcName and duty data from xivapi/ffxiv-datamining (csv/en).
+    // Boss OID and enemy Action rows from awgil/ffxiv_bossmod 40a496c9
+    // and FFXIV-CombatReborn/BossmodReborn A1NFaust. No helper casts.
+    internal static readonly IReadOnlyList<DungeonTeacher> Arenas =
+    [
+        new(45,"45:d56:ifrit",56,1045,1185,0xCF,[455],9,true,
+            "Wait for Ifrit's Eruption and the delayed explosion. Destroy the infernal nail.","Ifrit"),
+        new(33,"33:d74:dhormechimera",74,368,2162,0x6A3,[1104],8,true,
+            "Move out of the Ram's Voice and close for the Dragon's Voice."),
+        new(34,"34:d74:dhormechimera",74,368,2162,0x6A3,[1105],2,true,
+            "Stay close for the Dragon's Voice and avoid the Ram's Voice."),
+        new(47,"47:d77:ramuh",77,374,2832,0xBAB,[2274],2,true,
+            "Stay in melee for Shock Strike. Clear Grey Arbiters after the strike.","Ramuh"),
+        new(6,"6:d93:ads",93,241,1459,0x887,[1447],10,true,
+            "Let the opening ADS finish High Voltage. Survive the paralysis and clear its nodes."),
+        new(54,"54:d112:faust",112,442,3745,0x1160,[4370],2,true,
+            "Take Faust's frontal attack at close range. A Sturm Doll hit is a separate action.")
+    ];
+
+    internal static bool Arena(AzureSource source) => source.Kind is "Trial" or "Raid";
+
     internal static DungeonTeacher? Find(AzureSource source)
     {
-        if (source.Kind!="Dungeon" || !source.Unrestricted) return null;
-        var row=All.FirstOrDefault(t=>t.SourceId==source.Id);
+        if (!source.Unrestricted || source.Kind!="Dungeon" && !Arena(source)) return null;
+        if (Arena(source) && source.Kind!=(source.DutyId is 93 or 112 ? "Raid":"Trial")) return null;
+        var row=(Arena(source)?Arenas:All).FirstOrDefault(t=>t.SourceId==source.Id);
         if (row==null || row.DutyId!=source.DutyId || row.TerritoryId!=source.TerritoryId ||
             source.ActionId!=0 && !row.Teaches(source.ActionId)) return null;
         if (source.EnemyId!=0) return source.EnemyId==row.NameId ? row : null;

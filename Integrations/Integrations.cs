@@ -12,7 +12,7 @@ internal sealed class Integrations(Services services)
 
     private static readonly Entry[] Providers =
     [
-        new("MappingTheRealm","MappingTheRealm","PunishXIV/MappingTheRealm","Movement in the field and arena.",Required:true),
+        new("MappingTheRealm","MappingTheRealm","PunishXIV/MappingTheRealm","Field, Carnivale and direct solo trial and raid movement.",Required:true),
         new("vnavmesh","vnavmesh","awgil/ffxiv_navmesh","AutoDuty traversal only. Keep this dependency for AutoDuty."),
         new("Lifestream", "Lifestream", "NightmareXIV/Lifestream", "Cross-zone teleportation.",
             "Lifestream.IsBusy", "Traveling", "Idle"),
@@ -24,11 +24,11 @@ internal sealed class Integrations(Services services)
         new("WrathCombo", "Wrath Combo", "PunishXIV/WrathCombo",
             "BLU combos. Disable automation during spell learning.",
             "WrathCombo.GetAutoRotationState", "Rotation active", "Rotation off"),
-        new("BossMod", "BossMod", "awgil/ffxiv_bossmod", "Encounter hints for stages 1–27.",
+        new("BossMod", "BossMod", "awgil/ffxiv_bossmod", "AutoDuty dependency and encounter hints. Keep competing rotations and AI off.",
             "BossMod.Presets.GetForceDisabled", "Rotation suspended", "Presets available"),
         new("BossModReborn", "BossMod Reborn", "FFXIV-CombatReborn/BossmodReborn", "Encounter hints for stages 1–32.",
             "BossMod.Presets.GetForceDisabled", "Rotation suspended", "Presets available"),
-        new("AutoDuty", "AutoDuty", "erdelf/AutoDuty", "Optional solo dungeon paths. Start the run in Azure.",
+        new("AutoDuty", "AutoDuty", "erdelf/AutoDuty", "Dungeon paths only. Requires vnavmesh and standard BossMod. Azure handles combat.",
             "AutoDuty.IsStopped", "Stopped", "Active"),
         new("BlueMageSetBuilder", "Blue Mage Set Builder", "joshua88wa/FFXIV-Dalamud-BlueMageSetBuilder",
             "Separate spell set editor."),

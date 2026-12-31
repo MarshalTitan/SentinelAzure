@@ -16,6 +16,7 @@ internal sealed unsafe class DungeonEntry(Services s)
     internal readonly record struct Options(bool Unrestricted,bool LevelSync,bool Explorer,bool Minimum)
     {
         internal static readonly Options Solo=new(true,false,false,false);
+        internal static Options For(bool sync)=>Solo with { LevelSync=sync };
         internal static Options Read(ContentsFinder* f) =>
             new(f->IsUnrestrictedParty,f->IsLevelSync,f->IsExplorerMode,f->IsMinimalIL);
         internal void Apply(ContentsFinder* f)
@@ -29,7 +30,7 @@ internal sealed unsafe class DungeonEntry(Services s)
 
     private readonly Gate gate=new();
     internal bool Accepted=>gate.Accepted;
-    private (ulong Owner,Options Before)? restore;
+    private (ulong Owner,Options Before,Options Applied)? restore;
     internal void Reset() => gate.Reset();
 
     internal bool Restore(ulong owner)
@@ -45,7 +46,7 @@ internal sealed unsafe class DungeonEntry(Services s)
             var queue=finder==null ? null : finder->GetQueueInfo();
             if (queue==null || queue->QueueState!=QueueState.None) return false;
             // Respect changes the player made after the registration.
-            if (Options.Read(finder)==Options.Solo) saved.Before.Apply(finder);
+            if (Options.Read(finder)==saved.Applied) saved.Before.Apply(finder);
             restore=null;
             return true;
         }
@@ -61,9 +62,10 @@ internal sealed unsafe class DungeonEntry(Services s)
         if (DungeonTeachers.Find(source) is not { Automatic:true }) return false;
         var c=s.Data.GetExcelSheet<ContentFinderCondition>().GetRow(source.DutyId);
         return c.IsInDutyFinder && c.AllowUndersized && !c.PvP && !c.HighEndDuty &&
-            c.ContentType.RowId==2 && c.ContentLinkType==1 && c.Content.RowId!=0 &&
-            c.TerritoryType.RowId==source.TerritoryId &&
-            c.ContentMemberType.ValueNullable is { MembersPerParty:4, PartyCount:1 } &&
+            c.ContentType.RowId==(source.Kind switch {"Trial"=>4u,"Raid"=>5u,_=>2u}) &&
+            c.ContentLinkType==1 && c.Content.RowId!=0 && c.TerritoryType.RowId==source.TerritoryId &&
+            c.ContentMemberType.ValueNullable is { PartyCount:1 } party &&
+            party.MembersPerParty==DungeonRun.Capacity(source) &&
             s.Player.GetClassJobLevel(s.Data.GetExcelSheet<ClassJob>().GetRow(36))>=c.ClassJobLevelRequired &&
             s.Unlock.IsInstanceContentUnlocked(s.Data.GetExcelSheet<InstanceContent>().GetRow(c.Content.RowId));
     }
@@ -72,7 +74,7 @@ internal sealed unsafe class DungeonEntry(Services s)
         b!=null && b->IsEnabled && b->OwnerNode!=null && b->OwnerNode->IsVisible() &&
         b->OwnerNode->IsEventRegistered(AtkEventType.ButtonClick);
 
-    internal HuntResult Tick(AzureSource source,ulong owner,long now)
+    internal HuntResult Tick(AzureSource source,ulong owner,long now,bool synced=false)
     {
         try
         {
@@ -106,16 +108,17 @@ internal sealed unsafe class DungeonEntry(Services s)
 
             bool clickable=visible && confirm->IsReady && !confirm->ShouldIgnoreInputs() &&
                 Clickable(confirm->CommenceButton);
-            var result=gate.Advance(source,owner,now,ref *queue,Options.Read(finder),visible,clickable,out var action);
+            var desired=Options.For(synced);
+            var result=gate.Advance(source,owner,now,ref *queue,Options.Read(finder),visible,clickable,out var action,synced);
             if (action==Request.Register)
             {
                 var before=Options.Read(finder);
-                if (before!=Options.Solo)
+                if (before!=desired)
                 {
-                    restore=(owner,before);
-                    Options.Solo.Apply(finder);
+                    restore=(owner,before,desired);
+                    desired.Apply(finder);
                 }
-                if (Options.Read(finder)!=Options.Solo || queue->QueueState!=QueueState.None)
+                if (Options.Read(finder)!=desired || queue->QueueState!=QueueState.None)
                     return gate.Stop("Duty Finder settings changed. No registration sent.");
                 uint duty=source.DutyId;
                 queue->QueueDuties(&duty,1);
@@ -142,7 +145,7 @@ internal sealed unsafe class DungeonEntry(Services s)
         private AzureSource? selected;
         private ulong owner;
         private long started;
-        private bool seen,accepted;
+        private bool seen,accepted,synced;
         private int entered;
         private HuntResult? stopped;
         internal bool Sent=>selected!=null;
@@ -160,12 +163,12 @@ internal sealed unsafe class DungeonEntry(Services s)
         internal HuntResult Stop(string reason)=>stopped??=new(Activity.Paused,reason);
 
         internal HuntResult Advance(AzureSource source,ulong character,long now,ref ContentsFinderQueueInfo queue,
-            Options settings,bool visible,bool clickable,out Request request)
+            Options settings,bool visible,bool clickable,out Request request,bool sync=false)
         {
             request=Request.None;
             if (stopped!=null) return stopped;
             if (character==0 || source.DutyId==0 || source.TerritoryId==0 || !source.Unrestricted ||
-                source.Kind!="Dungeon" || string.IsNullOrEmpty(source.Id))
+                DungeonTeachers.Find(source) is not {Automatic:true} || sync && !DungeonRun.SyncSupported(source))
                 return Stop("Cannot verify the requested dungeon.");
             var state=queue.QueueState;
             if (selected==null)
@@ -173,13 +176,14 @@ internal sealed unsafe class DungeonEntry(Services s)
                 if (state!=QueueState.None || visible)
                     return Stop("An existing duty queue or invitation was left unchanged.");
                 selected=source;
+                synced=sync;
                 owner=character;
                 started=now;
                 request=Request.Register;
                 return new(Activity.Running,$"Registering solo for {source.Location}.");
             }
             if (owner!=character || selected.Id!=source.Id || selected.DutyId!=source.DutyId ||
-                selected.TerritoryId!=source.TerritoryId || settings!=Options.Solo)
+                selected.TerritoryId!=source.TerritoryId || synced!=sync || settings!=Options.For(synced))
                 return Stop("The character, dungeon or unrestricted settings changed.");
             if (now<started || now-started>90000)
                 return Stop("The duty invitation timed out. Check the queue before resuming.");
@@ -208,7 +212,7 @@ internal sealed unsafe class DungeonEntry(Services s)
             var pop=queue.PoppedQueueEntry;
             var flags=new Options(queue.PoppedContentIsUnrestrictedParty,queue.PoppedContentIsLevelSync,
                 queue.PoppedContentIsExplorerMode,queue.PoppedContentIsMinimalIL);
-            if (pop.ContentType!=ContentsType.Regular || pop.Id!=source.DutyId || flags!=Options.Solo ||
+            if (pop.ContentType!=ContentsType.Regular || pop.Id!=source.DutyId || flags!=Options.For(synced) ||
                 queue.PoppedContentIsInProgress || queue.PoppedContentIsLimitedLeveling)
                 return Stop("This invitation does not match the requested solo unrestricted dungeon.");
             if (accepted) return new(Activity.Running,"Waiting for the dungeon to load.");

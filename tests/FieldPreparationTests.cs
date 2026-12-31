@@ -66,7 +66,8 @@ internal static class FieldPreparationTests
         ctx.Attempts["73:t401:abalathianwamoura"]=c.Preferences.MaxAttempts;
         Check(Is(73),"target attempt cap");
         ctx.Attempts.Clear();
-        ctx.Attempts["40:t620:cragclaw"]=c.Preferences.MaxAttempts;
+        foreach (var site in p.LiveSpells.Single(x=>x.Number==40).Sources.Where(x=>x.World))
+            ctx.Attempts[site.Id]=c.Preferences.MaxAttempts;
         Check(Is(107),"helper attempt cap");
         ctx.Attempts.Clear();
         var claw=p.LiveSpells.Single(x=>x.Number==40);

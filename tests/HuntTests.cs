@@ -7,6 +7,7 @@ internal static class HuntTests
 {
     internal static void Run()
     {
+        FieldLessonsTests.Run();
         int count=0;
         void Check(bool ok,string label)
         {

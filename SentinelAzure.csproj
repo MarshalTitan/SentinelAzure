@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.2.1.2</Version>
+    <Version>0.3.0.0</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Azure</Name>
-    <Punchline>Plan Blue Mage progression, learn field spells and prepare for the Carnivale.</Punchline>
-    <Description>Use /sazure for Blue Mage progression, field spells and the Masked Carnivale. MappingTheRealm 2.0+ handles movement and checked combat paths. Lifestream handles approved teleports. Optional AutoDuty traversal still needs vnavmesh and standard BossMod. Disable other rotations and AI, supervise runs and use /sazure review for stage performance.</Description>
+    <Punchline>Plan and repeat solo Blue Mage lessons across field enemies, duties and the Carnivale.</Punchline>
+    <Description>Use /sazure solo for Solo Completion. Repeat verified Blue Mage lessons and track guided alternatives. MappingTheRealm 2.0+ handles movement and checked combat paths. Lifestream handles approved teleports. Optional AutoDuty traversal still needs vnavmesh and standard BossMod. Disable other rotations and AI, supervise runs and use /sazure review for stage performance.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelAzure</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelAzure/main/assets/icon.png</IconUrl>
     <Tags>sentinel;utility;blu;blue mage</Tags>

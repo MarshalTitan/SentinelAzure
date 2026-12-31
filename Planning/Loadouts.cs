@@ -41,9 +41,9 @@ internal static class Loadouts
     // wins its shared recast over Dragon Force when available for this route.
     internal static SpellSet Dungeon(Progress p,int number)
     {
-        int[] weaken=number==41 ? [36,35] : [];
+        int[] weaken=number is 5 or 41 ? [36,35] : [];
         return Build(p.LiveSpells,p,LoadoutMode.SoloDungeon,required:[[1]],
-            recommended:[17,24,63,91,30,108,58,13,75,105,100,..weaken,20,77,12,33,92]);
+            recommended:[17,24,63,91,30,108,58,13,75,105,100,..weaken,20,77,12,33,92,73,59,97,29]);
     }
 
     private static int[] Profile(LoadoutMode mode) => mode switch

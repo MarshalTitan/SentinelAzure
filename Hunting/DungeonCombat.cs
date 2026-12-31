@@ -413,6 +413,6 @@ internal sealed unsafe class DungeonEvasion(Services s)
         if (!s.Nav.Follow([to],false)) return Wait("MTR could not start movement. "+s.Nav.Status);
         destination=to;
         moveAt=now;
-        return Wait("Moving out of a visible dungeon attack.");
+        return Wait("Moving out of a visible attack.");
     }
 }

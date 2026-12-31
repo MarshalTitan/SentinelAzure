@@ -15,7 +15,7 @@ internal static class DungeonRunTests
         Check(DungeonRun.Prepare(new HashSet<int> {91,30},true,false)==30,"then Mighty Guard");
         Check(DungeonRun.Prepare(new HashSet<int> {91,30},true,true)==0,"do not toggle guard off");
         Check(DungeonRun.Prepare(new HashSet<int> {1},false,false)==0,"do not wait for unavailable buffs");
-        p.Learned=[1,13,30,36,91];
+        p.Learned=[1,13,30,36,58,73,91];
         p.Equipped=[1];
         var settings=new Character();
         Check(settings.Preferences.RepeatDungeonsUntilLearned,"keep retrying by default");
@@ -71,10 +71,11 @@ internal static class DungeonRunTests
             int kills=settings.Kills;
             DungeonRun.Account(q,settings,plan!,Activity.Attempt,verifiedKill:false,wiped:true);
             Check(q.Attempts[source.Id]==3 && q.Completed==0 && settings.Kills==kills &&
-                Pick()?.Pick.Source.Id==source.Id,"retry a wipe past the cap without kill credit");
+                q.Failures[source.Id]==1 && q.Misses[source.Id]==2 && q.RetryAfter.ContainsKey(source.Id),
+                "temporarily defer a wipe without kill or missed roll credit");
             DungeonRun.Account(q,settings,plan!,Activity.Attempt,verifiedKill:false);
-            Check(q.Attempts[source.Id]==4 && settings.Kills==kills && Pick()?.Pick.Source.Id==source.Id,
-                "retry a completed duty without a confirmed teacher defeat");
+            Check(q.Attempts[source.Id]==4 && settings.Kills==kills && q.Failures[source.Id]==2 &&
+                q.Misses[source.Id]==2,"no learning roll for an unconfirmed teacher defeat");
             settings.Preferences.RepeatDungeonsUntilLearned=false;
             q.Retry();
             p.Learned.Add(row.Number);
@@ -82,6 +83,31 @@ internal static class DungeonRunTests
             Check(q.Completed==1 && Pick()==null && q.Attempts.Count==0,"learned");
             p.Learned.Remove(row.Number);
         }
+        PlannedSpell Lesson(string id)
+        {
+            var spell=p.LiveSpells.Single(x=>x.Sources.Any(y=>y.Id==id));
+            return new(spell,new(spell.Sources.Single(x=>x.Id==id),5,5,true,"test",true));
+        }
+        var zu=Lesson("4:d17:zu");
+        var other=Lesson("9:d17:siren");
+        var sonic=Lesson("63:d17:zu");
+        var vale=Lesson("10:d5:coincounter");
+        var combined=DungeonRun.Group(other,[other,zu,sonic,vale,zu]);
+        Check(combined.SequenceEqual([sonic,zu,other]) && DungeonRun.NextGroup(combined,0)==2 &&
+            DungeonRun.NextGroup(combined,2)==3,"group confirmed actions on Zu first, continue to Siren");
+        var voices=DungeonRun.Group(Lesson("33:d74:dhormechimera"),[Lesson("34:d74:dhormechimera"),
+            Lesson("33:d12:chimera"),Lesson("34:d12:chimera")]);
+        Check(voices.Length==2 && DungeonRun.NextGroup(voices,0)==2,"same teacher and same duty only");
+        var synced=Lesson("16:d6:manorjester").Pick.Source;
+        p.DutyLevels[6]=28;
+        var pref=new AzurePreferences();
+        Check(!DungeonRun.SyncFor(synced,pref,p),"unsynced by default");
+        pref.SyncMode=DutySyncMode.Synced;
+        Check(DungeonRun.SyncFor(synced,pref,p) && !DungeonRun.SyncFor(vale.Pick.Source,pref,p),
+            "synced only on supported routes");
+        p.Learned.Remove(91);
+        Check(!DungeonRun.SyncFor(synced,pref,p),"no synced attempts without the solo kit");
+        p.Learned.Add(91);
         var gate=new DungeonRun.ReturnCheck();
         Check(gate.Read(p,41,false,false,true,true,0)==Activity.Running,"no exit");
         Check(gate.Read(p,41,false,true,false,true,2000)==Activity.Running,"still inside");

@@ -221,7 +221,28 @@ internal sealed partial class Feature
         float y=Header(c,"Settings","Preferences apply to the current character. Select a preferred source in the spellbook.");
         var p=character.Preferences;
         y=Section(c,y,"Acquisition preferences");
+        bool solo=p.SoloOnly;
+        y=Switch(c,y,"Solo Only Mode",ref solo);
+        if (p.SoloOnly!=solo)
+        {
+            p.SoloOnly=solo;
+            if (solo) p.AllowGroups=false;
+        }
         y=Switch(c,y,"Prefer Open World",ref p.PreferOpenWorld);
+        y=Switch(c,y,"Repeat Until Spell Learned",ref p.RepeatUntilLearned);
+        y=Switch(c,y,"Restore Original Spell Set",ref p.RestoreOriginal);
+        y=Switch(c,y,"Automatic Equipment Repair via Hub",ref p.AutomaticRepair);
+        y=Note(c,y,"Enable auto-repair in Hub too. Azure releases movement and waits at the repair threshold.");
+        y=Section(c,y,"Solo duties");
+        int sync=(int)p.SyncMode;
+        if (BookCombo(c,4,y,c.Width-8,"##solo-sync",
+            ["Always prefer unsynced","Prefer synced when soloable","Automatically estimate fastest"],ref sync))
+        { p.SyncMode=(DutySyncMode)sync; Changed(); }
+        y+=42;
+        y=Switch(c,y,"Automatic Dungeon Entry",ref p.AutomaticEntry);
+        y=Switch(c,y,"Automatic Dungeon Exit",ref p.AutomaticExit);
+        y=Switch(c,y,"Automatic Duty Retry",ref p.AutomaticRetry);
+        y=Switch(c,y,"Automatic Death Recovery",ref p.DeathRecovery);
         y=Switch(c,y,"Prefer Solo Content",ref p.PreferSolo);
         y=Switch(c,y,"Prefer Fastest Acquisition",ref p.PreferFastest);
         y=Switch(c,y,"Allow Dungeon Farming",ref p.AllowDungeons);
@@ -229,16 +250,16 @@ internal sealed partial class Feature
         y=Switch(c,y,"Repeat solo dungeons until learned or stopped",ref p.RepeatDungeonsUntilLearned);
         y=Switch(c,y,"Allow Trial Farming",ref p.AllowTrials);
         y=Switch(c,y,"Allow Raid Farming",ref p.AllowRaids);
-        y=Switch(c,y,"Allow Group Content",ref p.AllowGroups);
+        if (!p.SoloOnly) y=Switch(c,y,"Allow Group Content",ref p.AllowGroups);
         y=Switch(c,y,"Automatically Try Alternative Sources",ref p.TryAlternatives);
-        y=Number(c,y,p.RepeatDungeonsUntilLearned ? "Maximum attempts for other sources" : "Maximum Attempts Per Source",ref p.MaxAttempts,1,1000,1);
-        y=Note(c,y,"Instance preferences affect spell routes. Dungeon, trial and raid fights require a player. Time and learning chances are estimates.");
+        y=Number(c,y,p.RepeatUntilLearned ? "Maximum route failures per source" : "Maximum Attempts Per Source",ref p.MaxAttempts,1,1000,1);
+        y=Note(c,y,"Only verified solo routes can register. Level sync requires a supported duty, solo toolkit and appropriate gear. Group content provides guidance only.");
         y=Section(c,y,"Travel and readiness");
         y=TravelSettings(c,y);
         y=Switch(c,y,"Return to Ul'dah for guided stages",ref character.ReturnToCity);
         y=Number(c,y,"Gil limit per teleport",ref character.MaxGil,0,5000,100);
         y=Number(c,y,"Pause at equipment condition (%)",ref character.RepairAt,1,50,1);
-        y=Switch(c,y,"Equip and restore field and dungeon spell sets",ref character.AutoEquip);
+        y=Switch(c,y,"Automatic Spell Preparation",ref character.AutoEquip);
         bool before=character.PrepareStages && character.AutomateStages;
         y=Switch(c,y,"Prepare Masked Carnivale stages",ref character.PrepareStages);
         y=Switch(c,y,"Automate all 32 stages, including entry and combat",ref character.AutomateStages);

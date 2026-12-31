@@ -12,7 +12,7 @@ public sealed class Settings : SentinelPreferences
         SHA256.HashData(Encoding.UTF8.GetBytes($"SentinelAzure/{contentId:X16}")));
 }
 
-public enum RunMode { Complete, All, World, Selected, Totems, Quests, Stages, Weekly, Achievements, Leveling }
+public enum RunMode { Complete, All, World, Selected, Totems, Quests, Stages, Weekly, Achievements, Leveling, Solo, Dungeons, Trials, Raids }
 public enum Goal { Prerequisites, Level, JobQuests, Totems, OpenWorld, Instances, Stages, Achievements, Weekly, RemainingSpells, Log }
 
 public sealed class Character
@@ -49,6 +49,8 @@ public sealed class Character
         BestStage??=[];
         Lessons=(Lessons??[]).Where(r=>r is {Unix:>0 and <253402300799}).Take(300).ToList();
         Priority = Priority.Concat(Enum.GetValues<Goal>()).Where(Enum.IsDefined).Distinct().ToList();
+        Preferences??=new();
+        if (!Enum.IsDefined(Preferences.SyncMode)) Preferences.SyncMode=DutySyncMode.Unsynced;
         Preferences.MaxAttempts = Math.Clamp(Preferences.MaxAttempts,1,1000);
         MaxGil = Math.Clamp(MaxGil,0,5000);
         RepairAt = Math.Clamp(RepairAt,1,50);
@@ -92,6 +94,25 @@ public sealed class WorkOrder
     public RunMode Mode;
     public int[] Targets = [];
     public Dictionary<string,int> Attempts = [];
+    public Dictionary<string,int> Misses = [], Failures = [];
+    public HashSet<int> Credited = [];
+    public int[]? StartedMissing;
+    public bool SoloSession;
+    internal bool SoloRun => SoloSession || Mode is RunMode.Solo or RunMode.Dungeons or RunMode.Trials or RunMode.Raids;
+    internal bool Credit(int number)
+    {
+        if (!Credited.Add(number)) return false;
+        if (StartedMissing==null) Completed++;
+        return true;
+    }
+    internal void Miss(string id)
+    {
+        Count(id);
+        Misses[id]=Misses.GetValueOrDefault(id)+1;
+        Problems.Remove(id);
+        RetryAfter.Remove(id);
+        Failures.Remove(id);
+    }
     public Dictionary<string,long> RetryAfter = [];
     public Dictionary<string,string> Problems = [];
     public HashSet<uint> SkippedQuests = [];
@@ -106,14 +127,30 @@ public sealed class WorkOrder
     internal void Reject(string id,string reason,long now,bool temporary)
     {
         Count(id);
+        Failures[id]=Failures.GetValueOrDefault(id)+1;
         Problems[id]=reason;
         RetryAfter[id]=temporary ? now+180 : long.MaxValue;
     }
     internal HashSet<string> Unavailable(long now) =>
         RetryAfter.Where(kv=>kv.Value>now).Select(kv=>kv.Key).ToHashSet();
+    internal void RetryDeferred()
+    {
+        foreach (string id in Problems.Keys.Concat(Failures.Keys).Concat(RetryAfter.Keys).Distinct().ToArray())
+        {
+            if (Misses.TryGetValue(id,out int misses)) Attempts[id]=misses;
+            else Attempts.Remove(id);
+        }
+        Failures.Clear();
+        RetryAfter.Clear();
+        Problems.Clear();
+        SkippedQuests.Clear();
+        StageNotes.Clear();
+    }
     internal void Retry()
     {
         Attempts.Clear();
+        Failures.Clear();
+        Misses.Clear();
         RetryAfter.Clear();
         Problems.Clear();
         SkippedQuests.Clear();
@@ -175,7 +212,7 @@ internal static class Objectives
         IEnumerable<int>? required=null,bool automatic=true)
     {
         var p=context.Progress;
-        IEnumerable<AzureSpell> spells=p.LiveSpells;
+        IEnumerable<AzureSpell> spells=SoloPlan.Pool(p.LiveSpells,order,c.Preferences);
         if (required!=null) spells=spells.Where(s=>required.Contains(s.Number));
         else if (order.Mode==RunMode.Selected) spells=spells.Where(s=>order.Targets.Contains(s.Number));
         else if (goal==Goal.Level)
@@ -202,6 +239,8 @@ internal static class Objectives
         else direct=Planner.Route(spells,context,c.Preferences,automatic);
         if (direct.Length!=0 || !automatic || !c.AutoEquip || goal is Goal.Level or Goal.Totems or Goal.Instances)
             return direct;
-        return FieldPreparation.Plan(spells,context,c.Preferences);
+        var field=FieldPreparation.Plan(spells,context,c.Preferences);
+        if (field.Length!=0 || order.Mode is not (RunMode.Solo or RunMode.Selected)) return field;
+        return SoloPlan.Prerequisites(spells,context,c);
     }
 }

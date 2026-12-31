@@ -48,7 +48,7 @@ internal static class FieldCombat
         var unit=offset.LengthSquared()<.001f ? Vector3.UnitZ : Vector3.Normalize(offset);
         var tangent=new Vector3(-unit.Z,0,unit.X);
         // Never break a learning spell's near/far trigger to clear a sightline.
-        float gap=!observed && spell is 32 or 62 ? 1.8f : !observed && AtRange(spell) ? 13 : 9;
+        float gap=!observed && spell is 32 or 57 or 62 ? 1.8f : !observed && AtRange(spell) ? 13 : 9;
         return enemy+Vector3.Normalize(unit+tangent*(side==0?.55f:-.85f))*(gap+radii);
     }
 }

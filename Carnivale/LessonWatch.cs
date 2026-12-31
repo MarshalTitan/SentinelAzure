@@ -10,6 +10,7 @@ namespace SentinelAzure;
 internal sealed partial class StageCombat
 {
     private readonly LessonWatch lessonWatch=new(s);
+    internal bool WitnessedLesson => lessonWatch.Witnessed;
 }
 
 // A repeat run can be for one spell. Do not burn down the teacher or
@@ -20,6 +21,7 @@ internal sealed unsafe class LessonWatch(Services services)
     private uint sequence;
     private long heldSince;
     private bool witnessed;
+    internal bool Witnessed => witnessed;
     internal void Reset()
     {
         teacher=sequence=0;
@@ -32,9 +34,10 @@ internal sealed unsafe class LessonWatch(Services services)
 
     internal static Intent Filter(Battle b,Foe teacher,Intent intent,string spell,bool witnessing,long since)
     {
-        if (intent.Kind!=Play.Cast || !b.InCombat || since>35000 || b.Hp<40 ||
-            intent.Target!=0 && intent.Target!=teacher.Id) return intent;
-        if (intent.Spell==24 && witnessing) return Intent.Wait($"Watching {spell} finish.");
+        if (intent.Kind!=Play.Cast || !b.InCombat || intent.Target!=0 && intent.Target!=teacher.Id) return intent;
+        if (witnessing && intent.Spell is 24 or 33 or 92 or 35 or 40 or 36)
+            return Intent.Wait($"Watching {spell} finish.");
+        if (!witnessing && (since>35000 || b.Hp<40)) return intent;
         if (intent.Spell is 7 or 12 or 13 or 16 or 18 or 20 or 23 or 24 or 29 or 30 or 31 or 57 or 58 or 59 or 73 or 107 or 108)
             return intent;
         if (teacher.Hp>56 && !witnessing) return intent;
@@ -46,6 +49,12 @@ internal sealed unsafe class LessonWatch(Services services)
         if (witnessed || plan.Pick.Source.Stage!=b.Stage) return command;
         var site=plan.Pick.Source;
         var actor=b.Targets.FirstOrDefault(x=>Matches(site,x) && (teacher==0 || x.Id==teacher));
+        if (actor==null && teacher!=0 && b.Targets.All(x=>x.Id!=teacher))
+        {
+            // The same enemy can appear again during a later act.
+            Reset();
+            actor=b.Targets.FirstOrDefault(x=>Matches(site,x));
+        }
         if (actor==null || services.Objects.SearchById(actor.Id) is not IBattleNpc mob ||
             mob.Address==0 || mob.BaseId!=actor.BaseId) return command;
         bool baseline=teacher==0;

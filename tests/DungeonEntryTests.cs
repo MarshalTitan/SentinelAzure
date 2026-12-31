@@ -89,6 +89,30 @@ internal static unsafe class DungeonEntryTests
         Register();
         Step(ready with { QueueState=QueueState.Queued },false);
         Check(Step(default,false).State==Activity.Paused && sent==Request.None,"manual withdrawal");
+        var sourceSync=Feature.Directory().SelectMany(x=>x.Sources).Single(x=>x.Id=="16:d6:manorjester");
+        var flags=Options.For(true);
+        var popSync=ready;
+        popSync.PoppedContentIsLevelSync=true;
+        popSync.PoppedQueueEntry=new(){Id=6,ContentType=ContentsType.Regular};
+        popSync.QueuedEntries[0]=popSync.PoppedQueueEntry;
+        HuntResult SyncStep(ContentsFinderQueueInfo data,bool sync=true,bool visible=true) =>
+            gate.Advance(sourceSync,123,visible?1000:0,ref data,flags,visible,visible,out sent,sync);
+        void SyncRegister()
+        {
+            gate.Reset();
+            Check(SyncStep(default,true,false).State==Activity.Running && sent==Request.Register &&
+                flags.Unrestricted && flags.LevelSync,"synced mode remains unrestricted");
+        }
+        SyncRegister();
+        Check(SyncStep(popSync).State==Activity.Running && sent==Request.Accept,"accept matching solo sync");
+        SyncRegister();
+        Check(SyncStep(popSync with {PoppedContentIsUnrestrictedParty=false}).State==Activity.Paused &&
+            sent==Request.None,"never accept a matched party");
+        SyncRegister();
+        Check(SyncStep(popSync with {PoppedContentIsLevelSync=false}).State==Activity.Paused &&
+            sent==Request.None,"unexpected unsynced invitation");
+        SyncRegister();
+        Check(SyncStep(popSync,false).State==Activity.Paused && sent==Request.None,"changed sync preference");
         var empty=new DungeonEntry(null!);
         empty.Reset();
         empty.Reset();

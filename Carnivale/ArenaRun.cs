@@ -117,6 +117,7 @@ internal sealed class ArenaRun(Services s) : IDisposable
     private ulong owner;
     internal ArenaStep? Step {get; private set;}
     internal bool Active=>armed;
+    internal bool LessonObserved {get; private set;}
     private bool Dead=>s.Objects.LocalPlayer is {IsDead:true} or {CurrentHp:0,MaxHp:>0} || s.Condition[Unconscious];
     // Nothing is sent while the native spellbook is repopulating on a zone
     // change. A short invalid scan must not convert a wipe into a manual stop.
@@ -146,6 +147,7 @@ internal sealed class ArenaRun(Services s) : IDisposable
         stage=number;
         repeat=alreadyCleared;
         lesson=spell;
+        LessonObserved=false;
         flow.Begin(number,now);
         armed=true;
         s.Duty.DutyWiped+=OnWipe;
@@ -226,7 +228,9 @@ internal sealed class ArenaRun(Services s) : IDisposable
                     return new(Activity.Running,"Waiting for the stage introduction.");
                 if (!StageRoute.Compatible(p,character,stage))
                     return new(Activity.Paused,$"Stage {stage} · Required spells changed. Check the active set and resume.");
-                return stage==11 ? bombs.Tick(p,now) : combat.Tick(stage,p,now,lesson);
+                var result=stage==11 ? bombs.Tick(p,now) : combat.Tick(stage,p,now,lesson);
+                if (lesson!=null && combat.WitnessedLesson) LessonObserved=true;
+                return result;
             case ArenaStep.Results:
                 var leave=exit.Tick(stage,now);
                 return leave.State==Activity.Learned ? new(Activity.Running,"Waiting for the duty exit.") : leave;

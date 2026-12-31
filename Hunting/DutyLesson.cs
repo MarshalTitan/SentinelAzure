@@ -29,6 +29,8 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
     private Task<List<Vector3>>? query;
     private CancellationTokenSource? cancel;
     internal bool Active=>bossId!=0;
+    internal bool OwnedPause {get;set;}
+    internal bool Witnessed {get;private set;}
 
     internal static bool Supports(AzureSource source) => source.Kind=="Dungeon" && source.Unrestricted &&
         (source.Id,source.DutyId,source.TerritoryId,source.EnemyId) is
@@ -126,6 +128,7 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
             s.Log.Warning(ex,"Azure stopped the dungeon encounter.");
             result=Pause("Check the duty, combat controls and movement before resuming.");
         }
+        Witnessed=observed;
         if (result.State!=Activity.Running) Stop();
         return result;
     }
@@ -221,7 +224,7 @@ internal sealed unsafe class DutyLesson(Services s,bool automaticRoute=false) : 
         if (now>=nextProbe)
         {
             nextProbe=now+600;
-            if (controller.ControllerConflict() is {} conflict) return Pause(conflict);
+            if (controller.ControllerConflict(automaticRoute && OwnedPause) is {} conflict) return Pause(conflict);
             if (Navigator && (s.Nav.Busy && !s.Nav.Owns ||
                 s.Nav.Owns && !OwnsPath()))
                 return Pause("Another movement route is active.");

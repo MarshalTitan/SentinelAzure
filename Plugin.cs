@@ -18,11 +18,11 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin(IDalamudPluginInterface pi,ICommandManager commands,IFramework framework,
         IClientState client,IPlayerState player,IObjectTable objects,ICondition condition,IGameGui gui,
         IDataManager data,ITextureProvider textures,ITargetManager targets,IPartyList party,IPluginLog log,
-        IUnlockState unlock,IAetheryteList aetherytes,IDutyState duty)
+        IUnlockState unlock,IAetheryteList aetherytes,IDutyState duty,IFateTable fates)
     {
         var settings=pi.GetPluginConfig() as Settings ?? new Settings();
         var services=new Services(pi,commands,framework,client,player,objects,condition,gui,data,
-            textures,targets,party,log,unlock,aetherytes,duty);
+            textures,targets,party,log,unlock,aetherytes,duty,fates);
         feature=new Feature(settings,services);
         try
         {
@@ -130,6 +130,7 @@ internal sealed partial class Feature : IDisposable
     {
         if (owner==id) return;
         if (running || active!=null || claim!=0) EndRun("Character changed. Resume the saved queue when ready.",false);
+        soloScan=null; soloPlanAt=0;
         review=null; reviewIndex=0; reviewMessage=""; planScan=null; routePreview=[];
         manualPlan=null;
         restoreUntil=0;
@@ -186,6 +187,7 @@ internal sealed partial class Feature : IDisposable
                 {
                     world.Refresh(services,next,next.LiveSpells);
                     progress=next;
+                    if (character.Queue is {} currentOrder) SoloPlan.Reconcile(next,currentOrder);
                     if (character.Observe(next)) Changed();
                     summary=$"BLU {next.Level} · {next.Learned.Count}/{next.LiveSpells.Length} spells · {next.Cleared.Count} stages";
                     if (running) summary+="\n"+Current+" · "+(character.Queue?.Attempts.Values.Sum(a=>(long)a)??0)+" failed attempts";
@@ -221,7 +223,12 @@ internal sealed partial class Feature : IDisposable
                 stockHints.Clear();
                 if (providers.Any(x=>x.Name=="Sentinel Inventory" && x.Enabled)) ReadStock();
             }
-            if (running) Execute(now);
+            RefreshSoloPlan(now);
+            if (running)
+            {
+                Execute(now);
+                ObserveSolo(now);
+            }
             else if (claim>0) ClaimTick(now);
             else { ProcessSet(now); Scheduled(now); }
         }
@@ -275,9 +282,11 @@ internal sealed partial class Feature : IDisposable
         }
         catch (Exception) { /* Local gear checks remain available without Hub. */ }
         if (hub?.Busy==true) return "Hub readiness · "+hub.Status;
-        int threshold=hub?.RepairEnabled==true ? Math.Max(character.RepairAt,hub.RepairThreshold) : character.RepairAt;
+        bool automatic=character.Preferences.AutomaticRepair && hub?.RepairEnabled==true;
+        int threshold=automatic ? Math.Max(character.RepairAt,hub!.RepairThreshold) : character.RepairAt;
         if (progress.Durability>=0 && progress.Durability<=threshold)
-            return $"Repair required · equipment at {progress.Durability}%. Waiting for readiness.";
+            return automatic && progress.Durability<=hub!.RepairThreshold ? $"Waiting for Hub auto-repair · {progress.Durability}% durability." :
+                $"Repair equipment at {progress.Durability}% or check the repair thresholds in Azure and Hub.";
         return null;
     }
 
@@ -296,6 +305,7 @@ internal sealed partial class Feature : IDisposable
             services.Nav.Dispose();
             arena.Dispose();
             hunter.Dispose();
+            reader.RestoreOnDispose=character.Preferences.RestoreOriginal;
             reader.Dispose();
             Flush(long.MaxValue);
         }

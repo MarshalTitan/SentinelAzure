@@ -162,9 +162,16 @@ internal sealed partial class Feature
                 if (target.Hunt is {} missing && progress.Learned.Contains(missing.Spell.Number))
                 {
                     order.SkippedQuests.Clear();
-                    character.Acquired++;
-                    order.Completed++;
+                    if (order.Credit(missing.Spell.Number)) character.Acquired++;
                     Record($"#{missing.Spell.Number} {missing.Spell.Name} verified. Stage {target.Stage} remains uncleared.");
+                }
+                else if (target.Hunt is {} failed)
+                {
+                    if (!character.Preferences.DeathRecovery || !character.Preferences.AutomaticRetry)
+                    { EndRun("Carnivale attempt ended. Automatic recovery is off.",false); return; }
+                    order.Reject(failed.Pick.Source.Id,r.Message,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),true);
+                    ReportFault("Stage defeat · "+r.Message,failed.Spell.Number);
+                    Record(r.Message);
                 }
                 else Record(r.Message);
                 scanAt=equipSince=0;
@@ -173,6 +180,7 @@ internal sealed partial class Feature
             }
             if (r.State!=Activity.Learned || arena.Step!=ArenaStep.Complete)
             { EndRun(r.Message,false); return; }
+            bool witnessed=arena.LessonObserved;
             arena.Stop();
             order.SkippedQuests.Clear();
             order.StageNotes.Remove(target.Stage);
@@ -182,16 +190,26 @@ internal sealed partial class Feature
                 SaveLesson(hunt,progress.Learned.Contains(n)?"Learned":"Stage cleared · still missing");
                 if (progress.Learned.Contains(n))
                 {
-                    character.Acquired++;
-                    order.Completed++;
+                    if (order.Credit(n)) character.Acquired++;
                     Record($"Stage {target.Stage} cleared · #{n} {hunt.Spell.Name} verified.");
                 }
                 else
                 {
                     string id=hunt.Pick.Source.Id;
-                    order.Count(id);
-                    if (order.Attempts[id]>=character.Preferences.MaxAttempts) order.Problems[id]="Attempt limit reached.";
-                    Record($"Stage {target.Stage} cleared · #{n} still missing. Rechecking sources.");
+                    if (witnessed)
+                    {
+                        order.Miss(id);
+                        if (!character.Preferences.RepeatUntilLearned && order.Attempts[id]>=character.Preferences.MaxAttempts)
+                            order.Problems[id]="Attempt limit reached.";
+                        Record($"Stage {target.Stage} cleared · #{n} still missing. Rechecking sources.");
+                    }
+                    else
+                    {
+                        string reason=$"Stage {target.Stage} cleared without a confirmed teaching action for #{n}.";
+                        order.Reject(id,reason,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),true);
+                        ReportFault(reason,n);
+                        Record(reason);
+                    }
                 }
             }
             else

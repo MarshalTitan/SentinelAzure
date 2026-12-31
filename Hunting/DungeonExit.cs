@@ -14,7 +14,7 @@ internal sealed class DungeonExit(Services s)
     internal void Reset() => gate.Reset();
 
     internal static bool Approved(AzureSource source) =>
-        source.Kind=="Dungeon" && source.Unrestricted && source.TerritoryId!=0 && source.DutyId!=0 &&
+        source.Unrestricted && source.TerritoryId!=0 && source.DutyId!=0 &&
         !string.IsNullOrEmpty(source.Id) &&
         (DutyLesson.Supports(source) || DungeonTeachers.Find(source) is { Automatic:true });
 
@@ -22,7 +22,7 @@ internal sealed class DungeonExit(Services s)
         source.TerritoryId!=0 && source.DutyId!=0 && source.TerritoryId==territory &&
         source.DutyId==duty && source.DutyId==directorDuty;
 
-    internal HuntResult Tick(AzureSource source,ulong owner,long now)
+    internal HuntResult Tick(AzureSource source,ulong owner,long now,bool synced=false)
     {
         try
         {
@@ -31,7 +31,7 @@ internal sealed class DungeonExit(Services s)
                 s.Player.IsLoaded && s.Player.ContentId!=owner)
                 return gate.Stop("Cannot verify the dungeon or character. Automatic exit cancelled.");
 
-            var state=Inspect(source,out var reason);
+            var state=Inspect(source,synced,out var reason);
             var result=gate.Advance(source,owner,now,state,reason,out bool request);
             if (request)
             {
@@ -50,14 +50,14 @@ internal sealed class DungeonExit(Services s)
 
     internal enum State { Invalid, Busy, Ready, Zoning }
 
-    internal static unsafe bool Solo(Services s)
+    internal static unsafe bool Solo(Services s,bool synced=false)
     {
         var finder=ContentsFinder.Instance();
         var queue=finder==null ? null : finder->GetQueueInfo();
-        return queue!=null && !queue->PoppedContentIsMinimalIL &&
-            DutyLesson.Solo(queue->PoppedContentIsUnrestrictedParty,
-                queue->PoppedContentIsLevelSync || s.Player.IsLevelSynced,queue->PoppedContentIsExplorerMode,
-                s.Party.Length,s.Party.IsAlliance);
+        return queue!=null && !queue->PoppedContentIsMinimalIL && !queue->PoppedContentIsExplorerMode &&
+            queue->PoppedContentIsUnrestrictedParty && queue->PoppedContentIsLevelSync==synced &&
+            (synced || !s.Player.IsLevelSynced) && s.Party.Length is >=0 and <=1 &&
+            !s.Party.IsAlliance && !s.Condition[ParticipatingInCrossWorldPartyOrAlliance];
     }
 
     internal static unsafe bool ExactDirector(AzureSource source,uint territory,uint duty)
@@ -65,11 +65,15 @@ internal sealed class DungeonExit(Services s)
         var framework=EventFramework.Instance();
         var director=framework==null ? null : framework->GetInstanceContentDirector();
         return director!=null && director->ContentId!=0 &&
-            director->InstanceContentType==InstanceContentType.Dungeon &&
+            director->InstanceContentType==(source.Kind switch
+            {
+                "Trial"=>InstanceContentType.Trial, "Raid"=>InstanceContentType.Raid,
+                _=>InstanceContentType.Dungeon
+            }) &&
             Matches(source,territory,duty,EventFramework.GetContentFinderCondition(ContentType.Instance,director->ContentId));
     }
 
-    private unsafe State Inspect(AzureSource source,out string reason)
+    private unsafe State Inspect(AzureSource source,bool synced,out string reason)
     {
         reason="Waiting for the dungeon transition.";
         if (s.Condition.Any(BetweenAreas,BetweenAreas51)) return State.Zoning;
@@ -82,8 +86,8 @@ internal sealed class DungeonExit(Services s)
             !s.Condition.Any(BoundByDuty,BoundByDuty56,BoundByDuty95))
             return gate.Sent && duty==0 ? State.Zoning : State.Invalid;
 
-        reason="Cannot confirm a solo unrestricted dungeon with sync disabled.";
-        if (!Solo(s)) return State.Invalid;
+        reason="Cannot confirm the registered solo duty and sync settings.";
+        if (!Solo(s,synced)) return State.Invalid;
 
         reason="Waiting for combat, casting and cutscenes to finish.";
         if (s.Condition.Any(InCombat,Casting,Casting87,WatchingCutscene,WatchingCutscene78,

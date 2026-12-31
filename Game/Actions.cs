@@ -196,10 +196,11 @@ internal sealed unsafe partial class GameReader
         return true;
     }
 
+    internal bool RestoreOnDispose { get; set; } = true;
     public void Dispose()
     {
         if (disposed) return;
-        try { if (backup?.Pending==true && CanAct) TryRestore(out _); }
+        try { if (RestoreOnDispose && backup?.Pending==true && CanAct) TryRestore(out _); }
         catch (Exception e) { services.Log.Debug(e,"Azure could not restore the original spell slots at unload."); }
         disposed=true;
         ClearPending();

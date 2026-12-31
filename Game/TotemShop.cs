@@ -43,6 +43,7 @@ internal sealed unsafe partial class GameReader
 
     // UI draw can inspect this short-lived snapshot without touching game
     // pointers. Claim re-reads the entire visible mapping before dispatch.
+    internal bool OfferAvailable(uint id) => totemIds.Any(x=>x.Value==id && CanClaim(x.Key));
     public bool CanClaim(int number) => pendingClaim==0 && Environment.TickCount64<offersUntil &&
         offers.ContainsKey(number);
 

@@ -15,7 +15,8 @@ internal sealed partial class Feature
         new(6,"Blue Mage Log",ObsidianIcon.List),new(7,"Leveling",ObsidianIcon.Layers),
         new(8,"Automation Queue",ObsidianIcon.Rocket),new(9,"Statistics",ObsidianIcon.Pulse),
         new(10,"History",ObsidianIcon.History),new(11,"Plugins",ObsidianIcon.Plug,true),
-        new(12,"Settings",ObsidianIcon.Gear),new(13,"Performance",ObsidianIcon.Pulse)
+        new(12,"Settings",ObsidianIcon.Gear),new(13,"Performance",ObsidianIcon.Pulse),
+        new(14,"Solo Completion",ObsidianIcon.Star)
     ];
     private int profile;
     private bool equipment;
@@ -26,6 +27,7 @@ internal sealed partial class Feature
             case "pause": if (running) EndRun("Paused.",false); return true;
             case "stop": EndRun("Stopped.",true); return true;
             case "resume": Resume(); return true;
+            case "solo": settings.Page=14; break;
             case "book": settings.Page=1; break;
             case "farm": settings.Page=2; break;
             case "queue": settings.Page=8; break;
@@ -56,6 +58,7 @@ internal sealed partial class Feature
                 case 11: PluginsPage(c); break;
                 case 12: PreferencesPage(c); break;
                 case 13: ReviewPage(c); break;
+                case 14: SoloPage(c); break;
                 default: Dashboard(c); break;
             }
         }
@@ -153,6 +156,8 @@ internal sealed partial class Feature
     {
         var p=progress;
         float y=Header(c,"Blue Mage progression",summary);
+        if (c.Button("solo-open","Solo Completion",0,y,c.Width,40,ObsidianIcon.Star,Mint)) Go(14);
+        y+=46;
         float a=(c.Width-14)/2;
         if (c.Button("complete","Complete Blue Mage",0,y,a,40,ObsidianIcon.Play,Mint)) Start(RunMode.Complete,[]);
         if (c.Button("queue","Automation queue",a+14,y,a,40,ObsidianIcon.Rocket)) Go(8);

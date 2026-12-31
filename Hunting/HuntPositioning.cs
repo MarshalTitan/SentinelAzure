@@ -31,16 +31,16 @@ internal sealed partial class Hunter
     }
 
     private HuntResult? Position(IBattleNpc mob,IPlayerCharacter local,int number,float distance,
-        bool combat,bool ours,long now)
+        bool combat,bool ours,long now,bool waitSecond)
     {
         bool claimed=mob.TargetObjectId is not (0 or 0xE0000000) && !ours;
         if (claimed) return combat ? Pause("The enemy has another target.") : Unavailable("Enemy already claimed.");
         if (selected && s.Targets.Target?.GameObjectId!=mobId)
             return Pause("The selected target changed during positioning.");
-        bool ready=!mob.IsCasting && !local.IsCasting && !s.Condition[Casting] &&
+        bool ready=now>=actionAt && !mob.IsCasting && !local.IsCasting && !s.Condition[Casting] &&
             !s.Condition[Mounted] && !s.Condition[InFlight] && local.CurrentHp*100L>local.MaxHp*65L &&
             (combat ? engaged && ours : !engaged && now>=pullAt && mob.CurrentHp==mob.MaxHp);
-        var next=ready ? HuntPosition.Need(number,observed,engaged,distance,stance) : Stance.Hold;
+        var next=ready ? HuntPosition.Need(number,observed && !waitSecond,engaged,distance,stance) : Stance.Hold;
         if (stance!=Stance.Hold && (next!=stance || now-positionAt>8000))
         {
             Halt();

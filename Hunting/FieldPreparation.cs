@@ -4,7 +4,7 @@ namespace SentinelAzure;
 // preparation, so learning one of the alternatives is enough to resume.
 internal static class FieldPreparation
 {
-    private static int[][] Groups(AzureSource source,int level)
+    internal static int[][] Groups(AzureSource source,int level)
     {
         if (source.Id=="73:t401:abalathianwamoura") return [[31],[24,35]];
         if (source.Id.StartsWith("57:",StringComparison.Ordinal)) return [[12]];

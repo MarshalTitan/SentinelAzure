@@ -17,7 +17,7 @@ internal sealed partial class Feature
         var seconds=(int)Math.Clamp(q.Seconds,0,int.MaxValue);
         int eta=q.Completed>0 && seconds>0 && q.Initial>q.Completed
             ? (int)Math.Min(int.MaxValue,(long)seconds*(q.Initial-q.Completed)/q.Completed) : -1;
-        return new(phase,title,$"{q.Mode} · {q.Attempts.Values.Sum(a=>(long)a)} unsuccessful attempts",
+        return new(phase,title,$"{q.Mode} · {q.Misses.Values.Sum(a=>(long)a)} missed rolls · {q.Failures.Values.Sum(a=>(long)a)} route failures",
             Math.Max(0,q.Completed), Math.Max(0,q.Initial),seconds,eta,
             running && !lease.IsHeld ? "Waiting for readiness or exclusive control" : expedition!=null ? "AutoDuty" : "",
             workflowInterrupted ? "Interrupted. Open Azure history for the last verified step." : "",

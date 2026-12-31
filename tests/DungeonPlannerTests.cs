@@ -30,7 +30,7 @@ internal static class DungeonPlannerTests
             var pick=Planner.Rank(spell,context,prefs).Single();
             Check(pick.Automated==teacher.Automatic && Auto(spell)==teacher.Automatic,teacher.SourceId);
             if (!teacher.Automatic) continue;
-            Check(pick.Tier==6 && pick.Reason.Contains("AutoDuty") && pick.Reason.Contains("Unrestricted solo")
+            Check(pick.Tier==5 && pick.Reason.Contains("AutoDuty") && pick.Reason.Contains("Unrestricted solo")
                 && !pick.Reason.Contains("sync",StringComparison.OrdinalIgnoreCase)
                 && !pick.Reason.Contains("guarantee",StringComparison.OrdinalIgnoreCase),
                 "unrestricted route and learning check "+teacher.SourceId);
@@ -76,7 +76,7 @@ internal static class DungeonPlannerTests
         p.DutyLevels[source.DutyId]=81;
         Check(!Auto(boss),"live level gate");
         p.DutyLevels[source.DutyId]=80;
-        Check(Auto(boss) && Planner.Rank(boss,context,prefs).Single().Tier==6,"authorized solo at level");
+        Check(Auto(boss) && Planner.Rank(boss,context,prefs).Single().Tier==5,"authorized solo at level");
         p.OnBlue=false;
         Check(!Auto(boss),"job changed");
         p.OnBlue=true;

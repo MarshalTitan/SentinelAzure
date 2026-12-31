@@ -43,6 +43,13 @@ internal sealed class TeacherWatch(ulong actor,int number)
     internal static bool Egg(uint name,uint id)=>name==2267 && id is 0x8F7 or 0x8F8;
     internal void TriedEgg(ulong id)=>eggs.Add(id);
 
+    // The Vangob starts using Drill Cannons below half health. A fixed
+    // single 1000-HP step gives a strict upper bound independent of gear.
+    internal static bool ChipVangob(uint hp,uint maximum,bool equipped,bool casting,bool clear) =>
+        equipped && !casting && clear && hp>1000 && hp<=maximum && hp*2L>=maximum;
+    internal static bool ReadyToFinish(bool first,bool? second,long delayLeft) =>
+        first && second!=false && delayLeft<=0;
+
     internal static int Shot(ISet<int> equipped,uint mp,bool interruptAdd)
     {
         if (interruptAdd && equipped.Contains(24)) return 24;
@@ -61,6 +68,7 @@ internal sealed class TeacherWatch(ulong actor,int number)
         if (bossAlive && number==15 && (name,type) is (1550,0x3A3) or (2180,0x8D5))
             return -1; // Tonberry deaths increase the King's damage.
         if (number==19 && (name,type)==(2655,0xAF0)) return -1;
+        if (Engaged && bossAlive && (number,name,type) is (45,1186,0xD0) or (47,2833,0xBAD)) return 0;
         if (number==28 && bossAlive && Engaged && Observed)
         {
             if ((name,type)==(1536,0x4B10)) return 0;
@@ -139,6 +147,33 @@ internal static class TeacherApproach
         }
         return target+dir*(radii+gap);
     }
+    // A loaded, exact opening boss may be farther away than the normal
+    // engagement radius. Follow only a short, validated prefix of the mesh
+    // route, then re-read the actor and the path before moving farther.
+    internal static List<Vector3>? Prefix(Vector3 here,Vector3 target,List<Vector3> path)
+    {
+        if (path.Count is 0 or >128 || !(Vector3.Distance(path[^1],target)<=3) ||
+            !(Vector3.Distance(here,target) is >30 and <=75)) return null;
+        var result=new List<Vector3>();
+        var previous=here;
+        float budget=15;
+        foreach (var point in path)
+        {
+            float length=Vector3.Distance(previous,point);
+            if (!float.IsFinite(length)) return null;
+            if (length<.01f) continue;
+            if (length>=budget)
+            {
+                result.Add(Vector3.Lerp(previous,point,budget/length));
+                break;
+            }
+            result.Add(point);
+            previous=point;
+            budget-=length;
+        }
+        return result.Count!=0 && Vector3.Distance(result[^1],target)+5<Vector3.Distance(here,target) &&
+            HuntPosition.ShortPath(here,result[^1],result) ? result : null;
+    }
     internal static bool Safe(Vector3 here,Vector3 goal,List<Vector3> path,
         IEnumerable<(Vector3 Position,float Radius)> others)
     {
@@ -165,7 +200,13 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
     private readonly Hunter controller=new(s);
     private readonly StageMotion motion=new();
     private readonly DungeonEvasion evasion=new(s);
-    private TeacherWatch? watch;
+    private TeacherWatch? watch,second;
+    private long settleUntil;
+    internal bool Synced {get;set;}
+    internal bool OwnedPause {get;set;}
+    internal DungeonTeacher? Companion {get;set;}
+    private readonly HashSet<int> witnessed=[];
+    internal bool Witnessed(int number)=>witnessed.Contains(number);
     private ulong owner;
     private string sourceId="";
     private long started,missing,disengaged,nextCast,nextProbe;
@@ -178,7 +219,7 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
     private Vector3 origin,goal,anchor;
     private long movingAt;
     private int approaches;
-    private bool continuing;
+    private bool continuing,openingStep;
     private bool Moving=>query!=null || sent!=null;
     private bool Navigator=>s.Nav.Compatible;
     private bool ForeignRoute()=>s.Nav.Busy && !s.Nav.Owns ||
@@ -224,8 +265,11 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         if (query==null)
         {
             if (++approaches>6) return Pause("Unable to secure a clear approach to the selected teacher.");
-            if (TeacherApproach.Goal(here,boss.Position,radii,range,clear,approaches) is not {} aim)
-                return Pause("The teacher is outside the safe approach area.");
+            openingStep=boundTeacher?.DutyId is 56 or 74 or 77 or 93 or 112 &&
+                Vector3.Distance(here,boss.Position)>radii+30 && !s.Condition[InCombat];
+            var destination=openingStep ? boss.Position :
+                TeacherApproach.Goal(here,boss.Position,radii,range,clear,approaches);
+            if (destination is not {} aim) return Pause("The teacher is outside the safe approach area.");
             movingAt=now;
             origin=here;
             goal=aim;
@@ -241,8 +285,16 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
             continuing=true;
             return Wait("Checking the approach to the teacher.");
         }
-        if (!query.IsCompletedSuccessfully || query.Result is not {} route ||
-            Vector3.Distance(here,origin)>2 || !TeacherApproach.Safe(here,goal,route,others))
+        if (!query.IsCompletedSuccessfully || query.Result is not {} route || Vector3.Distance(here,origin)>2)
+            return Pause("No confirmed path to the selected teacher.");
+        if (openingStep)
+        {
+            if (TeacherApproach.Prefix(here,goal,route) is not {} prefix)
+                return Pause("No safe approach to the opening boss.");
+            goal=prefix[^1];
+            route=prefix;
+        }
+        if (!TeacherApproach.Safe(here,goal,route,others))
             return Pause("No short clear path to the selected teacher.");
         query=null;
         cancel?.Dispose();
@@ -266,7 +318,8 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         approaches=0;
         if (boundTeacher!=null) s.Duty.DutyCompleted-=OnCompleted;
         boundTeacher=null;
-        watch=null;
+        watch=second=null;
+        settleUntil=0;
         owner=0;
         sourceId="";
         started=missing=disengaged=nextCast=nextProbe=0;
@@ -327,7 +380,7 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         int number=plan.Spell.Number;
         if (DungeonTeachers.Find(source) is not {Automatic:true} lesson || number is 10 or 41 ||
             lesson.Number!=number || lesson.SourceId!=source.Id || !source.Unrestricted ||
-            source.Kind!="Dungeon" || lesson.TerritoryId!=source.TerritoryId || lesson.DutyId!=source.DutyId)
+            lesson.TerritoryId!=source.TerritoryId || lesson.DutyId!=source.DutyId)
             return new(Activity.Unavailable,"No verified automatic encounter for this source.");
         if (!s.Framework.IsInFrameworkUpdateThread || !p.Valid || !p.OnBlue || !s.Player.IsLoaded ||
             !s.Client.IsLoggedIn || s.Player.ClassJob.RowId!=36 || s.Player.ContentId==0 || s.Client.IsPvP ||
@@ -347,12 +400,8 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
                 return new(Activity.Attempt,$"Defeated {source.Enemy}. {plan.Spell.Name} is still missing.");
             if (bound.Defeated && !combat) return Wait("Checking the spellbook after the confirmed defeat.");
         }
-        var finder=ContentsFinder.Instance();
-        var queue=finder==null?null:finder->GetQueueInfo();
-        if (queue==null || !DutyLesson.Solo(queue->PoppedContentIsUnrestrictedParty,
-            queue->PoppedContentIsLevelSync || s.Player.IsLevelSynced,queue->PoppedContentIsExplorerMode,
-            s.Party.Length,s.Party.IsAlliance) || s.Condition[DutyRecorderPlayback])
-            return Pause("This lesson requires a live, solo unrestricted dungeon without level sync.");
+        if (!DungeonExit.Solo(s,Synced) || s.Condition[DutyRecorderPlayback])
+            return Pause("This lesson requires the verified solo unrestricted duty and selected sync settings.");
         if (started==0)
         {
             started=now;
@@ -367,7 +416,7 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         if (now>=nextProbe)
         {
             nextProbe=now+500;
-            if (controller.ControllerConflict() is {} conflict) return Pause(conflict);
+            if (controller.ControllerConflict(OwnedPause) is {} conflict) return Pause(conflict);
             if (Navigator && ForeignRoute())
                 return Pause("Another movement route is active at the teacher.");
         }
@@ -388,7 +437,8 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         var mobs=s.Objects.OfType<IBattleNpc>().Where(Live).ToArray();
         if (watch==null)
         {
-            var candidates=mobs.Where(n=>Matches(n) && n.IsTargetable && Gap(n)<=30.5f).Take(2).ToArray();
+            float maximum=DungeonTeachers.Arena(source) ? 70 : 30.5f;
+            var candidates=mobs.Where(n=>Matches(n) && n.IsTargetable && Gap(n)<=maximum).Take(2).ToArray();
             if (candidates.Length>1) return Pause("Multiple matching teachers are in range. Select an isolated encounter.");
             if (candidates.Length==0) return now-started<12000 ? Wait("Locating the selected teacher.") :
                 new(Activity.Unavailable,"The selected teacher is no longer in range.");
@@ -397,6 +447,14 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
             s.Duty.DutyCompleted+=OnCompleted;
             boundTeacher=lesson;
             Observe(watch,lesson,target,player.Address,true);
+            if (Companion is {} companion)
+            {
+                if (!companion.Automatic || companion.DutyId!=lesson.DutyId ||
+                    companion.TerritoryId!=lesson.TerritoryId || !companion.Matches(target.NameId,target.BaseId))
+                    return Pause("The grouped spells no longer share a verified teacher.");
+                second=new(target.GameObjectId,companion.Number);
+                Observe(second,companion,target,player.Address,true);
+            }
         }
         var fight=watch;
         var boss=mobs.FirstOrDefault(n=>n.GameObjectId==fight.Actor);
@@ -405,8 +463,18 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
             if (!Matches(boss)) return Pause("The locked enemy identity changed.");
             missing=0;
             Observe(fight,lesson,boss,player.Address,false);
+            if (fight.Observed && witnessed.Add(number) && number==45)
+                settleUntil=now+3500; // Ifrit's delayed helper explosion follows the visual.
+            if (second!=null && Companion is {} companion)
+            {
+                Observe(second,companion,boss,player.Address,false);
+                if (second.Observed) witnessed.Add(companion.Number);
+            }
             if (combat && (Attacking(boss) || boss.StatusFlags.HasFlag(StatusFlags.InCombat)))
+            {
                 fight.Engaged=true;
+                if (second!=null) second.Engaged=true;
+            }
             if (!combat && fight.Engaged)
             {
                 if (disengaged==0) disengaged=now;
@@ -466,6 +534,9 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         }
 
         int hp=(int)(player.CurrentHp*100L/Math.Max(1u,player.MaxHp));
+        if (number==40 && player.StatusList.Any(x=>x.StatusId==569))
+            return Cast(DungeonCombat.ActionId(73)) ? Wait("Removing Slime before Tail Screw.") :
+                Wait("Waiting for Exuviation to remove Slime.");
         if (hp<=65)
         {
             if (Moving && (hp<32 || p.Equipped.Overlaps([58,108,13])))
@@ -477,13 +548,15 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         }
         if (combat)
         {
+            // Zu must teach Sonic Boom before breaking eggs for Flying Frenzy.
+            var tactics=fight.Observed && second is {Observed:false} ? second : fight;
             var add=mobs.Where(x=>x.IsTargetable && Gap(x)<=24.5f)
-                .Select(x=>(Npc:x,Rank:fight.Priority(x.GameObjectId,x.NameId,x.BaseId,Matches(x),Attacking(x),boss!=null)))
+                .Select(x=>(Npc:x,Rank:tactics.Priority(x.GameObjectId,x.NameId,x.BaseId,Matches(x),Attacking(x),boss!=null)))
                 .Where(x=>x.Rank>=0).OrderBy(x=>x.Rank).ThenBy(x=>Gap(x.Npc)).Select(x=>x.Npc).FirstOrDefault();
             if (add!=null)
             {
                 if (!Shoot(add,true)) return Wait("Waiting for a clear shot at the add.");
-                if (TeacherWatch.Egg(add.NameId,add.BaseId)) fight.TriedEgg(add.GameObjectId);
+                if (TeacherWatch.Egg(add.NameId,add.BaseId)) tactics.TriedEgg(add.GameObjectId);
                 return Wait("Clearing "+add.Name.TextValue+" with a single-target spell.");
             }
         }
@@ -493,7 +566,8 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
         {
             var check=ActionManager.GetActionInRangeOrLoS(am->GetAdjustedActionId(HuntRules.WaterCannon),
                 (NativeObject*)player.Address,(NativeObject*)boss.Address);
-            float range=TeacherApproach.Range(lesson.PreferredRange,fight.Observed);
+            float range=fight.Observed && second is {Observed:false} && Companion is {} other
+                ? other.PreferredRange : TeacherApproach.Range(lesson.PreferredRange,fight.Observed);
             if (Approach(player.Position,player.HitboxRadius+boss.HitboxRadius,range,
                 DungeonCombat.MayFace(check),boss,mobs,now) is {} move) return move;
         }
@@ -503,10 +577,20 @@ internal sealed unsafe class TeacherEncounter(Services s) : IDisposable
             return Cast(HuntRules.Addle,boss) || Cast(HuntPosition.OffGuard,boss)
                 ? Wait("Engaging the teacher without damage.") : Wait("Waiting for Addle or Off-guard.");
         }
-        if (fight.CanFinish(boss.GameObjectId,Matches(boss),Live(boss),boss.IsTargetable,combat))
+        if (number==5 && !fight.Observed && boss.IsTargetable && Gap(boss)<=3.8f &&
+            TeacherWatch.ChipVangob(boss.CurrentHp,boss.MaxHp,p.Equipped.Contains(36),boss.IsCasting,
+                !mobs.Any(x=>x.GameObjectId!=boss.GameObjectId && x.IsTargetable && Gap(x)<6)) &&
+            Cast(p.ActionIds.GetValueOrDefault(36)))
+        {
+            nextCast=now+7200;
+            return Wait("Lowering the Vangob below half HP with 1000 Needles.");
+        }
+        if (TeacherWatch.ReadyToFinish(fight.Observed,second?.Observed,settleUntil-now) &&
+            fight.CanFinish(boss.GameObjectId,Matches(boss),Live(boss),boss.IsTargetable,combat))
             return Shoot(boss,false) ? Wait($"Confirmed {plan.Spell.Name}. Finishing the teacher.")
                 : Wait("Waiting for a clear shot at the teacher.");
-        if (now-started>120000) return Pause($"No confirmed {plan.Spell.Name} effect. Check the encounter setup.");
-        return Wait($"Holding damage for {plan.Spell.Name}. {lesson.Setup}");
+        var waiting=fight.Observed && second is {Observed:false} ? Companion! : lesson;
+        if (now-started>120000) return Pause($"No confirmed effect for #{waiting.Number}. Check the encounter setup.");
+        return Wait($"Holding damage for #{waiting.Number}. {waiting.Setup}");
     }
 }

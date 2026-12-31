@@ -11,7 +11,7 @@ namespace SentinelAzure;
 
 // Armed only after our own single-entry registration reaches the exact solo
 // dungeon. A zone change or an absent target alone cannot authorize a retry.
-internal sealed class DungeonRecovery(Services s,AzureSource source,ulong owner)
+internal sealed class DungeonRecovery(Services s,AzureSource source,ulong owner,bool synced=false)
 {
     private bool watching,shown,clicked;
     private long readyAt;
@@ -90,7 +90,7 @@ internal sealed class DungeonRecovery(Services s,AzureSource source,ulong owner)
             s.Condition.Any(InCombat,BetweenAreas,BetweenAreas51,WatchingCutscene,WatchingCutscene78,LoggingOut) ||
             !s.Condition.Any(BoundByDuty,BoundByDuty56,BoundByDuty95) ||
             !Matches(source,s.Duty.ContentFinderCondition.RowId,s.Client.TerritoryType,owner,s.Player.ContentId) ||
-            !DungeonExit.Solo(s) || !DungeonExit.ExactDirector(source,s.Client.TerritoryType,s.Duty.ContentFinderCondition.RowId) ||
+            !DungeonExit.Solo(s,synced) || !DungeonExit.ExactDirector(source,s.Client.TerritoryType,s.Duty.ContentFinderCondition.RowId) ||
             s.Gui.GetAddonByName("SelectOk").IsVisible || s.Gui.GetAddonByName("ContentsFinderConfirm").IsVisible)
             return wait;
         var agent=AgentRevive.Instance();

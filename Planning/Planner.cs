@@ -2,11 +2,19 @@ using System.Numerics;
 
 namespace SentinelAzure;
 
+public enum DutySyncMode { Unsynced, Synced, Fastest }
+
 public sealed class AzurePreferences
 {
     public bool PreferOpenWorld = true, PreferSolo = true, PreferFastest = true;
     public bool AllowDungeons = true, AllowTrials = true, AllowRaids = true, AllowGroups;
     public bool UseAutoDuty = true;
+    // Old profiles that explicitly opted into group guidance keep that preference.
+    private bool? soloOnly;
+    public bool SoloOnly { get=>soloOnly ?? !AllowGroups; set=>soloOnly=value; }
+    public DutySyncMode SyncMode = DutySyncMode.Unsynced;
+    public bool RepeatUntilLearned = true, AutomaticEntry = true, AutomaticExit = true;
+    public bool AutomaticRetry = true, DeathRecovery = true, AutomaticRepair = true, RestoreOriginal = true;
     public bool RepeatDungeonsUntilLearned = true;
     public bool TryAlternatives = true;
     public int MaxAttempts = 5;
@@ -23,6 +31,8 @@ internal sealed record PlannerContext(Progress Progress, Dictionary<string,int> 
     internal string CurrentLocation { get; init; } = "";
     internal Func<AzureSource,bool>? CanPrepare { get; init; }
     internal bool GuidedDungeonLesson { get; init; }
+    internal IReadOnlyDictionary<string,int>? Misses { get; init; }
+    internal IReadOnlyDictionary<string,int>? Failures { get; init; }
 }
 
 internal sealed record RankedSource(AzureSource Source, int Tier, double Minutes,
@@ -110,7 +120,9 @@ internal static class Planner
                     { Reason = $"{group.Count()} spells here · {choice.Pick.Reason}" } });
             }
         }
-        return route.ToArray();
+        // Keep proximity and grouping stable among equivalent methods.
+        return automaticOnly && preferences.PreferOpenWorld
+            ? route.OrderBy(x=>x.Pick.Tier).ToArray() : route.ToArray();
     }
 
     private static double Distance(Vector2? origin, AzureSource s) =>
@@ -153,29 +165,38 @@ internal static class Planner
         // The two original quest lessons can also be selected by the guided
         // encounter driver, which never queues or starts navigation.
         bool questLesson = (spell.Number,s.Id) is (10,"10:d5:coincounter") or (41,"41:d2:galvanththedominator");
-        bool runnableDungeon = s.Kind=="Dungeon" && prefs.AllowDungeons &&
-            (c.GuidedDungeonLesson ? questLesson : prefs.UseAutoDuty) &&
+        bool dungeon = s.Kind=="Dungeon";
+        bool supportedType = dungeon ? prefs.AllowDungeons && (c.GuidedDungeonLesson ? questLesson : prefs.UseAutoDuty)
+            : !c.GuidedDungeonLesson && (s.Kind=="Trial" && prefs.AllowTrials || s.Kind=="Raid" && prefs.AllowRaids);
+        int capacity=dungeon || s.Kind=="Trial" && s.DutyId==56 ? 4 : 8;
+        bool authorized = supportedType && (c.GuidedDungeonLesson || prefs.AutomaticEntry) &&
             p.Valid && p.OnBlue && !p.Learned.Contains(spell.Number) && level>0 && delta>=0 &&
             p.PartySize is >=0 and <=1 && c.PartySize is >=0 and <=1 && p.Duties.GetValueOrDefault(s.DutyId) &&
-            !high && s.Unrestricted && s.Players is 0 or 4 &&
-            (rules==null || rules is {Undersized:true,Alliance:false,Capacity:4}) &&
-            (attempts<cap || !c.GuidedDungeonLesson && prefs.RepeatDungeonsUntilLearned) &&
+            !high && s.Unrestricted && (s.Players==0 || s.Players==capacity) &&
+            (rules==null || rules.Undersized && !rules.Alliance && rules.Capacity==capacity) &&
             !c.Unavailable.Contains(s.Id) && s.Prerequisites.All(p.Learned.Contains) &&
             DungeonTeachers.Find(s) is { Automatic:true } teacher && teacher.Number==spell.Number &&
             c.CanAutomate(s);
-        bool autoDuty = runnableDungeon && !c.GuidedDungeonLesson;
-        bool repeat = autoDuty && prefs.RepeatDungeonsUntilLearned;
+        bool autoDuty = authorized && !c.GuidedDungeonLesson;
+        bool repeat = prefs.RepeatUntilLearned && (s.World || s.Kind=="Carnivale" ||
+            autoDuty && prefs.AutomaticRetry && prefs.RepeatDungeonsUntilLearned);
+        // Legacy queues only stored a combined count. Preserve their original
+        // dungeon behavior while tracking confirmed rolls separately from faults.
+        int rolls=c.Misses?.GetValueOrDefault(s.Id) ?? (autoDuty ? attempts : 0);
+        int faults=c.Failures?.GetValueOrDefault(s.Id) ?? Math.Max(0,attempts-rolls);
+        bool atLimit=(repeat ? faults : attempts)>=cap;
         bool toolkit = p.Learned.Contains(91) && p.Learned.Contains(30) && p.Learned.Overlaps([13,58,108]);
         bool solo = autoDuty || duty && s.Kind is not ("Guildhest" or "Treasure") &&
             !high && !(rules?.Alliance ?? s.Players > 8) && (rules?.Undersized ?? s.Unrestricted) &&
             level > 0 && (delta >= (s.Kind == "Dungeon" ? 10 : 20) || toolkit && s.Kind == "Dungeon");
         bool group = duty && !solo;
-        bool synced = duty && !autoDuty && s.Kind!="Treasure" && (group || delta < 10 ||
-            (!questLesson && toolkit && prefs.PreferFastest && spell.Rank >= 4 && s.Kind == "Dungeon"));
+        bool synced = autoDuty ? DungeonRun.SyncFor(s,prefs,p) :
+            duty && s.Kind!="Treasure" && !group && (delta < 10 || prefs.SyncMode==DutySyncMode.Synced);
         int tier = s.Kind switch
         {
-            "Quest" or "Totem" => 1, "World" => 2, "Special" => 3, "Fate" => 4, "Carnivale" => 5,
-            _ when high => 10, _ when group => 9, _ when synced => 8, "Dungeon" => 6, "Trial" or "Raid" => 7, _ => 10
+            "Quest" or "Totem" => 1, "World" => 2, "Special" => 3, "Fate" => 4, "Carnivale" => 8,
+            _ when high || group => 10, _ when synced => 9,
+            "Dungeon" => 5, "Trial" => 6, "Raid" => 7, _ => 10
         };
         string method = s.Kind switch
         {
@@ -183,7 +204,9 @@ internal static class Planner
             "Quest" => "Starter quest", "World" => "Regular open world",
             "Special" => "Conditional spawn", "Fate" => "FATE or special spawn",
             "Carnivale" => $"Carnivale stage {s.Stage}",
+            _ when autoDuty && synced => "AutoDuty · Level-synced solo",
             "Dungeon" when autoDuty => "AutoDuty · Unrestricted solo",
+            _ when autoDuty => "Azure · Unrestricted solo",
             _ when high => "High-difficulty party", _ when group => "Party recommended",
             _ when synced => "Synced solo candidate", "Dungeon" => "Unrestricted solo candidate",
             "Trial" or "Raid" => "Solo candidate", _ => "Unknown source"
@@ -198,7 +221,8 @@ internal static class Planner
             if (p.Learned.Contains(spell.Number)) return "Already learned";
             if (p.Level <= 0 && s.Kind != "Quest") return "Unlock Blue Mage first";
             if (p.ActionIds.Count != 0 && !p.ActionIds.ContainsKey(spell.Number)) return "Game spell entry unavailable";
-            if (!repeat && attempts >= cap) return $"Attempt limit reached ({attempts}/{cap})";
+            if (atLimit) return repeat ? $"Route failure limit ({faults}/{cap}) · retry deferred objectives" :
+                $"Attempt limit reached ({attempts}/{cap})";
             if (c.Unavailable.Contains(s.Id)) return "Source currently unavailable";
             if (s.Kind == "Dungeon" && !prefs.AllowDungeons) return "Dungeon farming off";
             if (s.Kind == "Trial" && !prefs.AllowTrials) return "Trial farming off";
@@ -220,14 +244,14 @@ internal static class Planner
                     if (!p.UnlockedStages.Contains(s.Stage)) return $"Unlock stage {s.Stage}";
                     break;
                 case "Treasure":
-                    if (!prefs.AllowDungeons || !prefs.AllowGroups) return "Requires group and dungeon farming";
+                    if (prefs.SoloOnly || !prefs.AllowDungeons || !prefs.AllowGroups) return "Requires group and dungeon farming";
                     if (!local) return "Treasure portal required";
                     if (c.PartySize < 2) return "Form a party first";
                     break;
                 case "Dungeon": case "Trial": case "Raid": case "Guildhest":
                     if (!p.Duties.TryGetValue(s.DutyId,out bool unlocked)) return "Duty unlock unknown";
                     if (!unlocked) return "Duty locked";
-                    if (group && !prefs.AllowGroups) return "Group content off";
+                    if (group && (prefs.SoloOnly || !prefs.AllowGroups)) return "Group content off";
                     if (s.Kind=="Guildhest" && c.PartySize!=4) return "Requires a full light party";
                     if (group && c.PartySize < 2) return "Form a party first";
                     if (group && rules is { Undersized:false, Capacity:>1 } && c.PartySize < rules.Capacity)
@@ -265,11 +289,12 @@ internal static class Planner
         double baseTier = tier;
         if (!prefs.PreferOpenWorld && s.World) baseTier = 6 + (tier-2)*.5;
         if (!prefs.PreferSolo && group) baseTier = high ? 8 : 6;
-        double score = baseTier*10 + (prefs.PreferFastest ? Math.Min(42,minutes) : 0) -
+        double score = baseTier*1000 + (prefs.PreferFastest ? Math.Min(42,minutes) : 0) -
             (s.World && local ? 9 : 0) +
             Math.Max(0,fare)/900.0 + Math.Min(8,attempts*2) + 10*preparation.Length +
             (s.World ? Math.Max(0,-delta)*1.3 + Math.Max(0,-delta-4)*5 : 0);
         if (tier == 1) score = held ? 0 : 1;
+        else if (prefs.PreferFastest && SoloPlan.Core.Contains(spell.Number)) score-=4;
         var labels = new List<string>();
         if (pin) labels.Add("Preferred");
         if (!allowed) labels.Add(blocker);
@@ -282,9 +307,9 @@ internal static class Planner
         else if (synced && certain) labels.Add("Sync for guaranteed learn");
         else if (questLesson) labels.Add("Guaranteed learn");
         else if (!certain && spell.Rank > 0) labels.Add($"{spell.Rank}★ · variable chance");
-        if (repeat) labels.Add($"Repeat until learned · {attempts} attempts");
+        if (repeat && rolls>0) labels.Add($"Repeat until learned · {rolls} misses");
         else if (attempts > 0 && attempts < cap) labels.Add($"{attempts}/{cap} attempts");
-        bool automated = allowed && (duty ? runnableDungeon : c.CanAutomate(s));
+        bool automated = allowed && (duty ? authorized : c.CanAutomate(s));
         return new RankedSource(s,tier,minutes,allowed,string.Join(" · ",labels),automated)
             {Score=score,Preferred=pin,Stop=StopKey(s)};
     }

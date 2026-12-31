@@ -17,14 +17,15 @@ internal sealed partial class Feature
         character.Queue?.Mode.ToString()??"Idle";
     private PlannerContext Context => new(progress,character.Queue?.Attempts??[],
         character.Queue?.Unavailable(DateTimeOffset.UtcNow.ToUnixTimeSeconds())??[],CanRun)
-        { CanPrepare = s=>CanRun(s,false) };
+        { CanPrepare = s=>CanRun(s,false), Misses=character.Queue?.Misses, Failures=character.Queue?.Failures };
 
     private bool CanRun(AzureSource source) => CanRun(source,true);
     private bool CanRun(AzureSource source,bool checkPrepared)
     {
         if (!progress.Valid || !progress.OnBlue) return false;
-        if (source.Kind=="Dungeon") return DungeonReason(source)==null;
-        if (source.Kind=="Totem") return progress.TotemItems.ContainsValue(source.ItemId) && source.ItemId!=0;
+        if (source.Kind is "Dungeon" or "Trial" or "Raid") return DungeonReason(source)==null;
+        if (source.Kind=="Totem") return source.ItemId!=0 && (progress.TotemItems.ContainsValue(source.ItemId) ||
+            reader!=null && reader.OfferAvailable(source.ItemId));
         if (source.Kind=="Carnivale")
             return AutomaticStage(source.Stage,LoadoutMode.Carnivale) && StageRoute.Eligible(progress,source.Stage) &&
                 progress.PartySize<=1 && Objectives.Build(progress,character,LoadoutMode.Carnivale,source.Stage).Ready;
@@ -46,13 +47,22 @@ internal sealed partial class Feature
         character.Record(message);
         Changed();
     }
-    private void Start(RunMode mode,int[] numbers,int firstStage=1)
+    private void Start(RunMode mode,int[] numbers,int firstStage=1,bool solo=false)
     {
         if (running || claim!=0) { status="Finish the current request or pause the queue first."; return; }
         if (!fresh || owner==0) { status="Wait for character data."; return; }
         if (mode is RunMode.Selected or RunMode.Weekly or RunMode.Stages or RunMode.Achievements && numbers.Length==0)
         { status="Select at least one objective."; return; }
-        character.Queue=new() {Mode=mode,Targets=numbers.Distinct().ToArray(),FirstStage=firstStage};
+        if (solo && (!progress.OnBlue || progress.PartySize>1 || services.Party.Length>1))
+        { status="Equip Blue Mage and leave your party before starting Solo Completion."; return; }
+        character.Queue=new() {Mode=mode,Targets=numbers.Distinct().ToArray(),FirstStage=firstStage,SoloSession=solo};
+        if (character.Queue.SoloRun)
+        {
+            character.Queue.StartedMissing=SoloPlan.Missing(progress,character.Queue);
+            character.Queue.Initial=character.Queue.StartedMissing.Length;
+            Resume();
+            return;
+        }
         character.Queue.Initial=mode switch
         {
             RunMode.Selected=>numbers.Except(progress.Learned).Count(),
@@ -69,6 +79,8 @@ internal sealed partial class Feature
     {
         if (running || claim!=0 || character.Queue==null) return;
         if (!fresh || services==null) { status="Wait for a fresh character scan."; return; }
+        if (character.Queue.SoloRun && (progress.PartySize>1 || services.Party.Length>1))
+        { status="Leave your party before resuming Solo Completion."; return; }
         if (!progress.OnBlue && !Progression.IncludesJob(character.Queue.Mode))
         { Record("Switch to Blue Mage and resume."); return; }
         manualSet=null;
@@ -77,6 +89,12 @@ internal sealed partial class Feature
         clock=Environment.TickCount64;
         services.Nav.Reset();
         navigationPaused=false;
+        lastSoloChange=clock;
+        lastObservation=0;
+        idleReported=false;
+        totemWaiting=0;
+        collectingTotem=0;
+        soloPlanAt=0;
         running=true;
         workflowInterrupted=false;
         signals?.Emit(character.Queue.Seconds>0 ? SignalKind.Resumed : SignalKind.Started);
@@ -112,6 +130,8 @@ internal sealed partial class Feature
     private void EndRun(string message,bool clear)
     {
         FinishReview("Stopped");
+        if (running && !clear && message!="Paused." && !disposed)
+            ReportFault(message,LiveLesson?.Spell.Number??0);
         workflowInterrupted=running && !clear && message!="Paused." && !disposed;
         if (running) signals?.Emit(workflowInterrupted ? SignalKind.UnexpectedStop :
             !clear ? SignalKind.Paused : message=="Stopped." ? SignalKind.Cancelled : SignalKind.ActivityCompleted);
@@ -135,7 +155,7 @@ internal sealed partial class Feature
         active=null;
         manualSet=null;
         YieldTravel();
-        restoreUntil=character.Backup.Pending ? Environment.TickCount64+45000 : 0;
+        restoreUntil=character.Preferences.RestoreOriginal && character.Backup.Pending ? Environment.TickCount64+45000 : 0;
         if (clear) character.Queue=null;
         Record(message);
         scanAt=0;
@@ -192,6 +212,8 @@ internal sealed partial class Feature
             character.Seconds+=seconds;
             if (q.Seconds%15==0) Changed();
         }
+        if (q.SoloRun && fresh && (progress.PartySize>1 || services.Party.Length>1))
+        { EndRun("Party composition changed. Leave the party before resuming Solo Completion.",false); return; }
         if (expedition!=null) { TickExpedition(q,now); return; }
         if (leveling) { LevelTick(q,now); return; }
         if (manualPlan!=null)
@@ -214,30 +236,38 @@ internal sealed partial class Feature
         {
             var site=plan.Pick.Source;
             if (site.Kind=="Totem" && !fresh) return;
-            HuntResult r=site.Kind=="Totem" ? reader.UseTotem(plan.Spell.Number) :
-                hunter.Tick(plan.Spell,site,progress,character.Teleport,character.FareLimit);
+            HuntResult r=site.Kind=="Totem" ? TotemStep(plan,now) :
+                hunter.Tick(plan.Spell,site,progress,character.Teleport,character.FareLimit,
+                    q.Mode==RunMode.Selected && q.Targets.Contains(plan.Spell.Number) ? q.Targets : null);
             if (r.State==Activity.Running) { status=r.Message; return; }
             if (r.State==Activity.Paused) { EndRun(r.Message,false); return; }
             active=null;
             SaveLesson(plan,r.State==Activity.Learned?"Learned":r.State==Activity.Attempt?"Still missing":"Unavailable");
+            if (site.World && r.State is Activity.Learned or Activity.Attempt)
+            {
+                if (hunter.CompanionMiss is {} second) q.Miss(second);
+                if (hunter.CompanionLearned is {} other && progress.Learned.Contains(other) && q.Credit(other))
+                    character.Acquired++;
+            }
             if (r.State==Activity.Learned)
             {
                 q.SkippedQuests.Clear();
-                character.Acquired++;
+                if (q.Credit(plan.Spell.Number)) character.Acquired++;
                 if (site.World) character.Kills++;
-                q.Completed++;
+                signals?.Emit(SignalKind.Milestone,plan.Spell.Number);
             }
             else if (r.State==Activity.Attempt)
             {
                 character.Kills++;
-                q.Count(site.Id);
-                signals?.Emit(SignalKind.ActionFailed,Math.Min(100000,q.Attempts[site.Id]));
-                if (q.Attempts[site.Id]>=character.Preferences.MaxAttempts) q.Problems[site.Id]="Attempt limit reached.";
+                q.Miss(site.Id);
+                signals?.Emit(SignalKind.Checkpoint,plan.Spell.Number);
+                if (!character.Preferences.RepeatUntilLearned && q.Attempts[site.Id]>=character.Preferences.MaxAttempts) q.Problems[site.Id]="Attempt limit reached.";
             }
             else
             {
                 character.Deferrals++;
                 q.Reject(site.Id,r.Message,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),true);
+                ReportFault(r.Message,plan.Spell.Number);
             }
             Record($"#{plan.Spell.Number} · {site.Location} · {r.Message}");
             nextDecision=now+1200;
@@ -371,7 +401,8 @@ internal sealed partial class Feature
                     needed=stages.SelectMany(o=>StageSet(mode,(int)o.Id).Set.Missing).Distinct().ToArray();
                 }
             }
-            var plan=Objectives.Plan(ctx,character,q,goal,needed).FirstOrDefault();
+            var lessons=Objectives.Plan(ctx,character,q,goal,needed);
+            var plan=lessons.FirstOrDefault();
             if (plan==null)
             {
                 if (q.Mode==RunMode.Quests && goal==Goal.Prerequisites && TryQuestDungeon(q,needs,now)) return;
@@ -379,9 +410,9 @@ internal sealed partial class Feature
                 if (goal==Goal.Stages) q.ContinueStages=false;
                 continue;
             }
-            if (plan.Pick.Source.Kind=="Dungeon")
+            if (plan.Pick.Source.Kind is "Dungeon" or "Trial" or "Raid")
             {
-                StartExpedition(plan,now);
+                StartExpedition(plan,now,lessons);
                 return;
             }
             if (plan.Pick.Source.Kind=="Carnivale")
@@ -422,6 +453,28 @@ internal sealed partial class Feature
         if (prepared!=null && character.PrepareStages)
         {
             StartChallenge(prepared,now);
+            return;
+        }
+        if (q.SoloRun || character.Preferences.RepeatUntilLearned && q.Mode is RunMode.Selected or RunMode.All or RunMode.World)
+        {
+            long utc=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            long retry=SoloPlan.NextRetry(q,progress,character.Preferences,utc);
+            if (retry>utc)
+            {
+                YieldTravel();
+                status=$"Rechecking deferred routes in {retry-utc}s. Other plugins can use movement.";
+                nextDecision=now+Math.Min(15000,(retry-utc)*1000);
+                return;
+            }
+        }
+        if (q.SoloRun)
+        {
+            var missing=SoloPlan.Missing(progress,q);
+            if (missing.Length==0) { EndRun("Solo objectives verified in the spellbook.",true); return; }
+            var blocked=progress.LiveSpells.First(x=>x.Number==missing[0]);
+            var reason=Planner.Rank(blocked,ctx,character.Preferences).FirstOrDefault(x=>SoloPlan.Accept(q.Mode,x.Source));
+            EndRun($"No further automatic steps. {missing.Length} missing. See Solo Completion for prerequisites. " +
+                $"#{blocked.Number} {blocked.Name} · {reason?.Reason ?? "No verified route"}.",false);
             return;
         }
         if (q.Mode is RunMode.Selected or RunMode.All or RunMode.World)

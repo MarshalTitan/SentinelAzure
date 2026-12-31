@@ -17,16 +17,18 @@ internal sealed partial class Hunter(Services services) : IDisposable
     private uint zone,origin,mobName;
     private ulong owner,mobId;
     private long started,teleportAt,arrivedAt,missingAt,targetAt,killAt,probeAt,scanAt;
-    private bool arrived,selected;
+    private bool arrived,selected,teacherDefeated;
+    internal string? CompanionMiss {get;private set;}
+    internal int? CompanionLearned {get;private set;}
     private readonly Dictionary<uint,bool> enemyNames=[];
 
-    internal bool Supports(AzureSource source) => CanHunt(source);
+    internal bool Supports(AzureSource source) => CanHunt(source) || NearbySpawn(source);
 
     public void Dispose() => Stop();
 
     internal void Stop()
     {
-        try { Halt(); }
+        try { ClearDefense(); Halt(); }
         catch (Exception e) { s.Log.Warning("Azure could not confirm a route stop ({Reason}).",e.GetType().Name); }
         active=enemyKey=abilityKey="";
         owner=mobId=0;
@@ -41,6 +43,12 @@ internal sealed partial class Hunter(Services services) : IDisposable
         ResetWamoura();
         ResetHinterlands();
         matches.Clear();
+        lockedFate=0;
+        companion=null;
+        companionObserved=teacherDefeated=false;
+        companionMatches.Clear();
+        primaryAt=0;
+        scanProof.Reset();
         enemyNames.Clear();
     }
 
@@ -102,9 +110,10 @@ internal sealed partial class Hunter(Services services) : IDisposable
     private IBattleNpc? Find(AzureSource source,IPlayerCharacter local,bool combat,int number)
     {
         return s.Objects.OfType<IBattleNpc>().Where(x=>Live(x) && Matches(x,source) &&
-            (combat ? x.TargetObjectId==local.GameObjectId :
-                !x.StatusFlags.HasFlag(StatusFlags.InCombat) && x.CurrentHp==x.MaxHp) &&
-            x.Level<=local.Level && Vector3.DistanceSquared(local.Position,x.Position)<=105*105)
+            Vector3.DistanceSquared(local.Position,x.Position)<=105*105 &&
+            (combat ? Attacking(x,local) : !x.StatusFlags.HasFlag(StatusFlags.InCombat) &&
+                x.CurrentHp==x.MaxHp && x.TargetObjectId is 0 or 0xE0000000) &&
+            ValidFieldActor(source,x,local,true))
             .MinBy(x=>
             {
                 float distance=Vector3.Distance(local.Position,x.Position)-local.HitboxRadius-x.HitboxRadius;
@@ -114,12 +123,13 @@ internal sealed partial class Hunter(Services services) : IDisposable
             });
     }
 
-    internal HuntResult Tick(AzureSpell spell,AzureSource source,Progress progress,bool allowTeleport,int maxGil)
+    internal HuntResult Tick(AzureSpell spell,AzureSource source,Progress progress,bool allowTeleport,int maxGil,
+        IReadOnlyCollection<int>? requested=null)
     {
         HuntResult result;
         try
         {
-            result=Update(spell,source,progress,allowTeleport,maxGil,Environment.TickCount64);
+            result=Update(spell,source,progress,allowTeleport,maxGil,Environment.TickCount64,requested);
             if (result.State is Activity.Blocked or Activity.Attempt or Activity.Unavailable &&
                 s.Condition[InCombat])
                 result=Pause("Combat is still active. "+result.Message);
@@ -129,11 +139,14 @@ internal sealed partial class Hunter(Services services) : IDisposable
             s.Log.Warning("Azure hunt paused on a game or IPC read ({Reason}).",ex.GetType().Name);
             result=Pause("Game or provider check failed. Verify the Plugins page and resume when safe.");
         }
+        (CompanionMiss,CompanionLearned)=FieldSources.Review(result.State,companion,progress,
+            companionObserved,teacherDefeated && observed && issuedAttack,scanProof.Fresh);
         if (result.State!=Activity.Running) Stop();
         return result;
     }
 
-    private unsafe HuntResult Update(AzureSpell spell,AzureSource site,Progress p,bool allowTeleport,int maxGil,long now)
+    private unsafe HuntResult Update(AzureSpell spell,AzureSource site,Progress p,bool allowTeleport,int maxGil,long now,
+        IReadOnlyCollection<int>? requested)
     {
         var flags=s.Condition;
         if (started==0) started=now;
@@ -164,9 +177,13 @@ internal sealed partial class Hunter(Services services) : IDisposable
         if (learned)
         {
             // The unlock can arrive a few frames before the combat flag clears.
-            if (!combat) return new(Activity.Learned,"Spellbook confirmed "+spell.Name+".");
-            if (killAt==0) { Halt(); killAt=now; }
-            return CheckLearning(spell.Number,true,true,now);
+            if (!combat && (!companionObserved || !issuedAttack))
+                return new(Activity.Learned,"Spellbook confirmed "+spell.Name+".");
+            if (killAt==0) { Halt(); fieldEvasion?.Halt(); killAt=now; }
+            if (!teacherDefeated && s.Objects.SearchById(mobId) is IBattleNpc dead &&
+                dead.Address!=0 && dead.NameId==mobName && dead.IsDead && dead.CurrentHp==0)
+                teacherDefeated=true;
+            return CheckLearning(spell.Number,combat,true,now,p);
         }
         if (s.Party.Length>1 || s.Party.IsAlliance) return Pause("Leave the party before solo spell learning.");
         var ui=UIState.Instance();
@@ -190,6 +207,7 @@ internal sealed partial class Hunter(Services services) : IDisposable
             enemyKey=Key(site.Enemy);
             abilityKey=Key(string.IsNullOrWhiteSpace(site.Ability)?spell.Name:site.Ability);
             expectedId=site.ActionId;
+            companion=FieldSources.Companion(spell.Number,site,p,requested);
             if (expectedId==0 && abilityKey.Length==0) return Blocked("No verifiable enemy ability.");
         }
         if (flags[Mounting] || flags[Mounting71] || flags[MountOrOrnamentTransition] ||
@@ -211,16 +229,21 @@ internal sealed partial class Hunter(Services services) : IDisposable
             probeAt=dismountAt=0;
             return Running("Arrived in "+site.Location+". Checking enemies.");
         }
-        if (killAt!=0) return CheckLearning(spell.Number,combat,learned,now);
+        if (killAt!=0) return CheckLearning(spell.Number,combat,learned,now,p);
+        stable=fieldMotion.Sample(local.Position,now,endpoint.HasValue || query!=null ||
+            fieldEvasion?.OwnsPath()==true || flags[Mounted] || flags[InFlight]);
+        int trigger=companion==null ? spell.Number : FieldSources.PositionSpell(spell.Number,observed,companionObserved,
+            engaged ? now-engagedAt : 0);
         if (spell.Number==73) return Wamoura(site,local,combat,now);
         if (mobId==0)
         {
             if (scanAt>now && !combat) return Running("Searching for "+site.Enemy+".");
             scanAt=now+350;
-            var candidate=Find(site,local,combat,spell.Number);
+            var candidate=Find(site,local,combat,trigger);
             if (candidate==null)
             {
                 if (combat) return Pause("Unexpected combat. Resolve it before resuming.");
+                if (site.Kind=="Fate") return Unavailable("The verified local spawn is no longer available.");
                 var point=MapPoint(site);
                 if (point is { } goal && Horizontal(local.Position,goal)>30f)
                     return Navigate(local.Position,goal,false,now);
@@ -234,17 +257,24 @@ internal sealed partial class Hunter(Services services) : IDisposable
             targetAt=now;
             mobName=candidate.NameId;
             mobId=candidate.GameObjectId;
+            lockedFate=EventId(candidate);
             Observe(candidate,local,true);
             return Running("Found "+site.Enemy+".");
         }
         if (s.Objects.SearchById(mobId) is not IBattleNpc mob || mob.Address==0 || mob.NameId!=mobName)
             return Unavailable("Target disappeared without a confirmed defeat.");
         bool targetingUs=mob.TargetObjectId==local.GameObjectId || mob.TargetObjectId==local.EntityId;
-        if (!observed) Observe(mob,local,!engaged && !targetingUs);
+        if (!observed || companion!=null && !companionObserved)
+        {
+            Observe(mob,local,!engaged && !targetingUs && !(combat && pullCount>0));
+            if (observed && primaryAt==0) primaryAt=now;
+        }
         if (mob.IsDead || mob.CurrentHp==0)
         {
             Halt();
+            fieldEvasion?.Halt();
             if (!engaged) return Unavailable("The enemy was defeated before engagement.");
+            teacherDefeated=true;
             killAt=now;
             return Running("Checking the spellbook after the defeat.");
         }
@@ -252,7 +282,8 @@ internal sealed partial class Hunter(Services services) : IDisposable
         // enemies for characters with no other safe ranged pull.
         if (!engaged && now-targetAt>(waitingAddle?105000:60000))
             return Unavailable("Engagement timed out. Check range and pulling spells.");
-        if (!mob.IsTargetable) return Unavailable("The target is no longer available.");
+        if (!ValidFieldActor(site,mob,local,false))
+            return Unavailable("The target, event or ownership changed before the spell was verified.");
         if (!combat && mob.StatusFlags.HasFlag(StatusFlags.InCombat))
         {
             if (endpoint.HasValue || query!=null) Halt();
@@ -261,13 +292,25 @@ internal sealed partial class Hunter(Services services) : IDisposable
         }
         if (!combat && !targetingUs && mob.TargetObjectId is not (0 or 0xE0000000))
             return Unavailable("Another player has the enemy's attention.");
-        if (combat && s.Objects.OfType<IBattleNpc>().Any(x=>x.GameObjectId!=mobId && Live(x) &&
-            x.StatusFlags.HasFlag(StatusFlags.InCombat) && x.TargetObjectId==local.GameObjectId))
-            return Pause("An additional enemy is attacking. Resolve combat before resuming.");
+        if (selected && s.Targets.Target?.GameObjectId!=mobId)
+            return Pause("The selected target changed during the hunt.");
+        if (selected && PreventAutos(now) is {} autos) return autos;
+        if (combat && !flags[Mounted] && !flags[InFlight])
+        {
+            if (targetingUs && !engaged) { engaged=true; engagedAt=now; }
+            if (engaged && AvoidField(local,mob,now) is {} evade) return evade;
+            if (Defend(local,now) is {} defense) return defense;
+        }
+        if (engaged && !targetingUs && (mob.TargetObjectId==mob.GameObjectId || mob.TargetObjectId==mob.EntityId))
+        {
+            if (endpoint.HasValue || query!=null) StopFieldApproach();
+            return now-engagedAt>120000 ? Pause("The teacher did not return to combat.") :
+                Running("Waiting for the teacher’s self-cast to finish.");
+        }
         var distance=Vector3.Distance(local.Position,mob.Position)-mob.HitboxRadius-local.HitboxRadius;
         bool retryPull=!combat && !engaged && pullCount>adjustedPull && pullCount<3 && now>=pullAt &&
             mob.CurrentHp==mob.MaxHp;
-        if (RecoverAim(local,mob,spell.Number,combat,targetingUs,now,retryPull) is {} correction)
+        if (RecoverAim(local,mob,trigger,combat,targetingUs,now,retryPull) is {} correction)
             return correction;
         if (stance==Stance.Hold && !combat && !engaged && (distance>20 || flags[InFlight] && Math.Abs(local.Position.Y-mob.Position.Y)>3f))
             return Navigate(local.Position,mob.Position,true,now);
@@ -276,18 +319,28 @@ internal sealed partial class Hunter(Services services) : IDisposable
         if (flags[InFlight]) return Running("Waiting to land.");
         if (!combat && !engaged && (local.CurrentHp*100L<local.MaxHp*75L || local.CurrentMp<1000))
             return Running("Recovering HP and MP before the pull.");
-        if (Position(mob,local,spell.Number,distance,combat,targetingUs,now) is {} moving) return moving;
-        return Combat(mob,local,spell,distance,now);
+        bool waitSecond=companion!=null && FieldSources.WaitForSecond(observed,companionObserved,now-primaryAt,now-engagedAt);
+        if (Position(mob,local,trigger,distance,combat,targetingUs,now,waitSecond) is {} moving) return moving;
+        return Combat(mob,local,spell,distance,now,trigger,waitSecond);
     }
 
-    private HuntResult CheckLearning(int number,bool combat,bool learned,long now)
+    private readonly FieldScanProof scanProof=new();
+
+    private HuntResult CheckLearning(int number,bool combat,bool learned,long now,Progress progress)
     {
+        bool fresh=scanProof.Sample(progress,combat);
         var outcome=AfterKill(learned,combat,now-killAt,VerifiedFight(number,observed,issuedAttack,pullCount));
+        if (outcome==Activity.Learned && teacherDefeated && companionObserved && !fresh && now-killAt<5000)
+            return Running("Primary spell learned. Verifying the second lesson.");
+        if (outcome==Activity.Attempt && !fresh)
+            return now-killAt>15000 ? Unavailable("The spellbook did not refresh after the defeat.") :
+                Running("Waiting for two new spellbook scans after combat.");
         return new(outcome,outcome switch
         {
             Activity.Learned=>"Spellbook confirmed the new spell.",
             Activity.Attempt=>"Enemy ability and defeat verified. The spell is still missing.",
-            Activity.Unavailable=>"Defeat recorded without a confirmed learning sequence.",
+            Activity.Unavailable=>observed ? "Teacher defeated without a verified finishing attack." :
+                "Teacher defeated before its required action was confirmed.",
             Activity.Paused=>"Combat is still active after the defeat.",
             _=>"Waiting for the spellbook to update."
         });

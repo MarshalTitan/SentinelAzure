@@ -3,7 +3,6 @@ using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using FFXIVClientStructs.FFXIV.Client.Game;
-using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using NativeEnemy=FFXIVClientStructs.FFXIV.Client.Game.Character.BattleChara;
 using static Dalamud.Game.ClientState.Conditions.ConditionFlag;
 using static SentinelAzure.HuntRules;
@@ -148,8 +147,6 @@ internal sealed partial class Hunter
                 teacher.TargetObjectId is 0 or 0xE0000000);
         if (!healing && !PairEnemy(teacher,local,now<pullAt) || ally!=null && !PairEnemy(ally,local,now<allyAt))
             return Unavailable("A Wamoura target was taken or is no longer eligible.");
-        if (combat && s.Objects.OfType<IBattleNpc>().Any(x=>x.GameObjectId!=mobId && x.GameObjectId!=wamouraAlly &&
-            Live(x) && Attacking(x,local))) return Pause("An unrelated enemy joined the Wamoura fight.");
         bool ours=Attacking(teacher,local), partner=ally!=null && Attacking(ally,local);
         if (!observed)
         {
@@ -166,14 +163,7 @@ internal sealed partial class Hunter
         if (endpoint.HasValue || query!=null) { Halt(); return Running("Stopping between the Wamoura pair."); }
         if (s.Condition[Mounted]) return Dismount(now);
         if (s.Condition[InFlight]) return Running("Waiting to land.");
-        var ui=UIState.Instance();
-        if (ui==null) return Pause("Cannot check auto-attack status.");
-        if (ui->WeaponState.AutoAttackState.Get())
-        {
-            if (++autoStops>3 || !ui->WeaponState.AutoAttackState.Set(false)) return Pause("Disable auto-attack to learn Exuviation.");
-            return Running("Disabling auto-attack to preserve both enemies.");
-        }
-        autoStops=0;
+        if (PreventAutos(now) is {} autos) return autos;
         if (!selected)
         {
             s.Targets.Target=teacher;
@@ -181,6 +171,7 @@ internal sealed partial class Hunter
             return Running("Targeting the Abalathian Wamoura.");
         }
         if (s.Targets.Target?.GameObjectId!=mobId) return Pause("Target changed during the Wamoura encounter.");
+        if (combat && Defend(local,now) is {} defense) return defense;
         int hp=(int)(local.CurrentHp*100L/Math.Max(1u,local.MaxHp));
         if (!combat && (hp<90 || local.CurrentMp<2000)) return Running("Recovering before the paired pull.");
         if (combat && hp<=65)

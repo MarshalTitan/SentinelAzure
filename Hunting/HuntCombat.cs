@@ -1,7 +1,6 @@
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using FFXIVClientStructs.FFXIV.Client.Game;
-using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using NativeActor=FFXIVClientStructs.FFXIV.Client.Game.Character.BattleChara;
 using NativeObject=FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 using ActionRow=Lumina.Excel.Sheets.Action;
@@ -13,20 +12,27 @@ namespace SentinelAzure;
 internal sealed partial class Hunter
 {
     private uint lastSequence, expectedId;
-    private readonly Dictionary<uint,bool> matches=[];
+    private readonly Dictionary<uint,bool> matches=[],companionMatches=[];
+    private AzureSource? companion;
+    private bool companionObserved;
+    private long primaryAt;
     private string abilityKey="";
     private bool observed, engaged, issuedAttack, waitingAddle;
     private long engagedAt, actionAt, pullAt, buffAt;
     private int pullCount, shots, autoStops;
 
-    private bool MatchEffect(uint id)
+    private bool MatchEffect(uint id)=>MatchesAction(id,expectedId,abilityKey,matches);
+    private bool MatchCompanion(uint id)=>companion is {} other &&
+        MatchesAction(id,other.ActionId,Key(other.Ability),companionMatches);
+
+    private bool MatchesAction(uint id,uint expected,string key,Dictionary<uint,bool> cache)
     {
         if (id==0) return false;
-        if (expectedId!=0 && id==expectedId) return true;
-        if (abilityKey.Length==0) return false;
-        if (matches.TryGetValue(id,out bool match)) return match;
+        if (expected!=0) return id==expected;
+        if (key.Length==0) return false;
+        if (cache.TryGetValue(id,out bool match)) return match;
         var row=s.Data.GetExcelSheet<ActionRow>(Dalamud.Game.ClientLanguage.English).GetRowOrDefault(id);
-        return matches[id]=row.HasValue && Key(row.Value.Name.ExtractText())==abilityKey;
+        return cache[id]=row.HasValue && Key(row.Value.Name.ExtractText())==key;
     }
 
     // An action starting and disappearing can mean it was interrupted. Use
@@ -55,6 +61,9 @@ internal sealed partial class Hunter
             if (actorId!=mobId || seq==0) return;
             if (!baseline && !observed && Effect(mobId,actorId,seq,lastSequence,action,spellId,MatchEffect))
                 observed=true;
+            if (!baseline && companion!=null && !companionObserved &&
+                Effect(mobId,actorId,seq,lastSequence,action,spellId,MatchCompanion))
+                companionObserved=true;
             if (Later(seq,newest)) newest=seq;
         }
     }
@@ -73,6 +82,7 @@ internal sealed partial class Hunter
         if (am==null || am->ActionQueued || am->AnimationLock>0 ||
             am->IsRecastTimerActive(ActionType.Action,id) ||
             s.Objects.LocalPlayer is not {Address:not 0} local) return false;
+        if (active!="leveling" && (local.IsCasting || !DungeonCombat.CanCast(s,id,stable))) return false;
         bool enemy=target!=local.GameObjectId;
         if (enemy)
         {
@@ -107,17 +117,10 @@ internal sealed partial class Hunter
         return true;
     }
 
-    private unsafe HuntResult Combat(IBattleNpc mob,IPlayerCharacter local,AzureSpell spell,float distance,long now)
+    private unsafe HuntResult Combat(IBattleNpc mob,IPlayerCharacter local,AzureSpell spell,float distance,long now,
+        int trigger,bool waitSecond)
     {
-        var ui=UIState.Instance();
-        if (ui==null) return Pause("Auto-attack state unavailable.");
-        if (ui->WeaponState.AutoAttackState.Get())
-        {
-            if (++autoStops>3 || !ui->WeaponState.AutoAttackState.Set(false))
-                return Pause("Auto-attack could not be disabled. Check other combat automation.");
-            return Running("Disabling auto-attack while learning.");
-        }
-        autoStops=0;
+        if (!selected && PreventAutos(now) is {} autos) return autos;
         if (s.Targets.Target?.GameObjectId!=mobId)
         {
             if (selected) return Pause("The selected target changed during the hunt.");
@@ -141,14 +144,14 @@ internal sealed partial class Hunter
         {
             if (s.Condition[InCombat]) return Running("Confirming enemy ownership.");
             if (busy || now<pullAt) return Running("Waiting for the enemy response.");
-            if (AtRange(spell.Number) && distance<8)
+            if (AtRange(trigger) && distance<8)
                 return Running("Waiting for a safe ranged approach.");
             var am=ActionManager.Instance();
             bool addle=local.Level>=8 && am!=null && !am->IsRecastTimerActive(ActionType.Action,Addle);
-            uint id=Pull(busy,Equipped(StickyTongue),Equipped(Missile),relativeLevel,mob.CurrentHp,mob.MaxHp,spell.Number,addle);
+            uint id=Pull(busy,Equipped(StickyTongue),Equipped(Missile),relativeLevel,mob.CurrentHp,mob.MaxHp,trigger,addle);
             if (mob.CurrentHp>0 && mob.CurrentHp==mob.MaxHp && am!=null)
                 id=HuntPosition.Pull(id,Equipped(HuntPosition.OffGuard) &&
-                    !am->IsRecastTimerActive(ActionType.Action,HuntPosition.OffGuard),spell.Number);
+                    !am->IsRecastTimerActive(ActionType.Action,HuntPosition.OffGuard),trigger);
             if (id==0 && local.Level>=8 && am!=null && am->IsRecastTimerActive(ActionType.Action,Addle))
             {
                 waitingAddle=true;
@@ -209,6 +212,8 @@ internal sealed partial class Hunter
                 return Pause("No safe wound for Rehydration. Check Missile, Tail Screw or Flying Sardine.");
             return Running($"Waiting for {spell.Name}. Holding damage.");
         }
+        if (waitSecond && companion is {} other)
+            return Running($"Confirmed {spell.Name}. Holding damage for {other.Ability} on the same teacher.");
         if (SelfSacrifice(spell.Number)) return Running("Waiting for the enemy's final action to resolve.");
         if (!MayFinish(observed,ours,!mob.IsDead && mob.CurrentHp>0 && mob.IsTargetable,
             now>=actionAt && !s.Condition[Casting],distance))

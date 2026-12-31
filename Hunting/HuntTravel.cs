@@ -46,7 +46,7 @@ internal sealed partial class Hunter
     {
         if (!s.Nav.Compatible) return false;
         if (s.Nav.Busy && !s.Nav.Owns) return true;
-        if (!s.Nav.Owns) return false;
+        if (!s.Nav.Owns || fieldEvasion?.OwnsPath()==true) return false;
         var remaining=s.Nav.Waypoints;
         return !HuntRules.Owns(endpoint,remaining) || !HuntPosition.Owned(positionRoute,remaining);
     }
