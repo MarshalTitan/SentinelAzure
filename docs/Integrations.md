@@ -1,6 +1,16 @@
 # Sentinel Azure integration guide
 
-**Supervise progression and combat.** In 0.2.1.1 Azure selects sources, prepares spell sets, hunts in the field and attempts ordinary clears of all 32 Masked Carnivale stages. Install MappingTheRealm 2.0+ for walking and arena positioning, Lifestream for automatic teleports and Questionable for supported job quest steps. Stop other movement and combat controllers before a run. No external rotation is required. See the [setup steps](../README.md#first-run) and [live checks](../TEST_MATRIX.md).
+**Supervise progression and combat.** In 0.3.0.0 Azure selects sources, prepares spell sets, hunts in the field and attempts ordinary clears of all 32 Masked Carnivale stages. Install MappingTheRealm 2.0+ for walking and arena positioning, Lifestream for automatic teleports and Questionable for supported job quest steps. Stop other movement and combat controllers before a run. No external rotation is required. See the [setup steps](../README.md#first-run) and [live checks](../TEST_MATRIX.md).
+
+## Solo Completion
+
+Hub’s workflow endpoint supports Start, Pause, Resume and Stop. Azure’s per-character preference selects which queue Start creates. The normal Hub dashboard settings contract stays unchanged. Azure checks Hub readiness and can yield for repair. Keep Hub auto-repair enabled to use that service. Scheduler reservations still apply. Keep the spell journal with the character that earned it. Profiles support does not transfer spell unlocks.
+
+The active lesson publishes bounded local diagnostic signals for Rewind. An unchanged sample for 60 seconds flags a possible stall. A deliberate wait can also produce this signal. Check Azure History for spell, source and reason before retrying. Exports require user action.
+
+[MappingTheRealm handles Azure’s movement](../README.md#navigation). AutoDuty still reads `vnavmesh.Nav.IsReady` and related channels. Removing the separate provider now would break supported dungeon traversal. Azure only reads those channels for the AutoDuty handoff. Its opening arena, field and Carnivale paths do not need AutoDuty. Check the [lesson roster](Spell-Audit.md) for individual restrictions.
+
+[Mushroom’s Spell Book](https://www.mmominion.com/portal/v2/index.php?id=10000561&lang=en&page=addon) advertises a spell scan, selectable field and duty farming, a route helper, BLU combat and optional avoidance support. This was a feature comparison only. Azure uses its own spellbook checks, combat logic and stage strategies. It uses AutoDuty for compatible dungeon paths. No MMOMinion code or account is required.
 
 ## Connection checks
 
@@ -9,13 +19,13 @@ The Plugins page checks Dalamud installation, loaded state, reported version and
 | Provider and inspected source | Azure connection | Capability and limit |
 | --- | --- | --- |
 | [MappingTheRealm](https://github.com/PunishXIV/MappingTheRealm/blob/2.0.0.0/IPC/MappingTheRealmIpc.cs) | SentinelCore checks API 1 and native channels | Cancellable calculations, floor and landing probes, checked custom paths and caller-specific cancellation. |
-| [AutoDuty traversal](https://github.com/erdelf/AutoDuty/blob/0.0.0.409/AutoDuty/IPC/IPCSubscriber.cs) | AutoDuty requires the separately loaded vnavmesh plugin | Read-only readiness, movement permission and path checks protect the AutoDuty handoff. Azure never issues movement or stop requests to vnavmesh. |
+| [AutoDuty traversal](https://github.com/erdelf/AutoDuty/blob/0.0.0.410/AutoDuty/IPC/IPCSubscriber.cs) | AutoDuty requires the separately loaded vnavmesh plugin | Read-only readiness, movement permission and path checks protect the AutoDuty handoff. Azure never issues movement or stop requests to vnavmesh. |
 | [Lifestream](https://github.com/NightmareXIV/Lifestream/blob/d4780877826ab1042f6a587f94236bbd523a7aa0/Lifestream/IPC/IPCProvider.cs) | `Lifestream.IsBusy` | `Teleport` accepts an aetheryte and sub-index. The destination must be usable. Wait for the correct territory after an accepted request. |
 | [Questionable](https://github.com/PunishXIV/Questionable/blob/v16.1.0.0/Questionable/External/QuestionableIpc.cs) | `Questionable.IsRunning` | Azure requests one job quest and independently checks quest completion. See guard conditions below. |
 | [Rotation Solver Reborn](https://github.com/FFXIV-CombatReborn/RotationSolverReborn/blob/a78b5dbf40c55342eecb39626a81c1ba85243b36/RotationSolver/Integrations/IPC/IPCProvider.cs) | `RotationSolverReborn.AutorotationActive` | [BLU rotation](https://github.com/FFXIV-CombatReborn/RotationSolverReborn/blob/a78b5dbf40c55342eecb39626a81c1ba85243b36/RotationSolver/Rotations/Limited/BlueMage/BLU_Reborn.cs) includes heals, Flying Sardine and Diamondback. Its action choices can kill a learning target early. |
 | [Wrath Combo](https://github.com/PunishXIV/WrathCombo/blob/e34e8b848978e91851ecb1bead9d9c1928e883bd/docs/IPC.md) | `WrathCombo.GetAutoRotationState` | [BLU combo logic](https://github.com/PunishXIV/WrathCombo/blob/e34e8b848978e91851ecb1bead9d9c1928e883bd/WrathCombo/Combos/PvE/BLU/BLU.cs) and leased controls. Azure leaves its presets and rotation state untouched. |
 | [BossMod](https://github.com/awgil/ffxiv_bossmod/blob/f078ceb299fa9513e9fea13dd7e705fbdd81cbe6/BossMod/Services/IpcService.cs) and [BossMod Reborn](https://github.com/FFXIV-CombatReborn/BossmodReborn/blob/7ad6970e0e96f4c3f137933df72f69fabf62db96/BossMod/Integrations/IPCProvider.Presets.cs) | `BossMod.Presets.GetForceDisabled` | Reads a suspension flag only. A false value cannot establish that rotation or movement is idle. Encounter hints and [BLU rotation](https://github.com/awgil/ffxiv_bossmod/blob/f078ceb299fa9513e9fea13dd7e705fbdd81cbe6/BossMod.Autorotation/Standard/xan/BLU/Basic.cs) are separate systems. |
-| [AutoDuty](https://github.com/erdelf/AutoDuty/blob/0.0.0.409/AutoDuty/IPC/IPCProvider.cs) | `ContentHasPath`, `GetConfig`, `PushConfigOverrides`, `PopConfigOverrides`, `Run`, `Stop` and state checks | Start in Azure with AutoDuty idle. One supported solo route at a time. The Carnivale uses Azure directly. |
+| [AutoDuty](https://github.com/erdelf/AutoDuty/blob/0.0.0.410/AutoDuty/IPC/IPCProvider.cs) | `ContentHasPath`, `GetConfig`, `PushConfigOverrides`, `PopConfigOverrides`, `Run`, `Stop` and state checks | Start in Azure with AutoDuty idle. One supported solo route at a time. The Carnivale uses Azure directly. |
 | [Blue Mage Set Builder](https://github.com/joshua88wa/FFXIV-Dalamud-BlueMageSetBuilder/blob/45a05594864da7a2588d8892bc337e2e3261830b/BlueMageSetBuilder/SetApplier.cs) | Detection only | Separate set editor and [stage spell reference](https://github.com/joshua88wa/FFXIV-Dalamud-BlueMageSetBuilder/blob/45a05594864da7a2588d8892bc337e2e3261830b/BlueMageSetBuilder/Carnivale.json). No public IPC for applying its sets was identified in this revision. |
 | [Carnivale Mammet](https://github.com/RancourousIvory/CarnivaleMammet/blob/1d2a8ca00a793c2eac5af7f55f247bbe0b0f2617/README.md) | Detection only | [Weekly reader](https://github.com/RancourousIvory/CarnivaleMammet/blob/1d2a8ca00a793c2eac5af7f55f247bbe0b0f2617/CarnivaleMammet/Weekly.cs), guides and set suggestions. No public stage execution endpoint identified. |
 
@@ -44,7 +54,7 @@ Azure uses single-target combat while traveling. [DungeonTeachers](../Hunting/Du
 | #41 Mind Blast | Galvanth the Dominator in the Tam-Tara Deepcroft | Watch the adds. If Azure cannot safely weaken the boss, lower his HP gently when prompted. Allow the cast to finish. |
 | #10 Glower | Coincounter in the Aurum Vale | Reach the arena and move into casting range. Watch the line attack and give it time to resolve. |
 
-Azure checks for a new response from the teacher before finishing and verifies learning in the spellbook. A failed learn can require another entry. Trials, raids and qualifying Blue Mage Log runs need manual execution.
+Azure checks for a new response from the teacher before finishing and verifies learning in the spellbook. A failed learn can require another entry. For opening trial and raid encounters see the [solo audit](Spell-Audit.md). Blue Mage Log runs need manual execution.
 
 ## Masked Carnivale coverage
 

@@ -5,12 +5,21 @@ namespace SentinelAzure;
 internal sealed partial class Feature
 {
     private bool workflowInterrupted;
+    internal static (RunMode Mode,string Label) HubStart(AzurePreferences preferences) =>
+        preferences.HubStartsSolo ? (RunMode.Solo,"Complete All Solo Spells") : (RunMode.Complete,"Complete Blue Mage");
+
     internal WorkflowState Workflow()
     {
         var q=character.Queue;
         bool ready=owner!=0 && fresh && !disposed && claim==0 && services!=null &&
             services.Player.IsLoaded && services.Player.ContentId==owner;
-        if (q==null) return new("Idle","Complete Blue Mage", CanStart:ready && !running && manualSet==null && restoreUntil==0);
+        if (q==null)
+        {
+            var start=HubStart(character.Preferences);
+            bool eligible=start.Mode!=RunMode.Solo ||
+                ready && progress.OnBlue && !SoloPlan.InParty(progress.PartySize,services!.Party.Length);
+            return new("Idle",start.Label, CanStart:ready && eligible && !running && manualSet==null && restoreUntil==0);
+        }
         var phase=running ? lease.IsHeld ? "Running" : "Waiting" : workflowInterrupted ? "Error" : "Paused";
         var title=Current;
         if (title.Length>100) title=title[..100];
@@ -30,7 +39,10 @@ internal sealed partial class Feature
             !Workflow().Allows(action,"SentinelAzure",SentinelCore.SentinelActivityLease.CurrentOwner)) return false;
         switch (action)
         {
-            case "Start": Start(RunMode.Complete,[]); return running;
+            case "Start":
+                var mode=HubStart(character.Preferences).Mode;
+                Start(mode,[],solo:mode==RunMode.Solo);
+                return running;
             case "Resume": Resume(); return running;
             case "Pause": EndRun("Paused.",false); return !running;
             case "Stop": EndRun("Stopped.",true); return !running;

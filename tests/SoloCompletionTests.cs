@@ -23,6 +23,12 @@ internal static class SoloCompletionTests
         var old=JsonConvert.DeserializeObject<Character>("""{"AutoEquip":false,"Preferences":{"RepeatDungeonsUntilLearned":false,"AllowGroups":true}}""")!;
         old.Normalize();
         Check(!old.AutoEquip && !old.Preferences.RepeatDungeonsUntilLearned && !old.Preferences.SoloOnly,"keep legacy choices");
+        Check(Feature.HubStart(old.Preferences)==(RunMode.Complete,"Complete Blue Mage"),"legacy Hub start");
+        old.Preferences.HubStartsSolo=true;
+        var saved=JsonConvert.DeserializeObject<Character>(JsonConvert.SerializeObject(old))!;
+        saved.Normalize();
+        Check(Feature.HubStart(saved.Preferences)==(RunMode.Solo,"Complete All Solo Spells") &&
+              !pref.HubStartsSolo,"solo Hub start persists only for the selected character");
         var q=new WorkOrder {Mode=RunMode.Solo};
         ch.Queue=q;
         q.StartedMissing=SoloPlan.Missing(p,q);

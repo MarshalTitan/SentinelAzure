@@ -9,6 +9,7 @@ public sealed class AzurePreferences
     public bool PreferOpenWorld = true, PreferSolo = true, PreferFastest = true;
     public bool AllowDungeons = true, AllowTrials = true, AllowRaids = true, AllowGroups;
     public bool UseAutoDuty = true;
+    public bool HubStartsSolo;
     // Old profiles that explicitly opted into group guidance keep that preference.
     private bool? soloOnly;
     public bool SoloOnly { get=>soloOnly ?? !AllowGroups; set=>soloOnly=value; }

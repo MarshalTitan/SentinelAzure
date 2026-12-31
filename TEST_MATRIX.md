@@ -1,13 +1,13 @@
-# Azure 0.1.0.5 functionality and acceptance
+# Azure 0.3.0.0 functionality and acceptance
 
 The Windows release workflow runs offline checks on the packaged commit. Live acceptance of this version is pending. A tester reached the Stage 11 results screen on an earlier build and reported that Azure stalled there. A simulated cast, a loaded sheet or a rendered window cannot establish that the game accepted an action. Record the build, conditions, completed acts and result for each supervised test before changing its status.
 
 | Area | Implementation and automated coverage | Live acceptance |
 | --- | --- | --- |
 | Dashboard and journals | Read game sheets, spell unlocks, equipment, levels and quests. Separate character keys and reload tests. | Pending. Switch jobs and characters. Confirm no other character's queue starts. |
-| Spellbook | 124 indexed spells and 488 distinct source records. Search, type filters, pins and alternatives. Unknown future entries use hints. | Pending. Compare with Blue Magic Spellbook and check a source with alternate enemies. |
+| Spellbook | 124 indexed spells and 507 distinct source records. Search, type filters, pins and alternatives. Unknown future entries use hints. | Pending. Compare with Blue Magic Spellbook and check a source with alternate enemies. |
 | Ranking and routing | Ten default tiers with eligibility and cost adjustments. Tests cover preferences, unlocks, party gates, travel, same-location grouping, failed sources and cooldowns. | Pending. Pin an alternate camp, set one attempt, then test with and without fallback. |
-| Field hunting | 93 candidate records across 37 spells. Route ownership, pull restrictions, range changes, fresh effects, HP thresholds, healing and learning confirmation. | Pending. Check ranged and melee triggers, interruption and a contested pull. Verify the unlock in the game spellbook. |
+| Field hunting | 101 regular and 11 conditional records, plus 61 opportunistic field records. Route ownership, pull restrictions, range changes, fresh effects, HP thresholds, healing and learning confirmation. | Pending. Check ranged and melee triggers, interruption and a contested pull. Verify the unlock in the game spellbook. |
 | Travel | MappingTheRealm route checks, Lifestream fare cap, mount attempt, flight flag and timeout handling. | Pending. Test on foot, in flight, denied teleport, unavailable mesh, unreachable terrain and another active route. |
 | Special encounters | HP and status triggers, Frog Legs routing through Idyllshire, and the paired Wamoura encounter for Exuviation. | Pending. Test each gate to the Hinterlands and an unavailable Wamoura ally. Check Exuviation resolves before the ally is killed. Weather, FATE and special spawn setup remain manual. |
 | Loadouts | Ten modes, exact slot journal, prerequisites, shared cooldowns, ranks, damage restrictions and manual edit checks. | Pending. Test empty slots, pending recasts, failed changes, pause, manual edits and reload recovery. |
@@ -50,7 +50,7 @@ The Windows release workflow runs offline checks on the packaged commit. Live ac
 
 ## Automatic dungeon route
 
-1. Enable MappingTheRealm, AutoDuty, standard BossMod and vnavmesh with other AI and rotations off. Select one supported source outside a duty. Verify missing paths, unsupported commands, an existing queue, mismatched invitations, groups and synced content never start the route.
+1. Enable MappingTheRealm, AutoDuty, standard BossMod and vnavmesh with other AI and rotations off. Select one supported source outside a duty. Verify missing paths, unsupported commands, an existing queue, mismatched invitations, groups and unexpected sync settings never start the route.
 2. Check pre-entry set, exact invitation, one traversal and ordinary enemy pulls. At the teacher, check AutoDuty stops before the first non-damaging pull. An interrupted cast and another actor using the same action must never authorize the finisher. Check adds, range, facing, movement and auto-attack suppression.
 3. Confirm normal departure after verified defeat and two fresh spellbook reads on return. Try a failed learn and then a successful learn. Wipe and check revival, departure and a new registration. Confirm a different dialog is never accepted. Test a clear without a spell and enough failed attempts to cross the usual cap. Turn repeat off and verify the attempt cap. Check the source pin and alternative setting, original Duty Finder options, and restoration of the original spells. Pause during registration and traversal, and verify no unrelated route is stopped.
 4. Test an unavailable AutoDuty route separately with the guided fallback below.
@@ -68,4 +68,15 @@ The Windows release workflow runs offline checks on the packaged commit. Live ac
 2. Confirm the correct enemy is selected. Observe the pull, the enemy's completed ability, the player's first finishing action and the spellbook verification in that order.
 3. Pause while moving. Verify Azure stops its route and leaves unrelated navigation untouched. Resume and compare the live learned flag with History.
 4. Stop the run. Verify the original spell slots return or a recovery warning explains the pending change. Repeat with an intentionally edited slot and confirm the manual edit survives.
-5. For a failed learn, test a one-attempt limit. Check the next eligible source, the next spell in the region and a manual pin with alternatives off. Never infer a learned spell from a kill alone.
+5. Disable repeat and test a one-attempt limit for a failed learn. Check the next eligible source, the next spell in the region and a manual pin with alternatives off. Never infer a learned spell from a kill alone.
+
+## Solo Completion release checks
+
+The Windows workflow exercises source identities, exclusions, ranking, progress reconciliation, per-character migration, retry limits, action evidence, duty and field handoffs, spell sets, Hub contracts and native ImGui surfaces. See [all 124 spell assessments](docs/Spell-Audit.md). Live tests below remain pending.
+
+1. Start with only Water Cannon. Compare learned flags before and after a field lesson. Try Anzu, Master Coeurl, an open-world goblin and Apkallu. Confirm a second available spell is considered at a shared teacher. Cancel a cast, change targets and test a contested spawn.
+2. Verify low HP triggers, melee and distance tactics, an instant effect and a paired heal. Confirm Azure defers ambiguous evidence and does not finish a protected teacher. Test a nearby active FATE, an expired one, a roaming mark and an enemy over the level cap.
+3. Cross the old failed-roll limit. Compare attempts with native unlocks. Cause a route error, inspect cooldown and retry. Interrupt by logout, reload and character change. Confirm passive recovery of saved state, explicit Resume and unchanged manual slots.
+4. Check a free shop offer, wrong vendor, full bag, a stale row, a confirmation, shop closure and a held item. Verify only a newly learned spell changes completion.
+5. Try the 24 dungeon routes, four trial spells, two raid spells and 15 stage sources individually. Check sync options, early departure, shared objectives, navigation release, native flags, confirmed missed roll and re-entry. Reject a group join at each handoff.
+6. Start the selected workflow in Hub and test stop, pause and resume. Let Hub service repairs. Test a field death with and without pending raise, provider loss, a 60-second stall, Rewind local diagnostics and a Scheduler conflict. Check no other workflow is stopped.

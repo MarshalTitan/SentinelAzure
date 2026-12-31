@@ -228,6 +228,8 @@ internal sealed partial class Feature
             p.SoloOnly=solo;
             if (solo) p.AllowGroups=false;
         }
+        y=Switch(c,y,"Use Solo Completion for Hub Start",ref p.HubStartsSolo);
+        y=Note(c,y,"When off, Hub Start runs Complete Blue Mage. Resume always uses the saved queue.");
         y=Switch(c,y,"Prefer Open World",ref p.PreferOpenWorld);
         y=Switch(c,y,"Repeat Until Spell Learned",ref p.RepeatUntilLearned);
         y=Switch(c,y,"Restore Original Spell Set",ref p.RestoreOriginal);

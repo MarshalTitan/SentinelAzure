@@ -38,7 +38,7 @@ internal sealed class DutyNavigation(Services s)
 
     private T Read<T>(string suffix)=>s.Pi.GetIpcSubscriber<T>(Prefix+suffix).InvokeFunc();
     internal bool Idle()=>Read<bool>("IsStopped") && !Read<bool>("IsNavigating") && !Read<bool>("IsLooping");
-    // Read-only checks for the separate provider required by AutoDuty 0.0.0.409.
+    // Read-only checks for the separate provider required by AutoDuty 0.0.0.410.
     // Azure never writes to its movement channels.
     private bool AutoDutyState(string key)=>s.Pi.GetIpcSubscriber<bool>("vnavmesh."+key).InvokeFunc();
     private bool Traversing()=>AutoDutyState("Path.IsRunning") || AutoDutyState("SimpleMove.PathfindInProgress");
