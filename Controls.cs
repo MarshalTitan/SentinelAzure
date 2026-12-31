@@ -243,6 +243,7 @@ internal sealed partial class Feature
         y=Switch(c,y,"Automatic Dungeon Exit",ref p.AutomaticExit);
         y=Switch(c,y,"Automatic Duty Retry",ref p.AutomaticRetry);
         y=Switch(c,y,"Automatic Death Recovery",ref p.DeathRecovery);
+        y=Note(c,y,"A defeat during your own field lesson can return you to your home point. Azure waits when a raise is pending.");
         y=Switch(c,y,"Prefer Solo Content",ref p.PreferSolo);
         y=Switch(c,y,"Prefer Fastest Acquisition",ref p.PreferFastest);
         y=Switch(c,y,"Allow Dungeon Farming",ref p.AllowDungeons);

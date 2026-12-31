@@ -81,6 +81,15 @@ internal static class SoloCompletionTests
         Check(Feature.FaultKind("Teleport timeout")==SignalKind.TeleportFailed &&
             Feature.FaultKind("Navigation stopped")==SignalKind.NavigationFailed &&
             Feature.FaultKind("Rotation conflict")==SignalKind.ControllerFailed,"Rewind cause classification");
+        Check(Feature.MayReturn(true,true,true,false,false,5000) &&
+            !Feature.MayReturn(false,true,true,false,false,5000) &&
+            !Feature.MayReturn(true,false,true,false,false,5000) &&
+            !Feature.MayReturn(true,true,false,false,false,5000) &&
+            !Feature.MayReturn(true,true,true,true,false,5000) &&
+            !Feature.MayReturn(true,true,true,false,true,5000) &&
+            !Feature.MayReturn(true,true,true,false,false,90000),"field death recovery guards");
+        Check(SoloPlan.InParty(1,2) && SoloPlan.InParty(2,0) && !SoloPlan.InParty(1,0) && SoloPlan.InParty(-1,0),
+            "party change and stale session guards");
         var index=Feature.Directory();
         foreach (var s in index)
             Check(s.Sources.Any() && s.Sources.All(x=>x.Id.Length>0),"acquisition records #"+s.Number);

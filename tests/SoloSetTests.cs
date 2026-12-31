@@ -35,6 +35,8 @@ internal static class SoloSetTests
         Check(!lesson.Numbers.Contains(95) && !lesson.Numbers.Contains(88),"Matra Magic wins the shared cooldown");
         Check(!lesson.Numbers.Contains(35) && !lesson.Numbers.Contains(36),"no Mind Blast setup in a full Bomb Toss set");
         Contains(Loadouts.Dungeon(p,41),1,17,24,36,35,20,91,30,77,75,105,108,100);
+        Contains(Loadouts.Dungeon(p,40),1,91,73,58,108,100);
+        Contains(Loadouts.Dungeon(p,5),1,91,36,35);
         p.Learned.Remove(100);
         Contains(Loadouts.Dungeon(p,10),1,95,75,108);
         p.Learned.Add(100);

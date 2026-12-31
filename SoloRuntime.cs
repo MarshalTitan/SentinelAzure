@@ -17,19 +17,30 @@ internal sealed partial class Feature
     private HuntResult TotemStep(PlannedSpell lesson,long now)
     {
         int n=lesson.Spell.Number;
-        if (collectingTotem!=0 || !progress.Totems.Contains(n) && !progress.Learned.Contains(n) &&
-            reader.CanClaim(n))
+        bool open=services.Gui.GetAddonByName("FreeShop").IsVisible;
+        if (open && collectingTotem==0 && character.Queue is {} order && now-totemWaiting>1250)
         {
-            collectingTotem=n;
-            var claimResult=reader.Claim(n);
+            // Claim only a live, visible offer from the requested set. Never
+            // carry an old row index across confirmation or a shop refresh.
+            if (reader.CanClaim(n)) collectingTotem=n;
+            else if (order.SoloRun && order.Mode is RunMode.Solo or RunMode.Totems or RunMode.Selected)
+                collectingTotem=progress.LiveSpells.Where(x=>SoloPlan.Includes(order,x) &&
+                    !progress.Totems.Contains(x.Number) && !progress.Learned.Contains(x.Number) &&
+                    x.Sources.Any(a=>a.Kind=="Totem" && order.RetryAfter.GetValueOrDefault(a.Id)<=DateTimeOffset.UtcNow.ToUnixTimeSeconds() &&
+                        (!character.Preferences.Preferred.TryGetValue(x.Number,out var pin) || pin==a.Id)))
+                    .Select(x=>x.Number).FirstOrDefault(reader.CanClaim);
+        }
+        if (collectingTotem!=0)
+        {
+            var claimResult=reader.Claim(collectingTotem);
             if (claimResult.State==Activity.Running) return claimResult;
             collectingTotem=0;
-            if (claimResult.State!=Activity.Learned) return claimResult;
+            if (claimResult.State!=Activity.Learned) return new(Activity.Paused,claimResult.Message);
             scanAt=0;
             totemWaiting=now;
             return new(Activity.Running,claimResult.Message);
         }
-        if (services.Gui.GetAddonByName("FreeShop").IsVisible)
+        if (open)
         {
             if (totemWaiting==0) totemWaiting=now;
             if (now-totemWaiting>90000) return new(Activity.Paused,"Close the totem shop, then resume.");

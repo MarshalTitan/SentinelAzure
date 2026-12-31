@@ -53,7 +53,7 @@ internal sealed partial class Feature
         if (!fresh || owner==0) { status="Wait for character data."; return; }
         if (mode is RunMode.Selected or RunMode.Weekly or RunMode.Stages or RunMode.Achievements && numbers.Length==0)
         { status="Select at least one objective."; return; }
-        if (solo && (!progress.OnBlue || progress.PartySize>1 || services.Party.Length>1))
+        if (solo && (!progress.OnBlue || SoloPlan.InParty(progress.PartySize,services.Party.Length)))
         { status="Equip Blue Mage and leave your party before starting Solo Completion."; return; }
         character.Queue=new() {Mode=mode,Targets=numbers.Distinct().ToArray(),FirstStage=firstStage,SoloSession=solo};
         if (character.Queue.SoloRun)
@@ -79,7 +79,7 @@ internal sealed partial class Feature
     {
         if (running || claim!=0 || character.Queue==null) return;
         if (!fresh || services==null) { status="Wait for a fresh character scan."; return; }
-        if (character.Queue.SoloRun && (progress.PartySize>1 || services.Party.Length>1))
+        if (character.Queue.SoloRun && SoloPlan.InParty(progress.PartySize,services.Party.Length))
         { status="Leave your party before resuming Solo Completion."; return; }
         if (!progress.OnBlue && !Progression.IncludesJob(character.Queue.Mode))
         { Record("Switch to Blue Mage and resume."); return; }
@@ -94,6 +94,8 @@ internal sealed partial class Feature
         idleReported=false;
         totemWaiting=0;
         collectingTotem=0;
+        fieldDeathAt=0;
+        fieldReturnSent=false;
         soloPlanAt=0;
         running=true;
         workflowInterrupted=false;
@@ -212,7 +214,7 @@ internal sealed partial class Feature
             character.Seconds+=seconds;
             if (q.Seconds%15==0) Changed();
         }
-        if (q.SoloRun && fresh && (progress.PartySize>1 || services.Party.Length>1))
+        if (q.SoloRun && fresh && SoloPlan.InParty(progress.PartySize,services.Party.Length))
         { EndRun("Party composition changed. Leave the party before resuming Solo Completion.",false); return; }
         if (expedition!=null) { TickExpedition(q,now); return; }
         if (leveling) { LevelTick(q,now); return; }
@@ -235,6 +237,7 @@ internal sealed partial class Feature
         if (active is {} plan)
         {
             var site=plan.Pick.Source;
+            if (FieldRecovery(q,plan,now)) return;
             if (site.Kind=="Totem" && !fresh) return;
             HuntResult r=site.Kind=="Totem" ? TotemStep(plan,now) :
                 hunter.Tick(plan.Spell,site,progress,character.Teleport,character.FareLimit,

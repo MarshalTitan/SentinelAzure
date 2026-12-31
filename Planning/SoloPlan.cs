@@ -11,6 +11,8 @@ internal static class SoloPlan
         spell.Sources.Sum(s=>order.Misses.GetValueOrDefault(s.Id)) + (order.Credited.Contains(spell.Number)?1:0);
 
     // A duty's advertised party size alone does not establish a requirement.
+    internal static bool InParty(int snapshot,int live) => snapshot is <0 or >1 || live is <0 or >1;
+
     internal static bool PartyOnly(AzureSpell spell) => spell.Sources.Length>0 &&
         spell.Sources.All(s=>s.Kind=="Guildhest" && s.Players>=4 && !s.Unrestricted && !Planner.Unverified(s));
 

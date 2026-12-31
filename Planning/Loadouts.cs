@@ -43,7 +43,7 @@ internal static class Loadouts
     {
         int[] weaken=number is 5 or 41 ? [36,35] : [];
         return Build(p.LiveSpells,p,LoadoutMode.SoloDungeon,required:[[1]],
-            recommended:[17,24,63,91,30,108,58,13,75,105,100,..weaken,20,77,12,33,92,73,59,97,29]);
+            recommended:[17,24,63,91,30,108,58,13,75,105,100,95,..weaken,20,77,12,33,92,73,59,97,29]);
     }
 
     private static int[] Profile(LoadoutMode mode) => mode switch
