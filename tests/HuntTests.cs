@@ -15,6 +15,24 @@ internal static class HuntTests
             count++;
         }
 
+        Check(ContinueAfterLesson(true,true,true,false,false,false),"immediate next decision after confirmed learning");
+        Check(!ContinueAfterLesson(true,true,false,false,false,false),"no speculative lesson completion");
+        Check(!ContinueAfterLesson(true,true,true,true,false,false),"preserve combat hold");
+        Check(!ContinueAfterLesson(true,true,true,false,true,false),"preserve cast and loading hold");
+        Check(!ContinueAfterLesson(true,true,true,false,false,true),"preserve wipe recovery");
+        Check(!ContinueAfterLesson(true,false,true,false,false,false),"respect disabled chaining");
+        Check(KeepMount(true,true,true,true,true,true),"same field and verified set need no swap");
+        Check(!KeepMount(true,true,true,true,false,true),"dismount to change spells");
+        Check(!KeepMount(true,true,true,true,true,false),"dismount for transfer");
+        Check(!KeepMount(true,true,false,true,true,true),"never use a totem on a mount");
+        Check(RouteReady(true,true,false,true,true,false,false,false,1,3000),"mount confirmation bypasses fallback");
+        Check(!RouteReady(true,true,false,true,false,false,false,false,1,3000),"unconfirmed mount stays pending");
+        Check(!RouteReady(false,true,true,true,true,true,false,false,1,3000),"disabled optimization keeps old cadence");
+        Check(!RouteReady(true,true,true,true,true,true,false,true,3001,3000),"never move through a transition");
+        Check(!RouteReady(true,true,true,true,true,true,true,false,3001,3000),"never start a path while casting");
+        Check(RouteReady(true,false,true,false,false,true,false,false,1,200),"completed path skips polling delay");
+        Check(RouteReady(true,false,false,false,false,false,false,false,200,200),"fallback still makes progress");
+
         bool Match(uint id) => id==731;
         var site=new AzureSource {Id="17:t148:chigoe",Kind="World",Enemy="Chigoe",TerritoryId=148};
         Check(CanHunt(site),"ordinary field enemy");

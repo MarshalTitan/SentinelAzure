@@ -127,6 +127,7 @@ internal sealed partial class Feature
         }
         scanAt=probesAt=0;
         if (missing && !prefs.AutomaticRetry) { EndRun("Automatic duty retry is off. Resume for another attempt.",false); return; }
-        nextDecision=now+(run.Wiped?6500:2200);
+        nextDecision=ContinueAfterLesson(!missing && result.State==Activity.Learned && run.Attempted.Any(),run.Wiped)
+            ? now : now+(run.Wiped?6500:2200);
     }
 }

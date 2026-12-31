@@ -103,14 +103,15 @@ internal sealed class StageDefense
         }
         // Stage 12 has no walls. Once safe, do not turn back into a cone
         // to reach a Roselet while Hydnora is still winding up the attack.
-        if (b.Stage==12 && threat==null && b.Enemies.Any(Tactics.Avoid))
+        if (b.Stage==12 && threat==null && !b.Enemies.Any(e=>StageEngage.InPool(e,b.Pos)))
         {
             int count=Math.Max(1,(int)MathF.Ceiling(Vector2.Distance(b.Pos,to)*4));
             for (int i=1;i<=count;i++)
             {
                 Vector2 point=Vector2.Lerp(b.Pos,to,(float)i/count);
-                if (b.Enemies.Any(e=>Threat(e,point)))
-                    return Intent.Wait("Holding safe ground until the cone resolves.");
+                foreach (var enemy in b.Enemies)
+                    if (Threat(enemy,point) || StageEngage.InPool(enemy,point))
+                        return Intent.Wait("Holding safe ground until the attack clears.");
             }
         }
         return command;

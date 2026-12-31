@@ -203,6 +203,14 @@ internal sealed partial class Feature
         finally { lease.Release(); scanAt=0; }
     }
 
+    private bool ContinueAfterLesson(bool confirmed,bool wipe=false)
+    {
+        var p=services.Nav.Optimization;
+        return HuntRules.ContinueAfterLesson(p.Enabled,p.ChainDestinations,confirmed && fresh,
+            services.Condition[InCombat],services.Objects.LocalPlayer is not {IsCasting:false, IsDead:false} ||
+            services.Condition.Any(Casting,Casting87,BetweenAreas,BetweenAreas51,BoundByDuty,BoundByDuty56,BoundByDuty95),wipe);
+    }
+
     private void Execute(long now)
     {
         if (character.Queue is not {} q) { EndRun("No queue.",true); return; }
@@ -273,7 +281,8 @@ internal sealed partial class Feature
                 ReportFault(r.Message,plan.Spell.Number);
             }
             Record($"#{plan.Spell.Number} · {site.Location} · {r.Message}");
-            nextDecision=now+1200;
+            nextDecision=ContinueAfterLesson(site.World && r.State==Activity.Learned &&
+                progress.Learned.Contains(plan.Spell.Number)) ? now : now+1200;
             scanAt=0;
             return;
         }
@@ -424,7 +433,12 @@ internal sealed partial class Feature
                 StartChallenge(new(LoadoutMode.Carnivale,n,(uint)n,plan),now);
                 return;
             }
-            if (services.Condition[Mounted] && (character.AutoEquip || plan.Pick.Source.Kind=="Totem"))
+            var fieldSet=plan.Pick.Source.World && character.AutoEquip ? Set(LoadoutMode.Farming,0) : null;
+            var movement=services.Nav.Optimization;
+            bool stay=HuntRules.KeepMount(movement.Enabled,movement.RemainMounted,plan.Pick.Source.World,
+                fieldSet?.Ready==true,fieldSet!=null && progress.Equipped.SetEquals(fieldSet.Numbers),
+                plan.Pick.Source.TerritoryId!=0 && services.Client.TerritoryType==plan.Pick.Source.TerritoryId);
+            if (services.Condition[Mounted] && !stay && (character.AutoEquip || plan.Pick.Source.Kind=="Totem"))
             {
                 if (services.Condition[InFlight]) { EndRun("Land and resume before changing spell sets or using items.",false); return; }
                 var dismount=hunter.Dismount(now);
@@ -432,9 +446,10 @@ internal sealed partial class Feature
                 else { status=dismount.Message; nextDecision=now+700; }
                 return;
             }
-            if (plan.Pick.Source.World && character.AutoEquip)
+            // TryEquip still verifies the live slots and the manual set backup.
+            // It never sends a spell change while the character is mounted.
+            if (fieldSet is {} loadout)
             {
-                var loadout=Set(LoadoutMode.Farming,0);
                 if (!loadout.Ready) { EndRun(loadout.Reason,false); return; }
                 if (!reader.TryEquip(loadout.Numbers,out var message))
                 {

@@ -163,7 +163,10 @@ internal sealed partial class Feature : IDisposable
     {
         long now=Environment.TickCount64;
         if (disposed || now<tickAt) return;
-        tickAt=now+110;
+        // Only increase the sampling rate during a live encounter. Spellbook,
+        // provider and inventory scans keep their independent wall-clock limits.
+        tickAt=now+(running && (challenge!=null || expedition!=null) &&
+            services.Nav.Optimization is {Enabled:true,AdaptiveUpdates:true} ? 75 : 110);
         try
         {
             services.Nav.Tick();

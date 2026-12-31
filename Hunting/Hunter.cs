@@ -35,7 +35,7 @@ internal sealed partial class Hunter(Services services) : IDisposable
         zone=origin=mobName=lastSequence=expectedId=0;
         started=teleportAt=arrivedAt=missingAt=targetAt=killAt=probeAt=scanAt=0;
         actionAt=pullAt=buffAt=engagedAt=queryAt=movedAt=nextRoute=waitingMesh=dismountAt=0;
-        arrived=selected=engaged=observed=issuedAttack=waitingAddle=triedMount=byAir=false;
+        arrived=selected=engaged=observed=issuedAttack=waitingAddle=triedMount=awaitingMount=byAir=false;
         pullCount=shots=interruptions=autoStops=0;
         stance=Stance.Hold;
         positionAt=settleUntil=moves=0;
@@ -237,7 +237,7 @@ internal sealed partial class Hunter(Services services) : IDisposable
         if (spell.Number==73) return Wamoura(site,local,combat,now);
         if (mobId==0)
         {
-            if (scanAt>now && !combat) return Running("Searching for "+site.Enemy+".");
+            if (scanAt>now && !combat && !RouteChanged) return Running("Searching for "+site.Enemy+".");
             scanAt=now+350;
             var candidate=Find(site,local,combat,trigger);
             if (candidate==null)

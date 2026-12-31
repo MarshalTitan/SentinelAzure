@@ -134,13 +134,13 @@ internal sealed partial class Hunter
                 return now-teleportAt>90000 ? Pause("Teleport not confirmed.") : Running("Waiting for Lifestream.");
             arrived=true;
             probeAt=dismountAt=0;
-            scanAt=now+700;
+            scanAt=s.Nav.Optimization is {Enabled:true,ResumeAfterTeleport:true} ? now : now+700;
             return Running($"BLU {local.Level} · {site.Location} · {site.Enemy} ({site.X}, {site.Y}).");
         }
         if (killAt!=0) return CheckExperience(local,combat,now);
         if (mobId==0)
         {
-            if (scanAt>now && !combat) return Running("Searching for "+site.Enemy+".");
+            if (scanAt>now && !combat && !RouteChanged) return Running("Searching for "+site.Enemy+".");
             scanAt=now+350;
             var candidate=s.Objects.OfType<IBattleNpc>()
                 .Where(x=>Live(x) && x.NameId==site.EnemyId && Eligible(x,local,combat) &&

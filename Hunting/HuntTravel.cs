@@ -15,8 +15,18 @@ internal sealed partial class Hunter
     private Vector3? endpoint;
     private Vector3[]? positionRoute;
     private long queryAt, movedAt, nextRoute, waitingMesh, dismountAt;
-    private bool byAir, triedMount;
+    private bool byAir, triedMount, awaitingMount;
     private int interruptions;
+
+    private bool RouteChanged => s.Nav.Optimization is { Enabled:true, AdaptiveUpdates:true } &&
+        (query?.IsCompleted==true || awaitingMount && s.Condition[Mounted]);
+
+    private unsafe bool ActionPending()
+    {
+        var actions=ActionManager.Instance();
+        return actions==null || actions->ActionQueued || s.Condition.Any(Casting,Casting87) ||
+            s.Objects.LocalPlayer is not { IsCasting:false };
+    }
 
     private T Call<T>(string endpointName) =>
         s.Pi.GetIpcSubscriber<T>(endpointName).InvokeFunc();
@@ -28,6 +38,7 @@ internal sealed partial class Hunter
     // a route whose destination still matches the one passed to Follow.
     private void Halt()
     {
+        awaitingMount=false;
         var mine=endpoint;
         var sent=positionRoute;
         positionRoute=null;
@@ -53,6 +64,7 @@ internal sealed partial class Hunter
 
     internal unsafe HuntResult Dismount(long now)
     {
+        if (ActionPending()) return Running("Waiting for the current action before dismounting.");
         if (dismountAt==0) dismountAt=now;
         if (now-dismountAt>12000) return Pause("Land and dismount before resuming.");
         if (now>=nextRoute)
@@ -77,19 +89,29 @@ internal sealed partial class Hunter
         if (teleportAt!=0)
             return now-teleportAt>90000 ? Pause("Teleport unconfirmed. Check your zone and any pending prompts.") :
                 Running("Waiting for arrival in "+destinationName+".");
-        if (!allowTeleport) return Blocked($"Travel to {destinationName} or enable paid teleports.");
+        var prefs=s.Nav.TravelPreferences;
+        if (!allowTeleport || prefs.UseAetherytes==false) return Blocked($"Travel to {destinationName} or enable paid teleports.");
         if (!Loaded("Lifestream")) return Blocked("Load Lifestream for cross-zone travel.");
         if (!s.Nav.Compatible) return Blocked("Load MappingTheRealm before traveling to a hunting location.");
         if (s.Condition[InCombat]) return Pause("Resolve combat before teleporting.");
         if (s.Condition[Mounted]) return Dismount(now);
-        if (s.Condition[Casting] || s.Condition[InFlight]) return Running("Waiting for travel readiness.");
+        if (ActionPending() || s.Condition[InFlight]) return Running("Waiting for travel readiness.");
         var crystal=s.Aetherytes.Where(a=>a.TerritoryId==via && a.AetheryteId>0 && a.SubIndex==0 &&
+                prefs.ExcludedAetheryteIds?.Contains(a.AetheryteId)!=true &&
                 (!viaIdyllshire || a.AetheryteId==Hinterlands.Plaza) &&
                 !a.IsSharedHouse && !a.IsApartment && a.Ward==0 && a.Plot==0)
             .OrderBy(a=>a.GilCost).ThenBy(a=>a.AetheryteId).FirstOrDefault();
         var ui=UIState.Instance();
         if (crystal==null || ui==null || !ui->IsAetheryteUnlocked(crystal.AetheryteId))
             return Blocked("No attuned field aetheryte in "+destinationName+".");
+        if (prefs.MaximumCost>=0) maxGil=Math.Min(maxGil,prefs.MaximumCost);
+        if (prefs.MinimumGilReserve>0)
+        {
+            var inventory=InventoryManager.Instance();
+            var wallet=inventory==null?null:inventory->GetInventoryContainer(InventoryType.Currency);
+            if (wallet==null || !wallet->IsLoaded || inventory->GetGil()<(long)crystal.GilCost+prefs.MinimumGilReserve)
+                return Blocked("The teleport would leave too little gil or the current balance is unavailable.");
+        }
         if (crystal.GilCost>maxGil)
             return Blocked($"Teleport to {destinationName} costs {crystal.GilCost} gil, above your limit.");
         if (Call<bool>("Lifestream.IsBusy") || OtherMovement()) return Pause("Another travel provider is busy.");
@@ -115,7 +137,16 @@ internal sealed partial class Hunter
     private unsafe HuntResult Navigate(Vector3 here,Vector3 goal,bool precise,long now,bool positioning=false,bool crossing=false)
     {
         if (!s.Nav.Compatible) return Blocked("Move within casting range or load MappingTheRealm.");
-        if (now<nextRoute) return Running("Waiting for movement.");
+        var travel=s.Nav.TravelPreferences;
+        var optimize=s.Nav.Optimization;
+        var am=ActionManager.Instance();
+        bool committed=ActionPending();
+        bool transition=s.Condition.Any(Mounting,Mounting71,MountOrOrnamentTransition,BetweenAreas,BetweenAreas51);
+        if (committed && (endpoint.HasValue || query!=null)) Halt();
+        if (!HuntRules.RouteReady(optimize.Enabled,optimize.FastMounting,optimize.AdaptiveUpdates,
+                awaitingMount,s.Condition[Mounted],query?.IsCompleted==true,committed,transition,now,nextRoute))
+            return Running(committed?"Holding movement for the current action.":"Waiting for movement.");
+        awaitingMount=false;
         nextRoute=now+200;
         if (!s.Nav.IsReady)
         {
@@ -166,13 +197,22 @@ internal sealed partial class Hunter
             return Running(byAir?"Starting flight.":"Approaching on foot.");
         }
         float distance=Horizontal(here,goal);
-        if (!positioning && !crossing && !s.Condition[Mounted] && !triedMount && distance>55)
+        var state=PlayerState.Instance();
+        bool flyingAllowed=travel.UseFlight!=false && state!=null && state->CanFly && s.Nav.CanFly;
+        bool useful=optimize.Enabled && optimize.FastMounting ?
+            optimize.ShouldMount(distance,flyingAllowed,afterTeleport:teleportAt!=0) : distance>55;
+        if (!positioning && !crossing && !s.Condition[Mounted] && !s.Condition[InCombat] &&
+            !triedMount && useful && travel.UseMount!=false && am!=null && am->AnimationLock<=0)
         {
             triedMount=true;
-            var am=ActionManager.Instance();
-            if (am!=null && am->GetActionStatus(ActionType.GeneralAction,9)==0 &&
-                am->UseAction(ActionType.GeneralAction,9))
+            bool sent=travel.UseMountRoulette!=true && travel.MountId is uint id && id>0 &&
+                state!=null && state->IsMountUnlocked(id) && am->GetActionStatus(ActionType.Mount,id)==0
+                ? am->UseAction(ActionType.Mount,id)
+                : travel.UseMountRoulette!=false && am->GetActionStatus(ActionType.GeneralAction,9)==0 &&
+                    am->UseAction(ActionType.GeneralAction,9);
+            if (sent)
             {
+                awaitingMount=true;
                 nextRoute=now+3000;
                 return Running("Mounting for the hunting route.");
             }
@@ -180,8 +220,8 @@ internal sealed partial class Hunter
         var floor=s.Nav.Floor(goal with {Y=goal.Y+3},false,precise?4f:24f);
         if (floor==null || !float.IsFinite(floor.Value.Y) || Horizontal(floor.Value,goal)>(precise?5:32))
             return Unavailable("No reachable ground at the indicated location.");
-        var state=PlayerState.Instance();
-        byAir=!positioning && !crossing && (s.Condition[InFlight] || distance>40 && s.Condition[Mounted] && state!=null && state->CanFly && s.Nav.CanFly && s.Nav.Landable(floor.Value)!=false);
+        byAir=!positioning && !crossing && (s.Condition[InFlight] || distance>40 && s.Condition[Mounted] &&
+            flyingAllowed && (!optimize.Enabled || optimize.PreferFlight) && s.Nav.Landable(floor.Value)!=false);
         routeStart=here;
         destination=floor.Value;
         queryAt=now;

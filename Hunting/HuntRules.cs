@@ -9,6 +9,17 @@ internal static class HuntRules
     internal const uint Addle = 7560, WaterCannon = 11385, WhiteWind = 11406, PomCure = 18303,
         StickyTongue = 11412, Missile = 11405, Bristle = 11393;
 
+    internal static bool ContinueAfterLesson(bool enabled,bool chaining,bool verified,bool combat,bool committed,bool wiped)
+        => enabled && chaining && verified && !combat && !committed && !wiped;
+
+    internal static bool RouteReady(bool enabled,bool fastMount,bool adaptive,bool awaitingMount,bool mounted,bool solved,
+        bool committed,bool transition,long now,long next)
+        => !committed && !transition && (now>=next || enabled &&
+            (fastMount && awaitingMount && mounted || adaptive && solved));
+
+    internal static bool KeepMount(bool enabled,bool stay,bool field,bool ready,bool sameSet,bool currentZone)
+        => enabled && stay && field && ready && sameSet && currentZone;
+
     internal static string Key(string? text) =>
         string.IsNullOrWhiteSpace(text) ? "" : string.Concat(text.Where(char.IsLetterOrDigit)).ToUpperInvariant();
 

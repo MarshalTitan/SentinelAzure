@@ -58,6 +58,10 @@ internal static class StageMotionTests
         var walk=Intent.Move(new(105,105),"Move closer");
         Check(!StageDefense.Urgent(scene,walk,33),"ordinary approach never cancels Ram's Voice");
         var pool=new Foe { Id=128,BaseId=0x1E8FEA,Pos=new(100,95),Targetable=false };
+        Check(guard.Resolve(scene with {Enemies=[pool]},Intent.Move(new(100,86),"approach")).Kind==Play.Wait,
+            "do not cross a lingering pool to reach an otherwise safe destination");
+        Check(guard.Resolve(scene with {Enemies=[pool],Pos=pool.Pos},Intent.Move(scene.Pos,"escape")).Kind==Play.Move,
+            "the return guard never stops an escape from a pool");
         Check(!StageDefense.Urgent(scene with {Enemies=[pool]},walk,33) &&
             StageDefense.Urgent(scene with {Enemies=[pool with {Pos=scene.Pos}]},walk,33),
             "only a nearby pool interrupts the cast");
