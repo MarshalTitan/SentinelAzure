@@ -13,8 +13,7 @@ internal static class FieldDefense
     internal static bool CanDefend(ulong mob,ulong teacher,ulong helper,bool hostile,bool attacking,
         bool claimed,ushort fate,int levelDelta,float gap) =>
         mob is not (0 or 0xE0000000) && mob!=teacher && mob!=helper && hostile && attacking &&
-        !claimed && fate is 0 or ushort.MaxValue && levelDelta>=0 && gap<=24.5f;
-
+        !claimed && (fate is 0 or ushort.MaxValue) && levelDelta>=0 && gap<=24.5f;
 }
 
 internal sealed partial class Hunter

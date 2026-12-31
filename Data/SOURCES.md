@@ -1,6 +1,34 @@
 # Azure spell acquisition data
 
-[Spells.json](Spells.json) is an offline snapshot for the 124 spells in the installed English Blue Mage spellbook. The 488 routes include alternate enemies, separate spawn sites, event variants, duties, 13 Whalaqee totems and the starting quest. A source describes a way to learn the spell. Some require manual play, a special spawn, a particular quest, a treasure map or a party.
+[Spells.json](Spells.json) is an offline snapshot for the 124 spells in the installed English Blue Mage spellbook. The 507 routes include alternate enemies, separate spawn sites, event variants, duties, 13 Whalaqee totems and the starting quest. A source describes a way to learn the spell. Some require manual play, a special spawn, a particular quest, a treasure map or a party.
+
+## Solo acquisition review
+
+The [individual audit](../docs/Spell-Audit.md) covers all 124 spells, their sources, trigger conditions, prerequisites, current automation and in-game test status. It uses the [community spellbook](https://ffxiv.consolegameswiki.com/wiki/Blue_Magic_Spellbook), the individual spell pages linked in each row and the [Trials of Fantasy checklist](https://trialsoffantasy.com/blue-magic/) as complementary indexes. [Blue Academy](https://mage.blue/getting-started/learning-spells/) explains when kills qualify. A source missing from one index is not by itself a reason to remove it.
+
+This pass kept all 488 existing keys and revised the instructions on 134 records. It added 19 alternate camp records for 14 spells, reusing the exact teacher, ability and territory of an existing route. The coordinates below are arrival candidates. A real, valid actor is still required. Level values for new camps use the upper end of a listed range.
+
+| Spell | Enemy reference | Area | Additional map points |
+|---|---|---|---|
+| 5 | [4th Cohort Vanguard](https://ffxiv.consolegameswiki.com/wiki/4th_Cohort_Vanguard) | Western Thanalan | (10, 6) |
+| 11 | [Clay Golem](https://ffxiv.consolegameswiki.com/wiki/Clay_Golem) | North Shroud | (19, 29), (18, 28) |
+| 12 | [Wild Boar](https://ffxiv.consolegameswiki.com/wiki/Wild_Boar) | East Shroud | (18.1, 24.7), (14.5, 22.7) |
+| 17 | [Sun Bat](https://ffxiv.consolegameswiki.com/wiki/Sun_Bat) | Central Thanalan | (24, 18) |
+| 17 | [Cave Bat](https://ffxiv.consolegameswiki.com/wiki/Cave_Bat) | Lower La Noscea | (25.9, 15.3) |
+| 28 | [Stroper](https://ffxiv.consolegameswiki.com/wiki/Stroper) | South Shroud | (16, 29) |
+| 31 | [Giggling Gigantoad](https://ffxiv.consolegameswiki.com/wiki/Giggling_Gigantoad) | Western Thanalan | (15, 7) |
+| 32 | [Giggling Gigantoad](https://ffxiv.consolegameswiki.com/wiki/Giggling_Gigantoad) | Western Thanalan | (15, 7) |
+| 36 | [Sabotender Bailaor](https://ffxiv.consolegameswiki.com/wiki/Sabotender_Bailaor) | Southern Thanalan | (13.4, 13.8) |
+| 40 | [Crag Claw](https://ffxiv.consolegameswiki.com/wiki/Crag_Claw) | The Peaks | (23, 11), (24, 9), (26, 8) |
+| 50 | [Griffin](https://ffxiv.consolegameswiki.com/wiki/Griffin_%28Mob%29) | The Sea of Clouds | (6.1, 7.4) |
+| 56 | [Paissa](https://ffxiv.consolegameswiki.com/wiki/Paissa_%28Mob%29) | The Sea of Clouds | (20, 34) |
+| 64 | [Jhammel](https://ffxiv.consolegameswiki.com/wiki/Jhammel) | The Peaks | (26, 30) |
+| 81 | [Ebisu Catfish](https://ffxiv.consolegameswiki.com/wiki/Ebisu_Catfish) | Yanxia | (30, 7) |
+| 82 | [Ebisu Catfish](https://ffxiv.consolegameswiki.com/wiki/Ebisu_Catfish) | Yanxia | (30, 7) |
+
+The catalog already contained the routine sources for [Goblin Fisher](https://ffxiv.consolegameswiki.com/wiki/Goblin_Fisher), [Apkallu](https://ffxiv.consolegameswiki.com/wiki/Apkallu_%28Mob%29), [Anzu](https://ffxiv.consolegameswiki.com/wiki/Anzu) and [Master Coeurl](https://ffxiv.consolegameswiki.com/wiki/Master_Coeurl). These remain regular open-world records. Notable corrections and clarifications include the two opposing ranges for #31 and #32, keeping Enkidu in the trigger window for #35, an alternative solo tactic for #75, repeated boss-summoned Corruptions for #77 and where to stand when Phantom Train dies for #86.
+
+The event kind includes elite marks for compatibility with saved choices. Preserve the event and rank prefixes on those records because the nearby-spawn checks use them. The report separates a source with an implemented tactic from one the character can currently use. Alternative spawn points do not establish additional teachers. The collection cannot guarantee every undocumented server-side learning flag.
 
 ## Reading a record
 

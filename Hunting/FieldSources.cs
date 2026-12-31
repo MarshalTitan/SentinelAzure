@@ -39,10 +39,11 @@ internal static class FieldSources
         int other=number switch { 31=>32,32=>31,81=>82,82=>81,_=>0 };
         if (other==0 || site.EnemyId==0 || site.TerritoryId==0 || p.Learned.Contains(other) ||
             requested!=null && !requested.Contains(other)) return null;
-        return p.LiveSpells.FirstOrDefault(x=>x.Number==other)?.Sources.FirstOrDefault(x=>
+        return p.LiveSpells.FirstOrDefault(x=>x.Number==other)?.Sources.Where(x=>
             x.EnemyId==site.EnemyId && x.TerritoryId==site.TerritoryId && x.Kind==site.Kind &&
             x.Level<=p.Level && x.Ability.Length>0 && x.Prerequisites.All(p.Learned.Contains) &&
-            (x.Kind=="World" || Nearby(x) && x.Condition==site.Condition));
+            (x.Kind=="World" || Nearby(x) && x.Condition==site.Condition))
+            .MinBy(x=>Math.Abs(site.X-x.X)+Math.Abs(site.Y-x.Y));
     }
 
     internal static (string? Miss,int? Learned) Review(Activity state,AzureSource? second,Progress p,

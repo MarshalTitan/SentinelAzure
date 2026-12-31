@@ -207,7 +207,7 @@ internal sealed partial class Feature
     {
         float y=Header(c,"Blue Mage review","Stage attempts and spell learning · local character history");
         float w=(c.Width-24)/2;
-        if (ChallengeButton(c,"report","Report Issue",8,y,w,services!=null))
+        if (ChallengeButton(c,"report","Report Issue",8,y,w,services!=null) && services!=null)
             reviewMessage=PlanningPort.Report(services.Pi,"SentinelAzure")?"Review the local Rewind report.":"Rewind is unavailable.";
         if (ChallengeButton(c,"compare","Stage guides",16+w,y,w)) { settings.Page=3; Changed(); }
         y+=42;
@@ -250,7 +250,7 @@ internal sealed partial class Feature
                 if (a.Executed!=null && compare.Executed!=null)
                     y=Note(c,y,"Spells used only in the earlier clear · "+SpellNames(compare.Executed.Except(a.Executed)));
             }
-            if (ChallengeButton(c,"focus","View attempt in Rewind",8,y,c.Width-16,services!=null))
+            if (ChallengeButton(c,"focus","View attempt in Rewind",8,y,c.Width-16,services!=null) && services!=null)
             {
                 try { reviewMessage=services.Pi.GetIpcSubscriber<long,bool>("SentinelRewind.Focus.v1").InvokeFunc(a.End)?
                     "Rewind opened.":"The recording is no longer available."; }

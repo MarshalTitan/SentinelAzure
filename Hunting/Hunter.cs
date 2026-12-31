@@ -319,7 +319,9 @@ internal sealed partial class Hunter(Services services) : IDisposable
         if (flags[InFlight]) return Running("Waiting to land.");
         if (!combat && !engaged && (local.CurrentHp*100L<local.MaxHp*75L || local.CurrentMp<1000))
             return Running("Recovering HP and MP before the pull.");
-        bool waitSecond=companion!=null && FieldSources.WaitForSecond(observed,companionObserved,now-primaryAt,now-engagedAt);
+        bool waitSecond=companion!=null && observed && !companionObserved &&
+            (FieldSources.WaitForSecond(observed,companionObserved,now-primaryAt,now-engagedAt) ||
+                mob.IsCasting && MatchCompanion(mob.CastActionId));
         if (Position(mob,local,trigger,distance,combat,targetingUs,now,waitSecond) is {} moving) return moving;
         return Combat(mob,local,spell,distance,now,trigger,waitSecond);
     }

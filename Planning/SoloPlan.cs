@@ -96,10 +96,14 @@ internal static class SoloPlan
                 {
                     if (Planner.Unverified(site) || ctx.Unavailable.Contains(site.Id) ||
                         c.Preferences.Preferred.TryGetValue(target.Number,out var pin) && pin!=site.Id) continue;
+                    if (ctx.Attempts.GetValueOrDefault(site.Id)-
+                        (c.Preferences.RepeatUntilLearned ? ctx.Misses?.GetValueOrDefault(site.Id)??0 : 0)>=c.Preferences.MaxAttempts) continue;
                     if (site.World && HuntRules.CanHunt(site) && site.Level<=p.Level)
                     {
-                        foreach (var any in FieldPreparation.Groups(site,p.Level))
-                            if (!p.Learned.Overlaps(any)) needs.UnionWith(any);
+                        // FieldPreparation already checks whole alternative groups.
+                        // Never bypass its target reachability or partial-kit guard.
+                        if (ctx.CanPrepare?.Invoke(site)==false ||
+                            FieldPreparation.Groups(site,p.Level).Any(g=>!p.Learned.Overlaps(g))) continue;
                     }
                     else if (site.Kind=="Carnivale" && c.PrepareStages && c.AutomateStages &&
                         p.UnlockedStages.Contains(site.Stage) && AzureStages.Find(site.Stage) is {} stage)
@@ -116,7 +120,13 @@ internal static class SoloPlan
                             needs.UnionWith([91,30]);
                             if (!p.Learned.Overlaps([13,58,108])) needs.UnionWith([13,58,108]);
                         }
-                        if (target.Number is 5 or 41 && !p.Learned.Overlaps([35,36])) needs.UnionWith([35,36]);
+                        if (target.Number==5) needs.Add(36);
+                        if (target.Number==41 && !p.Learned.Overlaps([35,36])) needs.UnionWith([35,36]);
+                        if (target.Number==40)
+                        {
+                            needs.Add(73);
+                            if (!p.Learned.Overlaps([58,108])) needs.UnionWith([58,108]);
+                        }
                     }
                     else continue;
                     needs.UnionWith(site.Prerequisites);

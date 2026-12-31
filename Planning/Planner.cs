@@ -168,7 +168,7 @@ internal static class Planner
         bool dungeon = s.Kind=="Dungeon";
         bool supportedType = dungeon ? prefs.AllowDungeons && (c.GuidedDungeonLesson ? questLesson : prefs.UseAutoDuty)
             : !c.GuidedDungeonLesson && (s.Kind=="Trial" && prefs.AllowTrials || s.Kind=="Raid" && prefs.AllowRaids);
-        int capacity=dungeon || s.Kind=="Trial" && s.DutyId==56 ? 4 : 8;
+        int capacity=DungeonRun.Capacity(s);
         bool authorized = supportedType && (c.GuidedDungeonLesson || prefs.AutomaticEntry) &&
             p.Valid && p.OnBlue && !p.Learned.Contains(spell.Number) && level>0 && delta>=0 &&
             p.PartySize is >=0 and <=1 && c.PartySize is >=0 and <=1 && p.Duties.GetValueOrDefault(s.DutyId) &&

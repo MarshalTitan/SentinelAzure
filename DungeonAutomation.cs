@@ -24,7 +24,7 @@ internal sealed partial class Feature
         if (DungeonTeachers.Find(source) is not {Automatic:true} teacher) return "Guided encounter.";
         if (DungeonTeachers.Arena(source))
         {
-            if (!services.Nav.Compatible) return "Enable MappingTheRealm for the opening encounter.";
+            if (services==null || !services.Nav.Compatible) return "Enable MappingTheRealm for the opening encounter.";
         }
         else
         {
@@ -118,6 +118,9 @@ internal sealed partial class Feature
                 run.Failure??(verified?"Teacher died before the effect was verified":"Encounter incomplete");
             DungeonRun.Account(q,character,goal,learned?Activity.Learned:Activity.Attempt,verified,wipe,qualified,
                 (verified || learned) && counted.Add(row.BaseId),outcome);
+            if (!learned && (!verified || wipe || !qualified)) ReportFault(outcome,number);
+            else signals?.Emit(learned ? SentinelCore.Diagnostics.SignalKind.Milestone :
+                SentinelCore.Diagnostics.SignalKind.Checkpoint,number);
             SaveLesson(goal,outcome);
             Record($"#{number} · {goal.Pick.Source.Location} · {goal.Pick.Source.Enemy} · {outcome}");
             missing|=!learned;
