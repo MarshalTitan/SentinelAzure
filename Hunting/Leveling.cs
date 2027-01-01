@@ -140,6 +140,7 @@ internal sealed partial class Hunter
         if (killAt!=0) return CheckExperience(local,combat,now);
         if (mobId==0)
         {
+            if (FieldRecovery(now,combat) is {} travelRecovery) return travelRecovery;
             if (scanAt>now && !combat && !RouteChanged) return Running("Searching for "+site.Enemy+".");
             scanAt=now+350;
             var candidate=s.Objects.OfType<IBattleNpc>()
@@ -193,6 +194,7 @@ internal sealed partial class Hunter
             issuedAttack=false;
         }
         if (!combat && now-targetAt>65000) return Unavailable("Could not reach the target in time.");
+        if (FieldRecovery(now,combat) is {} approachRecovery) return approachRecovery;
         float distance=Vector3.Distance(local.Position,mob.Position)-local.HitboxRadius-mob.HitboxRadius;
         if (combat && ours && distance>24.5f) BlockedShot(now);
         if (RecoverAim(local,mob,0,combat,ours,now,!combat && pullCount>adjustedPull) is {} correction)

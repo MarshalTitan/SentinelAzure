@@ -270,10 +270,16 @@ internal sealed class Approach(Services services) : IDisposable
         {
             if (s.Nav.Owns)
             {
+                if (s.Nav.RecoveringObstacle)
+                {
+                    lastMove=now;
+                    return Wait("Walking around an obstacle on the way to "+label+".");
+                }
                 if (Vector3.DistanceSquared(here,previous)>1) { previous=here; lastMove=now; }
                 return now-lastMove>12000 ? Pause("Walking stalled. Check the route to "+label+".") : Wait("Walking to "+label+".");
             }
             endpoint=null;
+            if (s.Nav.ObstacleBlocked) return Unreachable();
             if (++interruptions>2) return Pause("Movement ended before reaching "+label+".");
         }
         if (query is {} path)
@@ -288,7 +294,11 @@ internal sealed class Approach(Services services) : IDisposable
             endpoint=path.Result[^1];
             previous=here;
             lastMove=now;
-            if (!s.Nav.Follow(path.Result,false)) return Pause("MTR could not start movement. "+s.Nav.Status);
+            bool following=leg==Leg.Final
+                ? s.Nav.FollowRecoverable(path.Result,false,allowFlight:false,
+                    validateDetour:(start,detour)=>ValidWalk(start,floor,goal,detour))
+                : s.Nav.Follow(path.Result,false);
+            if (!following) return Pause("MTR could not start movement. "+s.Nav.Status);
             walkAt=now+450;
             return Wait("Walking to "+label+".");
         }

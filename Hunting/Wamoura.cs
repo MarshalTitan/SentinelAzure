@@ -156,6 +156,7 @@ internal sealed partial class Hunter
         if (combat && ours && !engaged) { engaged=true; engagedAt=now; }
         if (engaged && !combat) return Unavailable("The Wamoura disengaged.");
         if (now-targetAt>150000) return Unavailable("Wamoura encounter timed out.");
+        if (FieldRecovery(now,combat) is {} approachRecovery) return approachRecovery;
         float Range(IBattleNpc mob)=>Vector3.Distance(local.Position,mob.Position)-local.HitboxRadius-mob.HitboxRadius;
         if (!combat && pullCount==0 && ally!=null &&
             (Range(teacher)>21 || Range(ally)>21 || s.Condition[InFlight] && MathF.Abs(teacher.Position.Y-local.Position.Y)>3))

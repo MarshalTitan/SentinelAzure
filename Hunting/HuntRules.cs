@@ -34,6 +34,10 @@ internal static class HuntRules
     internal static bool Owns(Vector3? endpoint, IReadOnlyList<Vector3>? path) =>
         endpoint is { } end && path is {Count:>0} && path[^1] == end;
 
+    // Combat positions and zone exits require the exact path checked by Azure.
+    internal static bool RecoverableApproach(bool positioning,bool crossing,bool combat) =>
+        !positioning && !crossing && !combat;
+
     internal static bool ValidRoute(Vector3 from, Vector3 to, List<Vector3>? route)
     {
         if (route is not {Count:>0 and <=4096} || !(Vector3.DistanceSquared(to,route[^1]) <= 25f))

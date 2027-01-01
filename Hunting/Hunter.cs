@@ -230,6 +230,7 @@ internal sealed partial class Hunter(Services services) : IDisposable
             return Running("Arrived in "+site.Location+". Checking enemies.");
         }
         if (killAt!=0) return CheckLearning(spell.Number,combat,learned,now,p);
+        if (mobId==0 && FieldRecovery(now,combat) is {} travelRecovery) return travelRecovery;
         stable=fieldMotion.Sample(local.Position,now,endpoint.HasValue || query!=null ||
             fieldEvasion?.OwnsPath()==true || flags[Mounted] || flags[InFlight]);
         int trigger=companion==null ? spell.Number : FieldSources.PositionSpell(spell.Number,observed,companionObserved,
@@ -294,6 +295,7 @@ internal sealed partial class Hunter(Services services) : IDisposable
             return Unavailable("Another player has the enemy's attention.");
         if (selected && s.Targets.Target?.GameObjectId!=mobId)
             return Pause("The selected target changed during the hunt.");
+        if (FieldRecovery(now,combat) is {} approachRecovery) return approachRecovery;
         if (selected && PreventAutos(now) is {} autos) return autos;
         if (combat && !flags[Mounted] && !flags[InFlight])
         {

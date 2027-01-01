@@ -134,6 +134,19 @@ internal sealed partial class Hunter
     internal static float Horizontal(Vector3 a, Vector3 b) =>
         Vector2.Distance(new(a.X,a.Z),new(b.X,b.Z));
 
+    // Let Core land and dismount before scanning for a target or starting an action.
+    // Keep the overall hunt and target deadlines, and defer only the local stall check.
+    private HuntResult? FieldRecovery(long now,bool combat)
+    {
+        if (!endpoint.HasValue || positionRoute!=null) return null;
+        if (!s.Nav.Owns)
+            return s.Nav.ObstacleBlocked ? Pause("No safe detour to the hunt. Check the route and resume.") : null;
+        if (!s.Nav.RecoveringObstacle) return null;
+        if (combat || OtherMovement()) return Pause("Combat or another controller interrupted the hunting detour.");
+        movedAt=now;
+        return Running("Recovering the route to the hunting location.");
+    }
+
     private unsafe HuntResult Navigate(Vector3 here,Vector3 goal,bool precise,long now,bool positioning=false,bool crossing=false)
     {
         if (!s.Nav.Compatible) return Blocked("Move within casting range or load MappingTheRealm.");
@@ -192,7 +205,11 @@ internal sealed partial class Hunter
             lastPosition=here;
             endpoint=task.Result[^1];
             positionRoute=positioning || crossing ? task.Result.ToArray() : null;
-            if (!s.Nav.Follow(task.Result,byAir)) return Pause("MTR could not start movement. "+s.Nav.Status);
+            bool following=HuntRules.RecoverableApproach(positioning,crossing,s.Condition[InCombat])
+                ? s.Nav.FollowRecoverable(task.Result,byAir,
+                    validateDetour:(start,detour)=>HuntRules.ValidRoute(start,destination,detour))
+                : s.Nav.Follow(task.Result,byAir);
+            if (!following) return Pause("MTR could not start movement. "+s.Nav.Status);
             nextRoute=now+400;
             return Running(byAir?"Starting flight.":"Approaching on foot.");
         }

@@ -15,6 +15,10 @@ internal static class HuntTests
             count++;
         }
 
+        Check(RecoverableApproach(false,false,false),"field travel may take an obstacle detour");
+        Check(!RecoverableApproach(true,false,false),"positioning must use the checked path");
+        Check(!RecoverableApproach(false,true,false),"gate crossing keeps the verified exit path");
+        Check(!RecoverableApproach(false,false,true),"no new detours during combat");
         Check(ContinueAfterLesson(true,true,true,false,false,false),"immediate next decision after confirmed learning");
         Check(!ContinueAfterLesson(true,true,false,false,false,false),"no speculative lesson completion");
         Check(!ContinueAfterLesson(true,true,true,true,false,false),"preserve combat hold");
@@ -99,6 +103,11 @@ internal static class HuntTests
         Check(!ValidRoute(Vector3.Zero,end,[]) && !ValidRoute(Vector3.Zero,end,[Vector3.Zero]),"empty or partial route");
         Check(!ValidRoute(Vector3.Zero,end,[new(float.NaN),end]),"invalid waypoint");
         Check(!ValidRoute(Vector3.Zero,end,[new(5000),end]),"excessive detour");
+        var via=new Vector3(-15,0,5);
+        var bend=new Vector3(2388,0,5);
+        var goal=new Vector3(0,0,5);
+        Check(ValidRoute(via,goal,[bend,goal]) && !ValidRoute(Vector3.Zero,goal,[via,bend,goal]),
+            "both detour legs share the hunt route length limit");
         Check(!ValidRoute(Vector3.Zero,end,Enumerable.Repeat(end,4097).ToList()),"excessive waypoint count");
         Check(ValidPoint(new(){X=10.2f,Y=22.8f}) && !ValidPoint(new(){X=0,Y=18}) &&
             !ValidPoint(new(){X=11,Y=float.NaN}),"map coordinates");
